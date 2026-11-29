@@ -874,6 +874,7 @@
       "paths": [
         "skills/blender-motion-state-inspection",
         "skills/fal-ai-media",
+        "skills/gpt-image",
         "skills/manim-video",
         "skills/remotion-video-creation",
         "skills/ui-demo",

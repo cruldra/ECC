@@ -84,6 +84,7 @@ skills:
   - git-workflow
   - golang-patterns
   - golang-testing
+  - gpt-image
   - healthcare-cdss-patterns
   - healthcare-emr-patterns
   - healthcare-eval-harness
