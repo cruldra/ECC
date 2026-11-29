@@ -83,7 +83,7 @@
 
 ### v2.2.82 — 新增 gpt-image：用 OpenAI GPT-Image-2.6 画图和改图（Sunburst 出细节，Flare 出草稿），也能走兼容 OpenAI 接口的代理（如 CLIProxyAPI）；自带只用标准库的脚本，发请求前先按官方限制检查尺寸，支持多张参考图和遮罩改图，图片解码后直接存盘，并输出实际尺寸和 token 用量；密钥只从 OPENAI_API_KEY 读，接口地址从 OPENAI_BASE_URL 读；代理不按请求尺寸出图时会提醒先裁剪缩放；说明里写了怎样给一组图写统一的风格描述、交付前逐张检查（2026年11月）
 
-### v2.2.81 — writing-requirements-spec 的文档抬头改为固定来源：乙方取 closing-custom-dev-deals 保险箱里的 company-profile.md（只解这一份），甲方取项目 README 的“客户：”一行，缺了先问用户再写回 README；文档编号统一为 HK-<项目代号>-SRS-<序号>，同一项目沿用原编号，不再留【待填写】（2026年11月）
+### v2.2.82 — writing-requirements-spec 的文档抬头改为固定来源：乙方取 closing-custom-dev-deals 保险箱里的 company-profile.md（只解这一份），甲方取项目 README 的“客户：”一行，缺了先问用户再写回 README；文档编号统一为 HK-<项目代号>-SRS-<序号>，同一项目沿用原编号，不再留【待填写】（2026年11月）
 
 ### v2.2.81 — 新增 writing-requirements-spec：把客户会议录音、逐字稿或笔记整理成交给甲方确认的需求规格说明书，章节按 ISO/IEC/IEEE 29148:2018 第 9.6 节排列，AI 项目另加“模型与数据需求”一章；先写内部版，每条需求标出已确认、推断或待提供，以及出自会议第几分钟，再用脚本生成甲方版，删掉标注、标准名称和口头报价；附录给每个待确认问题附建议答案，写明分工和甲方要交的资料；自带脚本把 SRT 压成每分钟一行，并用 pandoc 导出表格带框线、占满版心的 Word。closing-custom-dev-deals 写需求书时改用它（2026年11月）
 
@@ -1449,7 +1449,7 @@ ECC 是**第一个最大化利用每个主要 AI 编码工具的插件**。以�
 | **上下文文件** | CLAUDE.md + AGENTS.md | AGENTS.md | AGENTS.md | AGENTS.md |
 | **秘密检测** | 基于钩子                  | beforeSubmitPrompt 钩子 | 基于沙箱 | 基于钩子 |
 | **自动格式化** | PostToolUse 钩子        | afterFileEdit 钩子 | N/A | file.edited 钩子 |
-| **版本** | 插件 | 插件 | 参考配置 | 2.2.81 |
+| **版本** | 插件 | 插件 | 参考配置 | 2.2.82 |
 
 **关键架构决策：**
 
