@@ -101,9 +101,10 @@ spx keeps metadata in HTML comment lines in the issue or PR body:
 | Merge state JSON | `spx issue state merge --issue N --state-json '{...}'` |
 | Read PR | `spx pr view --pr N` |
 | Open PR | `spx pr create --title "T" --body-file F --head BRANCH [--base BRANCH]` |
+| Edit PR title / body | `spx pr edit --pr N [--title "T"] [--body-file F]` |
 | Post review comment | `spx pr review-comment --pr N --body-file /tmp/x.md` |
 
-Paired flags are mutually exclusive: `--body` / `--body-file` (`issue create`, `issue comment`, `pr create`, `pr review-comment`) and `--state-json` / `--state-file` (`issue create`, `issue state merge`). `issue comment` and `pr create` require a body and `issue state merge` requires a state.
+Paired flags are mutually exclusive: `--body` / `--body-file` (`issue create`, `issue comment`, `pr create`, `pr edit`, `pr review-comment`) and `--state-json` / `--state-file` (`issue create`, `issue state merge`). `issue comment` and `pr create` require a body and `issue state merge` requires a state.
 
 - `issue create`: **always pass `--json`**; without it stdout is just `#42` and you lose `html_url`. With it, stdout is `number`, `html_url` and `state`. Never re-run `create` to "see the format"; it is a write op and duplicates the issue. The new issue is assigned to the current forge login (the kanban webhook routes on the assignee; if the login cannot be resolved, spx warns and creates it unassigned). `--body-file` is deleted once the issue exists, so write a fresh file for every issue. Only `--spec` and `--plan` exist here; set a prototype with `issue marker --type prototype`.
 - `issue create --attach PATH` (repeatable, Gitea only): uploads each local file as an issue attachment. Reference an image in the body by the same path, e.g. `![screenshot](/abs/1.png)`; spx replaces every occurrence of that path with the attachment URL, and appends files the body never mentions as `![name](url)` before the `<!-- spx:* -->` marker lines, in a single body update. Every file is read before any request, so a missing file fails without creating the issue; on GitHub (no public upload API) `--attach` fails before any request, so drop it and describe the images in text. `--json` adds `attachments` (`[{path, url}]`). A failure after the issue exists reads `工单已建 (#N)，但...`; the issue stays, so do not re-run `create`.
@@ -113,6 +114,7 @@ Paired flags are mutually exclusive: `--body` / `--body-file` (`issue create`, `
 - `issue state get` / `issue state merge`: always print JSON, one line by default and indented with `--json`. `merge` is shallow: incoming fields override existing ones, untouched fields remain. Local fields go to the local file, not the comment (see [Local Fields](#3-local-fields-go-to-the-local-issue-state-file)); the output is the combined state.
 - `pr view`: `--json` prints `number`, `title`, `body`, `state`, `merged`, `author`, `head` / `base` (each `{branch, sha}`), `html_url`. Use `base.branch` as the diff base: `git fetch origin <base>` then `git diff origin/<base>...HEAD`.
 - `pr create`: push the branch first. `--base` defaults to the default branch of the repo. The body **must** contain `Closes #N` (N = the issue number): the kanban links the PR to the issue through it. `--json` prints `number`, `html_url`.
+- `pr edit`: give at least one of `--title`, `--body`, `--body-file`; the body is replaced whole, fields you leave out stay as they are. To amend a body, read it with `pr view --json` first, edit, then write it back; keep the `Closes #N` line. `--json` prints `number`, `html_url`.
 - `pr review-comment`: posted through the issue-comment API on both forges (a PR shares its number with issues). `--json` prints `id`, `html_url`.
 
 ### 6. Global Flags
