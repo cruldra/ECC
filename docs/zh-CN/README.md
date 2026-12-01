@@ -83,7 +83,7 @@
 
 ### v2.2.84 — organizing-code 新增规则 8「由几个词组成的名字常藏着一层目录」：下划线本身没错，按顺序查——第一个词和同级文件共用就建子包（`refund_policy` + `refund_calculator` → `refund/`），末尾是 adapter、resolver、manager、handler、processor、wrapper、impl 这类角色词就只留主体，只被一个同级模块导入的模块随那个模块拆目录时挪进去，都不是的业务术语（`service_code`、`token_rate`）保留；Python 守卫测试新增共享前缀和角色词两项检查（2026年12月）
 
-### v2.2.83 — closing-custom-dev-deals 新增报价方案范本 templates/quotation.md：报价单要素按 ISO/IEC 19845（UBL 2.1 Quotation）取，文档编号与修订记录按 ISO/IEC/IEEE 15289 取，编号为 HK-<项目代号>-QUO-<序号>，金额大写用 cn2an 生成，导出 Word 复用 writing-requirements-spec 的 md2docx.py；报价口径改为合同生效后一次性全款、不出分期，只写项目款、不写税和发票，不含培训，免费维保 1 个月，合同条款和保险箱同步更新（2026年11月）
+### v2.2.84 — closing-custom-dev-deals 新增报价方案范本 templates/quotation.md：报价单要素按 ISO/IEC 19845（UBL 2.1 Quotation）取，文档编号与修订记录按 ISO/IEC/IEEE 15289 取，编号为 HK-<项目代号>-QUO-<序号>，金额大写用 cn2an 生成，导出 Word 复用 writing-requirements-spec 的 md2docx.py；报价口径改为合同生效后一次性全款、不出分期，只写项目款、不写税和发票，不含培训，免费维保 1 个月，合同条款和保险箱同步更新（2026年11月）
 
 ### v2.2.83 — 新增 gpt-image：用 OpenAI GPT-Image-2.6 画图和改图（Sunburst 出细节，Flare 出草稿），也能走兼容 OpenAI 接口的代理（如 CLIProxyAPI）；自带只用标准库的脚本，发请求前先按官方限制检查尺寸，支持多张参考图和遮罩改图，图片解码后直接存盘，并输出实际尺寸和 token 用量；密钥只从 OPENAI_API_KEY 读，接口地址从 OPENAI_BASE_URL 读；代理不按请求尺寸出图时会提醒先裁剪缩放；说明里写了怎样给一组图写统一的风格描述、交付前逐张检查（2026年11月）
 
@@ -1453,7 +1453,7 @@ ECC 是**第一个最大化利用每个主要 AI 编码工具的插件**。以�
 | **上下文文件** | CLAUDE.md + AGENTS.md | AGENTS.md | AGENTS.md | AGENTS.md |
 | **秘密检测** | 基于钩子                  | beforeSubmitPrompt 钩子 | 基于沙箱 | 基于钩子 |
 | **自动格式化** | PostToolUse 钩子        | afterFileEdit 钩子 | N/A | file.edited 钩子 |
-| **版本** | 插件 | 插件 | 参考配置 | 2.2.83 |
+| **版本** | 插件 | 插件 | 参考配置 | 2.2.84 |
 
 **关键架构决策：**
 
