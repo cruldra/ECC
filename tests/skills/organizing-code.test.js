@@ -54,7 +54,7 @@ test("language rules live in references/<language>.md, starting with Python", ()
   assert.ok(python.includes("[SKILL.md](../SKILL.md)"));
 });
 
-test("the seven layout rules are all there", () => {
+test("the eight layout rules are all there", () => {
   for (const heading of [
     "### 1. Business, Then Layer, Then Use Case",
     "### 2. A File Name Says Its Layer or Its Business",
@@ -63,6 +63,7 @@ test("the seven layout rules are all there", () => {
     "### 5. A File Becomes a Directory Past 800 Lines or at 3 Use-Case Groups",
     "### 6. A Subdomain With Its Own Tables and Interface Becomes a Subpackage",
     "### 7. Calls Run One Way",
+    "### 8. A Name of Several Words Often Hides a Directory",
   ]) {
     assert.ok(body.includes(heading), `missing ${heading}`);
   }
@@ -72,6 +73,17 @@ test("the seven layout rules are all there", () => {
   assert.ok(body.includes("`routing_models.py` and `routing_repositories.py` become `routing/models.py` and `routing/repositories.py`"));
   assert.ok(body.includes("Interface (user routes, the admin console, scheduled tasks) → service → repositories → models."));
   assert.ok(body.includes("this skill decides where files go"), "wins over layer-first sample layouts in other skills");
+});
+
+test("rule 8 reads a name of several words for a hidden directory, and keeps business terms", () => {
+  assert.ok(body.includes("The underscore is not the fault; case follows the language."));
+  assert.ok(body.includes("they become `refund/policy.py` and `refund/calculator.py`"));
+  assert.ok(body.includes("`search_adapter.py` becomes `search.py`"));
+  assert.ok(body.includes("`invoice_numbering.py`, imported only by `invoicing.py`, becomes `invoicing/numbering.py`"));
+  assert.ok(body.includes("a `service/code.py` that clashes with the service layer"));
+  assert.ok(body.includes("One long name proves nothing."));
+  assert.ok(body.includes("Whether a name needs several words is a boundary question, though: see rule 8."));
+  assert.ok(python.includes("whether the name should have several words is rule 8 of SKILL.md"));
 });
 
 test("answers the DDD questions", () => {
@@ -182,23 +194,34 @@ if (!guardCode || uv.status !== 0) {
     "app/order/README.md": "",
     "app/services/__init__.py": "",
     "app/catalog/errors.py": "",
+    "app/catalog/search_adapter.py": "",
+    "app/catalog/_search_index.py": "",
+    "app/order/refund_policy.py": "",
+    "app/order/refund_calculator.py": "",
+    "app/order/service_code.py": "",
+    "app/order/token_rate.py": "",
     "app/catalog/repositories.py": "x = 1\n".repeat(801),
     "app/migrations/versions/001_add_models.py": "",
     "app/utils.py": "",
+    "app/cache_keys.py": "",
+    "app/cache_backend.py": "",
   };
   for (const [file, text] of Object.entries(tree)) write(file, text);
   const expected = [
     "named like its directory: order/service/service.py",
     "over 800 lines: catalog/repositories.py",
     "prefixed layer file, make it a subpackage: order/routing_models.py",
+    "role word in the name, name the subject only: catalog/search_adapter.py",
     "says neither layer nor business: order/order_helpers.py",
     "says neither layer nor business: utils.py",
+    "shared prefix, make it a subpackage: cache_*",
+    "shared prefix, make it a subpackage: order/refund_*",
     "use exceptions: catalog/errors.py",
     "use service: services",
   ];
   const guard = (allowed) => runGuard(work, { allowed });
 
-  test("the guard test lists every violation and skips core/, migrations, and non-Python files", () => {
+  test("the guard test lists every violation, keeps business terms of several words, and skips core/, migrations, and non-Python files", () => {
     const run = guard([]);
     assert.notStrictEqual(run.status, 0);
     assert.match(run.stdout, /1 failed, 1 passed/);

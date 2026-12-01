@@ -1,6 +1,6 @@
 ---
 name: organizing-code
-description: 'Use when deciding where code goes and what files and directories are called: adding a module or package, splitting a large file, naming a file, carving out a subdomain, or restructuring directories. Lays code out by business first, then by layer, then by use case; every file name says its layer or its business, never neither (no utils, helpers, common, misc); one name per concept; a layer file becomes a directory of use-case files past 800 lines or at 3 use-case groups that do not call each other; a concept with its own tables and interface becomes a subpackage instead of a name prefix; calls run interface, service, repositories, models and never back. Answers the DDD questions that come up (file-name case, business names for entities, layer-first versus business-first, anemic models) and rolls the layout out with a guard test whose allowlist only shrinks. Language rules live in references/<language>.md; Python is in references/python.md.'
+description: 'Use when deciding where code goes and what files and directories are called: adding a module or package, splitting a large file, naming a file, carving out a subdomain, or restructuring directories. Lays code out by business first, then by layer, then by use case; every file name says its layer or its business, never neither (no utils, helpers, common, misc); one name per concept; a layer file becomes a directory of use-case files past 800 lines or at 3 use-case groups that do not call each other; a concept with its own tables and interface becomes a subpackage instead of a name prefix; calls run interface, service, repositories, models and never back; a file name of several words is checked for a hidden directory: a first word shared with siblings becomes a subpackage, a role word such as adapter or resolver is dropped, and a module only one sibling imports moves into it. Answers the DDD questions that come up (file-name case, business names for entities, layer-first versus business-first, anemic models) and rolls the layout out with a guard test whose allowlist only shrinks. Language rules live in references/<language>.md; Python is in references/python.md.'
 ---
 
 # Organizing Code
@@ -56,9 +56,20 @@ When a business concept has its own tables and its own interface (endpoints, an 
 
 Interface (user routes, the admin console, scheduled tasks) → service → repositories → models. Nothing calls back up: a repository never calls a service, and a model never calls a repository.
 
+### 8. A Name of Several Words Often Hides a Directory
+
+The underscore is not the fault; case follows the language. But a name that needs several words is often carrying a directory level in its words. Check it in this order:
+
+1. **Its first word is shared with a sibling.** `refund_policy.py` and `refund_calculator.py` side by side are a subdomain told apart by a prefix, which rule 6 rules out: they become `refund/policy.py` and `refund/calculator.py`.
+2. **Its last word names a role.** `_adapter`, `_resolver`, `_manager`, `_handler`, `_processor`, `_wrapper`, `_impl` say what kind of code it is, which the code already shows. Name the subject only: `search_adapter.py` becomes `search.py`.
+3. **Only one sibling module imports it.** It is a part of that module, sitting beside it because the module never split. When that module becomes a directory (rule 5), it moves in and drops the words that only said whose part it was: `invoice_numbering.py`, imported only by `invoicing.py`, becomes `invoicing/numbering.py`.
+4. **None of these: keep it.** `service_code.py` and `token_rate.py` each name one business term. Forcing one word gives a vague `rate.py`, or a `service/code.py` that clashes with the service layer.
+
+One long name proves nothing. Many of them in one directory mean the directory holds several subdomains, or the parts of a file that should have split: lay it out by the rules above, and most names shrink to one word.
+
 ## DDD Questions
 
-- **File-name case is not DDD.** `snake_case` or `PascalCase` follows the language convention. DDD cares whether names use the business's language and whether the boundaries are drawn right.
+- **File-name case is not DDD.** `snake_case` or `PascalCase` follows the language convention. DDD cares whether names use the business's language and whether the boundaries are drawn right. Whether a name needs several words is a boundary question, though: see rule 8.
 - **An entity is named after one of what it holds, in the business's words.** A row that is one case is a `Case`, not a `CaseLibrary`: the library is the collection, and holding the collection is the repository's job.
 - **Business first, then layer.** Grouping the whole project by layer (top-level `controller/`, `service/`) is not recommended. DDD's domain, application, and infrastructure are layers too, and they sit inside a business, not at the top.
 - **Data-only entities are fine.** Entities that hold only data, with all logic in the service, are the anemic model. Strict DDD discourages it, but in Python with SQLAlchemy and similar stacks it is the norm and good enough; do not rewrite code for it. When there is a clear business rule, such as "only a READY case can be forked", prefer a method on the entity.
@@ -71,7 +82,9 @@ Do not restructure a whole codebase in one go. Add a test that scans the source 
 - synonyms of the chosen layer names (rule 3),
 - files over 800 lines (rule 5),
 - a file named like its directory, `x/x.py` (rule 5),
-- layer files with a prefix, such as `routing_models` (rule 6).
+- layer files with a prefix, such as `routing_models` (rule 6),
+- sibling files sharing a first word, such as `refund_*` (rule 8),
+- a role word at the end of a name, such as `_adapter` (rule 8).
 
 The violations already there go into an allowlist that only shrinks. A new violation fails the test. An allowlisted entry that has been fixed fails it too, with a message to delete that line, so the fix cannot slide back. Then migrate one subsystem per ticket. The language reference has the test to copy.
 
@@ -121,7 +134,7 @@ app/
 For every file or directory added, renamed, or split in this change:
 
 1. Its path reads business, then layer, then use case.
-2. Its name says its layer or its business, and uses the one name chosen for that concept.
+2. Its name says its layer or its business, uses the one name chosen for that concept, and if it has several words, has passed the checks of rule 8.
 3. It has code in it; no placeholder files.
 4. A layer file over 800 lines or with 3 independent use-case groups is now a directory, and nothing in it repeats the directory's name.
 5. Imports run interface → service → repositories → models, never back.

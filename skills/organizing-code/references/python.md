@@ -6,6 +6,8 @@ The Python form of the rules in [SKILL.md](../SKILL.md).
 
 Module and package names are lowercase with underscores, as PEP 8 says: `order_matching.py`, never `OrderMatching.py`. An uppercase file name breaks renames in git between case-insensitive macOS and case-sensitive Linux.
 
+PEP 8 also asks for short names, and discourages underscores in package names. The underscore is how Python writes a name of several words; whether the name should have several words is rule 8 of SKILL.md.
+
 ## A File Before a Directory
 
 A Python module already holds several classes and functions, so there is no need to start with a directory per class as in Java. Use a file while it is enough; turn it into a directory only when rule 5 of SKILL.md triggers.
@@ -65,15 +67,22 @@ SYNONYMS = {
     "dependencies": "deps",
 }
 VAGUE = {"utils", "util", "helpers", "helper", "common", "misc"}
+ROLES = {"adapter", "resolver", "manager", "handler", "processor", "wrapper", "impl"}
 
 # Each line is a violation that existed when this test was added. Only ever delete lines.
 ALLOWED = [
 ]
 
 
+def shared_prefixes(directory):
+    """First words that two or more modules in `directory` start with, such as `refund` for `refund_policy.py` and `refund_calculator.py`."""
+    firsts = [path.stem.split("_")[0] for path in directory.glob("*.py") if "_" in path.stem and not path.stem.startswith("_")]
+    return {word for word in firsts if firsts.count(word) > 1}
+
+
 def violations():
     """Every layout rule broken under `SOURCE`, as `"<rule>: <path from SOURCE>"`."""
-    found = set()
+    found = {f"shared prefix, make it a subpackage: {word}_*" for word in shared_prefixes(SOURCE)}
     for path in SOURCE.rglob("*"):
         relative = path.relative_to(SOURCE)
         if SKIP.intersection(relative.parts) or (path.is_file() and path.suffix != ".py"):
@@ -88,6 +97,10 @@ def violations():
             found.add(f"use {SYNONYMS[name]}: {where}")
         if name.endswith(tuple(f"_{layer}" for layer in LAYERS | SYNONYMS.keys())):
             found.add(f"prefixed layer file, make it a subpackage: {where}")
+        if name.endswith(tuple(f"_{role}" for role in ROLES)):
+            found.add(f"role word in the name, name the subject only: {where}")
+        if path.is_dir():
+            found.update(f"shared prefix, make it a subpackage: {where}/{word}_*" for word in shared_prefixes(path))
         if path.is_file() and name == path.parent.name:
             found.add(f"named like its directory: {where}")
         if path.is_file() and len(path.read_text(encoding="utf-8").splitlines()) > MAX_LINES:
@@ -109,4 +122,4 @@ def test_allowlist_only_shrinks():
     assert not fixed, f"Already fixed; delete these lines from ALLOWED:\n{listing(fixed)}"
 ```
 
-The test checks names and sizes only. Whether a file holds 3 use-case groups that do not call each other, and which way the calls run, is for review.
+The test checks names and sizes only. Whether a file holds 3 use-case groups that do not call each other, whether only one module imports a file, and which way the calls run, is for review.

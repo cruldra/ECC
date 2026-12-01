@@ -1,9 +1,9 @@
 ---
 name: organizing-code
-description: '用于决定代码放在哪、文件和目录叫什么：新增模块或包、拆大文件、给文件起名、拆出子业务、调整目录结构。先按业务分，再按层分，最后按用例分；每个文件名要么说明属于哪一层，要么说明管哪件业务，不能两样都不说（不要 utils、helpers、common、misc）；同一个概念只用一个名字；层文件超过 800 行，或有 3 组互不调用的用例，就改成按用例命名的同名目录；有自己的表和接口的业务概念建成子包，不用名字前缀区分；调用方向是接口、service、repositories、models，不反向调用。回答常见的 DDD 疑问（文件名大小写、实体用业务名字、按层分还是按业务分、贫血模型），并用白名单只减不增的守卫测试逐步推广。各语言细则放在 references/<language>.md；Python 在 references/python.md。'
+description: '用于决定代码放在哪、文件和目录叫什么：新增模块或包、拆大文件、给文件起名、拆出子业务、调整目录结构。先按业务分，再按层分，最后按用例分；每个文件名要么说明属于哪一层，要么说明管哪件业务，不能两样都不说（不要 utils、helpers、common、misc）；同一个概念只用一个名字；层文件超过 800 行，或有 3 组互不调用的用例，就改成按用例命名的同名目录；有自己的表和接口的业务概念建成子包，不用名字前缀区分；调用方向是接口、service、repositories、models，不反向调用；由几个词组成的文件名要查是否藏着一层目录：和同级文件共用的第一个词变成子包，adapter、resolver 这类角色词去掉，只被一个同级模块导入的模块挪进那个模块。回答常见的 DDD 疑问（文件名大小写、实体用业务名字、按层分还是按业务分、贫血模型），并用白名单只减不增的守卫测试逐步推广。各语言细则放在 references/<language>.md；Python 在 references/python.md。'
 locale: zh-CN
-source_hash: 5f32786f21a0cf295c0e38597199026f2347081bf582c07b2e42cacc0b120104
-translated_at: 2026-10-17T16:24:07Z
+source_hash: ce5cd0ab170fb52861ab4563ca992e5001352c05775773f8c8bb59c36033f3ee
+translated_at: 2026-12-01T17:34:20Z
 translation_model: claude-opus-5-5
 ---
 
@@ -60,9 +60,20 @@ translation_model: claude-opus-5-5
 
 接口（用户端路由、管理端、定时任务）→ service → repositories → models。不往回调用：repository 不调 service，model 不调 repository。
 
+### 8. 由几个词组成的名字常藏着一层目录
+
+下划线本身没错，大小写跟语言走。但一个名字要用好几个词才说得清，常常是把一层目录写进了名字里。按下面的顺序查：
+
+1. **第一个词和同级文件共用。** `refund_policy.py` 和 `refund_calculator.py` 并排放着，是用前缀区分的子业务，规则 6 不允许：改成 `refund/policy.py` 和 `refund/calculator.py`。
+2. **最后一个词是角色。** `_adapter`、`_resolver`、`_manager`、`_handler`、`_processor`、`_wrapper`、`_impl` 说的是这段代码属于哪一类，代码本身已经表明了。只留主体：`search_adapter.py` 改成 `search.py`。
+3. **只有一个同级模块导入它。** 它是那个模块的一部分，因为那个模块一直没拆，才放在旁边。那个模块变成目录时（规则 5），它挪进去，去掉只用来说明「属于谁」的词：只被 `invoicing.py` 导入的 `invoice_numbering.py` 变成 `invoicing/numbering.py`。
+4. **都不是：保留。** `service_code.py`、`token_rate.py` 各自是一个业务术语。硬改成一个词，要么是含糊的 `rate.py`，要么是和 service 层撞名的 `service/code.py`。
+
+单个长名字说明不了什么。同一个目录里长名字很多，说明这个目录装了好几个子业务，或者装着本该拆开的文件的各个部分：按上面的规则整理，大多数名字会缩成一个词。
+
 ## DDD 疑问
 
-- **文件名大小写和 DDD 无关。** 用 `snake_case` 还是 `PascalCase` 跟语言惯例走。DDD 关心的是名字用没用业务方的语言、边界划没划对。
+- **文件名大小写和 DDD 无关。** 用 `snake_case` 还是 `PascalCase` 跟语言惯例走。DDD 关心的是名字用没用业务方的语言、边界划没划对。不过名字要不要用几个词，是边界问题：见规则 8。
 - **实体按它代表的「一个」东西命名，用业务方的说法。** 一行代表一个案例，就叫 `Case`，不叫 `CaseLibrary`：「库」是集合，管集合是 repository 的事。
 - **先按业务，再按层。** 不推荐整个项目按层分（顶层 `controller/`、`service/`）。DDD 的 domain、application、infrastructure 本身也是层，放在业务里面，不放在顶层。
 - **只放数据的实体也可以。** 实体只放数据、逻辑全在 service 里，是贫血模型。严格 DDD 不提倡，但在 Python + SQLAlchemy 这类项目里是主流且够用，不必为此改代码。有明确的业务规则时，例如「只有 READY 的案例能 fork」，优先写成实体的方法。
@@ -75,7 +86,9 @@ translation_model: claude-opus-5-5
 - 选定层名的同义名（规则 3），
 - 超过 800 行的文件（规则 5），
 - 与所在目录同名的文件 `x/x.py`（规则 5），
-- 带前缀的层文件，例如 `routing_models`（规则 6）。
+- 带前缀的层文件，例如 `routing_models`（规则 6），
+- 第一个词相同的同级文件，例如 `refund_*`（规则 8），
+- 名字末尾的角色词，例如 `_adapter`（规则 8）。
 
 已有的违规列进白名单，白名单只减不增。新违规让测试失败。白名单里的条目已经修好，测试也失败，提示删掉这一行，防止退回去。然后每个子系统一个工单逐个迁移。语言细则里有可以直接复制的测试。
 
@@ -125,7 +138,7 @@ app/
 对这次改动里新增、改名或拆分的每个文件和目录：
 
 1. 路径读起来是业务、层、用例的顺序。
-2. 名字说明了层或业务，并且用的是这个概念选定的那一个名字。
+2. 名字说明了层或业务，用的是这个概念选定的那一个名字；由几个词组成的，已经过了规则 8 的检查。
 3. 里面有代码，没有占位文件。
 4. 超过 800 行或有 3 组独立用例的层文件已经改成目录，目录里没有与目录同名的文件。
 5. 导入方向是接口 → service → repositories → models，没有反向。
