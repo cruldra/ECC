@@ -1,6 +1,6 @@
 # Curation
 
-pi/core includes 131 of 325 skills and 18 of 97 commands from the root of ECC.
+pi/core includes 131 of 330 skills and 18 of 98 commands from the root of ECC.
 Everything excluded is listed here with its reason.
 
 ## Rules
@@ -212,6 +212,12 @@ Exclude anything that:
 | `wechat-developing` | fork-local WeChat development |
 | `writing-code-comments` | fork-local comment writing rules |
 | `writing-plans` | fork-local implementation planning |
+| `applying-design-patterns` | fork-local design-pattern decision rules |
+| `building-interactive-tutorials` | fork-local interactive tutorial pages; builds with esbuild and Shiki and records runs at authoring time |
+| `gpt-image` | calls the OpenAI Images API and needs OPENAI_API_KEY |
+| `transcribing-audio` | fork-local audio transcription; downloads Whisper models at runtime |
+| `using-spx-cli` | fork-local superwork workflow; requires the spx CLI |
+| `writing-requirements-spec` | fork-local requirements spec |
 
 ## Excluded commands
 
@@ -293,6 +299,7 @@ Exclude anything that:
 | `bugsink` | fork-local Bugsink error triage |
 | `console` | fork-local ECC console |
 | `grilling` | fork-local requirements discussion |
+| `pr-sync` | fork-local PR sync with main and convention upgrade |
 | `spec` | fork-local design spec; replaces the removed plan-prd command |
 | `tdd` | fork-local test-first command |
 | `translate-skill` | fork-local skill translation |

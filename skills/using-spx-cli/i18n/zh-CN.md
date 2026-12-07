@@ -2,7 +2,7 @@
 name: using-spx-cli
 description: '当你需要在使用 spx CLI（superwork / superpowers-vscode 看板工作流）的 GitHub 或 Gitea 仓库中查看或创建工单、给工单发普通评论（可带附件）、更新其 spec/plan/prototype 标记、读取或合并工单的状态 JSON、查看或创建 PR，或发布 PR 审查评论时使用。涵盖 spx 如何根据 git origin 选择代码托管平台和凭据、隐藏的状态评论、spx 写入 <git common dir>/superwork/local-issue-state.json 而非工单的本机字段（会话 ID、配置文件路径、worktreePath、prDiffFile），以及 references/state-json.schema.json 中严格的字段 schema。'
 locale: zh-CN
-source_hash: e2722c0dc981eb59979010f51b4aba3d28c17d5e002e6ed95a85f2c0c603184e
+source_hash: 656d0fa1550a4e02296453fd46be6c877df0d4bfd8332cd14e1beb74ca981c87
 translated_at: 2026-11-24T05:52:55Z
 translation_model: claude-opus-5-5
 ---
@@ -105,9 +105,10 @@ spx 会在工单或 PR 正文的 HTML 注释行中保存元数据：
 | 合并状态 JSON | `spx issue state merge --issue N --state-json '{...}'` |
 | 读取 PR | `spx pr view --pr N` |
 | 创建 PR | `spx pr create --title "T" --body-file F --head BRANCH [--base BRANCH]` |
+| 修改 PR 标题 / 正文 | `spx pr edit --pr N [--title "T"] [--body-file F]` |
 | 发布审查评论 | `spx pr review-comment --pr N --body-file /tmp/x.md` |
 
-成对的标志不能同时使用：`--body` / `--body-file`（`issue create`、`issue comment`、`pr create`、`pr review-comment`）以及 `--state-json` / `--state-file`（`issue create`、`issue state merge`）。`issue comment` 和 `pr create` 必须提供正文，`issue state merge` 必须提供状态。
+成对的标志不能同时使用：`--body` / `--body-file`（`issue create`、`issue comment`、`pr create`、`pr edit`、`pr review-comment`）以及 `--state-json` / `--state-file`（`issue create`、`issue state merge`）。`issue comment` 和 `pr create` 必须提供正文，`issue state merge` 必须提供状态。
 
 - `issue create`：**始终传入 `--json`**；否则标准输出只有 `#42`，你会丢失 `html_url`。传入后，标准输出会包含 `number`、`html_url` 和 `state`。切勿为了“查看格式”而重新运行 `create`；它是写操作，会创建重复工单。新工单会分配给当前代码托管平台登录用户（看板 webhook 根据指派人进行路由；如果无法解析登录用户，spx 会发出警告并创建未分配的工单）。工单创建后，`--body-file` 会被删除，因此每个工单都要创建一个新文件。此处只有 `--spec` 和 `--plan`；如需设置 prototype，请使用 `issue marker --type prototype`。
 - `issue create --attach PATH`（可重复，仅 Gitea）：把每个本地文件传成工单附件。正文里用同一路径引用图片，如 `![截图](/abs/1.png)`；spx 把正文里出现的该路径全部换成附件地址，正文没引用到的文件以 `![文件名](地址)` 加在 `<!-- spx:* -->` marker 行之前，正文只改一次。发请求前先读完所有文件，有一个读不到就报错、不建工单；GitHub 没有公开的上传接口，带 `--attach` 会在发请求前报错，去掉它并在正文里用文字描述图片。`--json` 多输出 `attachments`（`[{path, url}]`）。工单建好后才出的错形如 `工单已建 (#N)，但...`，工单已经在了，不要重跑 `create`。
@@ -117,6 +118,7 @@ spx 会在工单或 PR 正文的 HTML 注释行中保存元数据：
 - `issue state get` / `issue state merge`：始终输出 JSON，默认输出一行；使用 `--json` 时会输出缩进格式。`merge` 是浅层合并：传入的字段会覆盖现有字段，未修改的字段保持不变。本机字段写入本机文件，而非评论（参见[本机字段](#3-本机字段写入本机工单状态文件)）；输出的是合并后的状态。
 - `pr view`：`--json` 会输出 `number`、`title`、`body`、`state`、`merged`、`author`、`head` / `base`（各自包含 `{branch, sha}`）以及 `html_url`。使用 `base.branch` 作为 diff 基准：`git fetch origin <base>`，然后运行 `git diff origin/<base>...HEAD`。
 - `pr create`：先推送分支。`--base` 默认为仓库的默认分支。正文**必须**包含 `Closes #N`（N = 工单编号）：看板通过这行文字将 PR 与工单关联起来。`--json` 会输出 `number`、`html_url`。
+- `pr edit`：`--title`、`--body`、`--body-file` 至少给一个；正文整体替换，没给的字段保持原样。要在原正文上改，先用 `pr view --json` 读出来，改完再写回，保留 `Closes #N` 那一行。`--json` 会输出 `number`、`html_url`。
 - `pr review-comment`：在两个代码托管平台上都通过工单评论 API 发布（PR 与工单共享编号）。`--json` 会输出 `id`、`html_url`。
 
 ### 6. 全局标志

@@ -1,8 +1,8 @@
 ---
 name: organizing-code
-description: '用于决定代码放在哪、文件和目录叫什么：新增模块或包、拆大文件、给文件起名、拆出子业务、调整目录结构。先按业务分，再按层分，最后按用例分；每个文件名要么说明属于哪一层，要么说明管哪件业务，不能两样都不说（不要 utils、helpers、common、misc）；同一个概念只用一个名字；层文件超过 800 行，或有 3 组互不调用的用例，就改成按用例命名的同名目录；有自己的表和接口的业务概念建成子包，不用名字前缀区分；调用方向是接口、service、repositories、models，不反向调用；由几个词组成的文件名要查是否藏着一层目录：和同级文件共用的第一个词变成子包，adapter、resolver 这类角色词去掉，只被一个同级模块导入的模块挪进那个模块。回答常见的 DDD 疑问（文件名大小写、实体用业务名字、按层分还是按业务分、贫血模型），并用白名单只减不增的守卫测试逐步推广。各语言细则放在 references/<language>.md；Python 在 references/python.md。'
+description: '用于决定代码放在哪、文件和目录叫什么：新增模块或包、拆大文件、给文件起名、拆出子业务、调整目录结构。先按业务分，再按层分，最后按用例分；每个文件名要么说明属于哪一层，要么说明管哪件业务，不能两样都不说（不要 utils、helpers、common、misc）；同一个概念只用一个名字；层文件超过 800 行，或有 3 组互不调用的用例，就改成按用例命名的同名目录；有自己的表和接口的业务概念建成子包，不用名字前缀区分；调用方向是接口、service、repositories、models，不反向调用；由几个词组成的文件名要查是否藏着一层目录：和同级文件共用的第一个词变成子包，末尾的 adapter、resolver 这类角色词去掉，只被一个同级模块导入的模块挪进那个模块。回答常见的 DDD 疑问（文件名大小写、实体用业务名字、按层分还是按业务分、贫血模型），并用白名单只减不增的守卫测试逐步推广。各语言细则放在 references/<language>.md；Python 在 references/python.md。'
 locale: zh-CN
-source_hash: ce5cd0ab170fb52861ab4563ca992e5001352c05775773f8c8bb59c36033f3ee
+source_hash: 0b1d9988c20459b01bdd29122820aa335b71ed201250ad49261746760368ebce
 translated_at: 2026-12-01T17:34:20Z
 translation_model: claude-opus-5-5
 ---

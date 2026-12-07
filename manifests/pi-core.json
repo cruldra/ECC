@@ -360,7 +360,13 @@
       "ui-prototyping": "fork-local UI prototyping tools",
       "wechat-developing": "fork-local WeChat development",
       "writing-code-comments": "fork-local comment writing rules",
-      "writing-plans": "fork-local implementation planning"
+      "writing-plans": "fork-local implementation planning",
+      "applying-design-patterns": "fork-local design-pattern decision rules",
+      "building-interactive-tutorials": "fork-local interactive tutorial pages; builds with esbuild and Shiki and records runs at authoring time",
+      "gpt-image": "calls the OpenAI Images API and needs OPENAI_API_KEY",
+      "transcribing-audio": "fork-local audio transcription; downloads Whisper models at runtime",
+      "using-spx-cli": "fork-local superwork workflow; requires the spx CLI",
+      "writing-requirements-spec": "fork-local requirements spec"
     }
   },
   "commands": {

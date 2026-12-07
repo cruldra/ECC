@@ -21,6 +21,7 @@ const SPX_COMMANDS = [
   "issue state merge",
   "pr view",
   "pr create",
+  "pr edit",
   "pr review-comment",
 ];
 
