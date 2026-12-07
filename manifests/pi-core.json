@@ -461,6 +461,7 @@
       "bugsink.md": "fork-local Bugsink error triage",
       "console.md": "fork-local ECC console",
       "grilling.md": "fork-local requirements discussion",
+      "pr-sync.md": "fork-local PR sync with main and convention upgrade",
       "spec.md": "fork-local design spec; replaces the removed plan-prd command",
       "tdd.md": "fork-local test-first command",
       "translate-skill.md": "fork-local skill translation"

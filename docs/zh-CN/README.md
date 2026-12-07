@@ -81,6 +81,8 @@
 
 ## 最新动态
 
+### v2.2.85 — 新增 `/pr-sync` 命令：先用 `git merge-tree` 在内存里查当前 PR 分支和 main 有没有冲突，有就合并 main（不 rebase、不强推）逐个解决，锁文件和生成文件按工具重新生成；再只针对这个 PR 改过的代码，按最新的 writing-code-comments 重写注释、按 organizing-code 检查文件结构，PR 新增或改名的文件不合规直接改，原有文件只在被本 PR 改坏时才改，最后跑测试并推送（2026年12月）
+
 ### v2.2.84 — organizing-code 新增规则 8「由几个词组成的名字常藏着一层目录」：下划线本身没错，按顺序查——第一个词和同级文件共用就建子包（`refund_policy` + `refund_calculator` → `refund/`），末尾是 adapter、resolver、manager、handler、processor、wrapper、impl 这类角色词就只留主体，只被一个同级模块导入的模块随那个模块拆目录时挪进去，都不是的业务术语（`service_code`、`token_rate`）保留；Python 守卫测试新增共享前缀和角色词两项检查（2026年12月）
 
 ### v2.2.84 — closing-custom-dev-deals 新增报价方案范本 templates/quotation.md：报价单要素按 ISO/IEC 19845（UBL 2.1 Quotation）取，文档编号与修订记录按 ISO/IEC/IEEE 15289 取，编号为 HK-<项目代号>-QUO-<序号>，金额大写用 cn2an 生成，导出 Word 复用 writing-requirements-spec 的 md2docx.py；报价口径改为合同生效后一次性全款、不出分期，只写项目款、不写税和发票，不含培训，免费维保 1 个月，合同条款和保险箱同步更新（2026年11月）
@@ -421,7 +423,7 @@ Copy-Item -Recurse rules/typescript "$HOME/.claude/rules/"
 /plugin list ecc@ecc
 ```
 
-**搞定！** 你现在可以使用 70 个智能体、330 项技能和 97 个命令了。
+**搞定！** 你现在可以使用 70 个智能体、330 项技能和 98 个命令了。
 
 ***
 
@@ -1334,7 +1336,7 @@ opencode
 | 功能特性 | Claude Code   | OpenCode | 状态 |
 |---------|---------------|----------|--------|
 | 智能体 | PASS: 70 个    | PASS: 12 个 | **Claude Code 领先** |
-| 命令 | PASS: 97 个    | PASS: 35 个 | **Claude Code 领先** |
+| 命令 | PASS: 98 个    | PASS: 35 个 | **Claude Code 领先** |
 | 技能 | PASS: 330 项   | PASS: 37 项 | **Claude Code 领先** |
 | 钩子 | PASS: 8 种事件类型 | PASS: 11 种事件 | **OpenCode 更多！** |
 | 规则 | PASS: 29 条    | PASS: 13 条指令 | **Claude Code 领先** |
@@ -1442,7 +1444,7 @@ ECC 是**第一个最大化利用每个主要 AI 编码工具的插件**。以�
 | 功能特性 | Claude Code           | Cursor IDE | Codex CLI | OpenCode |
 |---------|-----------------------|------------|-----------|----------|
 | **智能体** | 70                    | 共享 (AGENTS.md) | 共享 (AGENTS.md) | 12 |
-| **命令** | 97                    | 共享 | 基于指令 | 35 |
+| **命令** | 98                    | 共享 | 基于指令 | 35 |
 | **技能** | 330                   | 共享 | 10 (原生格式) | 37 |
 | **钩子事件** | 8 种类型                 | 15 种类型 | SessionStart（1 种类型） | 11 种类型 |
 | **钩子脚本** | 20+ 个脚本               | 16 个脚本 (DRY 适配器) | 1 个 SessionStart 引导脚本 | 插件钩子 |

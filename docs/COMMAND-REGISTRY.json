@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "totalCommands": 97,
+  "totalCommands": 98,
   "commands": [
     {
       "command": "aside",
@@ -704,6 +704,15 @@
       "path": "commands/pm2.md"
     },
     {
+      "command": "pr-sync",
+      "description": "Check whether the current PR branch conflicts with main; if it does, merge the latest main and resolve the conflicts. Then bring the code the PR changed up to the latest comment and structure conventions, and push.",
+      "type": "testing",
+      "primaryAgents": [],
+      "allAgents": [],
+      "skills": [],
+      "path": "commands/pr-sync.md"
+    },
+    {
       "command": "pr",
       "description": "Create a GitHub PR from current branch with unpushed commits — discovers templates, analyzes changes, pushes",
       "type": "testing",
@@ -1075,7 +1084,7 @@
       "planning": 3,
       "refactoring": 1,
       "review": 14,
-      "testing": 50
+      "testing": 51
     },
     "topAgents": [
       {

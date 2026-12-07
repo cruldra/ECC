@@ -259,6 +259,7 @@ commands:
   - promote
   - project-init
   - pr
+  - pr-sync
   - prune
   - python-review
   - quality-gate
