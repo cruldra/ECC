@@ -83,7 +83,7 @@
 
 ### v2.2.85 — 新增 `/pr-sync` 命令：先用 `git merge-tree` 在内存里查当前 PR 分支和 main 有没有冲突，有就合并 main（不 rebase、不强推）逐个解决，锁文件和生成文件按工具重新生成；再只针对这个 PR 改过的代码，按最新的 writing-code-comments 重写注释、按 organizing-code 检查文件结构，PR 新增或改名的文件不合规直接改，原有文件只在被本 PR 改坏时才改，最后跑测试并推送（2026年12月）
 
-### v2.2.84 — organizing-code 新增规则 8「由几个词组成的名字常藏着一层目录」：下划线本身没错，按顺序查——第一个词和同级文件共用就建子包（`refund_policy` + `refund_calculator` → `refund/`），末尾是 adapter、resolver、manager、handler、processor、wrapper、impl 这类角色词就只留主体，只被一个同级模块导入的模块随那个模块拆目录时挪进去，都不是的业务术语（`service_code`、`token_rate`）保留；Python 守卫测试新增共享前缀和角色词两项检查（2026年12月）
+### v2.2.85 — organizing-code 新增规则 8「由几个词组成的名字常藏着一层目录」：下划线本身没错，按顺序查——第一个词和同级文件共用就建子包（`refund_policy` + `refund_calculator` → `refund/`），末尾是 adapter、resolver、manager、handler、processor、wrapper、impl 这类角色词就只留主体，只被一个同级模块导入的模块随那个模块拆目录时挪进去，都不是的业务术语（`service_code`、`token_rate`）保留；Python 守卫测试新增共享前缀和角色词两项检查（2026年12月）
 
 ### v2.2.84 — closing-custom-dev-deals 新增报价方案范本 templates/quotation.md：报价单要素按 ISO/IEC 19845（UBL 2.1 Quotation）取，文档编号与修订记录按 ISO/IEC/IEEE 15289 取，编号为 HK-<项目代号>-QUO-<序号>，金额大写用 cn2an 生成，导出 Word 复用 writing-requirements-spec 的 md2docx.py；报价口径改为合同生效后一次性全款、不出分期，只写项目款、不写税和发票，不含培训，免费维保 1 个月，合同条款和保险箱同步更新（2026年11月）
 
@@ -1455,7 +1455,7 @@ ECC 是**第一个最大化利用每个主要 AI 编码工具的插件**。以�
 | **上下文文件** | CLAUDE.md + AGENTS.md | AGENTS.md | AGENTS.md | AGENTS.md |
 | **秘密检测** | 基于钩子                  | beforeSubmitPrompt 钩子 | 基于沙箱 | 基于钩子 |
 | **自动格式化** | PostToolUse 钩子        | afterFileEdit 钩子 | N/A | file.edited 钩子 |
-| **版本** | 插件 | 插件 | 参考配置 | 2.2.84 |
+| **版本** | 插件 | 插件 | 参考配置 | 2.2.85 |
 
 **关键架构决策：**
 
