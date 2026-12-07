@@ -80,6 +80,18 @@ function runTests() {
     );
   })) passed++; else failed++;
 
+  if (test('release script rebuilds pi/core after the version bump and stages it in the release commit', () => {
+    const updateIndex = source.indexOf('update_version "$ROOT_PACKAGE_JSON"');
+    const buildIndex = source.indexOf('node scripts/build-pi-core.js');
+    const addLine = source.split('\n').find(line => line.startsWith('git add '));
+    const commitIndex = source.indexOf('git commit -m "chore: bump plugin version to $VERSION"');
+
+    assert.ok(buildIndex >= 0, 'release.sh should rebuild pi/core');
+    assert.ok(updateIndex < buildIndex, 'pi/core should be rebuilt after versioned files are updated');
+    assert.ok(buildIndex < commitIndex, 'pi/core should be rebuilt before the release commit is created');
+    assert.ok(addLine && addLine.includes('"$PI_CORE_DIR"'), 'release commit should stage pi/core');
+  })) passed++; else failed++;
+
   if (test('release script supports prerelease semver and release heading sync', () => {
     assert.ok(
       source.includes('2.0.0-rc.1'),
