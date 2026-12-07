@@ -82,7 +82,7 @@
 
 ### v2.2.87 — organizing-code 描述从 1181 字符压到 1015 字符，pi 不再报「description exceeds 1024 characters」；validate-skills 对描述超过 1024 字符不再只是警告，不加 --strict 也直接报错，超长描述进不了主干；release.sh 改完版本号后重建 pi/core 并一起提交，pi/core 的版本号不再每次落后一版（2026年12月）
 
-### v2.2.86 — 修复全量测试里遗留的 3 个失败文件：organizing-code 描述把「a role word」改成「a trailing word」，避免和 RBAC 这类权限任务里的 role 撞词、把 django-security 挤下第一；using-spx-cli 测试认可 `spx pr edit` 并同步中文版；pi 清单登记 applying-design-patterns、building-interactive-tutorials、gpt-image、transcribing-audio、using-spx-cli、writing-requirements-spec 六个技能，pi/core 重新生成；技能触发词清单刷新 registry digest（2026年12月）
+### v2.2.87 — 修复全量测试里遗留的 3 个失败文件：organizing-code 描述把「a role word」改成「a trailing word」，避免和 RBAC 这类权限任务里的 role 撞词、把 django-security 挤下第一；using-spx-cli 测试认可 `spx pr edit` 并同步中文版；pi 清单登记 applying-design-patterns、building-interactive-tutorials、gpt-image、transcribing-audio、using-spx-cli、writing-requirements-spec 六个技能，pi/core 重新生成；技能触发词清单刷新 registry digest（2026年12月）
 
 ### v2.2.86 — 新增 `/pr-sync` 命令：先用 `git merge-tree` 在内存里查当前 PR 分支和 main 有没有冲突，有就合并 main（不 rebase、不强推）逐个解决，锁文件和生成文件按工具重新生成；再只针对这个 PR 改过的代码，按最新的 writing-code-comments 重写注释、按 organizing-code 检查文件结构，PR 新增或改名的文件不合规直接改，原有文件只在被本 PR 改坏时才改，最后跑测试并推送（2026年12月）
 
