@@ -12,12 +12,13 @@
  *      literal block scalar (`|` / `|-` / `|+`), which preserves internal
  *      newlines and breaks flat-table renderers keyed off `description`.
  *   5. SKILL.md frontmatter `description:` is at most 1024 characters, the
- *      Agent Skills limit that Pi and other harnesses enforce.
+ *      Agent Skills limit. Pi and other harnesses warn about or skip a skill
+ *      over it, so this check is always an error.
  *
- * Frontmatter findings default to WARN so CI does not break while
+ * The other frontmatter findings default to WARN so CI does not break while
  * pre-existing data defects are being cleaned up out of band (see #1663).
- * Pass `--strict` or set `CI_STRICT_SKILLS=1` to promote frontmatter
- * findings to errors (exit 1).
+ * Pass `--strict` or set `CI_STRICT_SKILLS=1` to promote them to errors
+ * (exit 1).
  *
  * Structural findings (missing/empty SKILL.md) are always errors.
  *
@@ -262,6 +263,7 @@ function validateSkillFile(skillMd, label, reportFrontmatterFinding, opts = {}) 
   }
 
   const { values, descriptionIndicator, syntaxErrors } = inspectFrontmatter(fm.lines);
+  let fatal = false;
 
   if (!Object.prototype.hasOwnProperty.call(values, 'name')) {
     reportFrontmatterFinding(`${label} - frontmatter missing required field: name`);
@@ -274,9 +276,10 @@ function validateSkillFile(skillMd, label, reportFrontmatterFinding, opts = {}) 
   } else if (values.description === '') {
     reportFrontmatterFinding(`${label} - frontmatter 'description' is empty`);
   } else if (values.description.length > MAX_DESCRIPTION_LENGTH) {
-    reportFrontmatterFinding(
-      `${label} - frontmatter description is ${values.description.length} characters, over the ` + `${MAX_DESCRIPTION_LENGTH}-character Agent Skills limit; Pi and other harnesses warn about it or skip the skill`
+    console.error(
+      `ERROR: ${label} - frontmatter description is ${values.description.length} characters, over the ` + `${MAX_DESCRIPTION_LENGTH}-character Agent Skills limit; Pi and other harnesses warn about it or skip the skill`
     );
+    fatal = true;
   }
 
   if (descriptionIndicator && descriptionIndicator.startsWith('|')) {
@@ -289,7 +292,7 @@ function validateSkillFile(skillMd, label, reportFrontmatterFinding, opts = {}) 
     reportFrontmatterFinding(`${label} - frontmatter ${syntaxError}`);
   }
 
-  return { fatal: false };
+  return { fatal };
 }
 
 /**

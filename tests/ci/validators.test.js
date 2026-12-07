@@ -1298,7 +1298,7 @@ function runTests() {
     cleanupTestDir(testDir);
   })) passed++; else failed++;
 
-  if (test('warns on a description over the 1024-character Agent Skills limit', () => {
+  if (test('fails CI on a description over the 1024-character Agent Skills limit, even without --strict', () => {
     const testDir = createTestDir();
     const skillDir = path.join(testDir, 'long-desc-skill');
     fs.mkdirSync(skillDir);
@@ -1306,9 +1306,9 @@ function runTests() {
       `---\nname: long-desc-skill\ndescription: '${'x'.repeat(1025)}'\norigin: ECC\n---\n# Skill`);
 
     const result = runSkillsValidator(testDir);
-    assert.strictEqual(result.code, 0, 'Default mode should not fail CI');
-    assert.ok(result.stderr.includes('description is 1025 characters, over the 1024'),
-      `Should warn on a 1025-character description; got stderr: ${result.stderr}`);
+    assert.strictEqual(result.code, 1, 'Pi and other harnesses reject the skill, so the default mode must fail CI');
+    assert.ok(result.stderr.includes('ERROR: long-desc-skill/SKILL.md - frontmatter description is 1025 characters, over the 1024'),
+      `Should report a 1025-character description as an error; got stderr: ${result.stderr}`);
     cleanupTestDir(testDir);
   })) passed++; else failed++;
 
