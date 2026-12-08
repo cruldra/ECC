@@ -30,8 +30,9 @@ set -euo pipefail
 REMOTE_DIR="$1"; WEB_PORT="$2"; STAGE="$REMOTE_DIR/stage"
 command -v python3 >/dev/null || { echo "VPS 缺 python3，起不了收件服务"; exit 1; }
 # www 每次整体重建，旧版本留下的文件不会继续对外提供；inbox 在 www 之外，重部署不动它
-rm -rf "$REMOTE_DIR/www"
-mkdir -p "$REMOTE_DIR/www/dl" "$REMOTE_DIR/inbox"
+# www 里只有采集器会重新发布；dl/client 里的客户端包由客户端仓库 publish.sh 传，重部署不动它
+rm -f "$REMOTE_DIR/www/index.html" "$REMOTE_DIR/www/dl/collect-"*
+mkdir -p "$REMOTE_DIR/www/dl" "$REMOTE_DIR/www/dl/client" "$REMOTE_DIR/inbox"
 chmod 700 "$REMOTE_DIR/inbox"
 install -m644 "$STAGE/assets/index.html" "$REMOTE_DIR/www/index.html"
 install -m644 "$STAGE"/scripts/collect-* "$REMOTE_DIR/www/dl/"

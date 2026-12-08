@@ -23,8 +23,9 @@ bash scripts/deploy.sh            # 默认部署到 ssh 别名 chw-ecs 那台 VP
 
 deploy.sh 做三件事（细节见 `references/setup.md`）：
 
-1. 把授权页和三个采集器放进 VPS 的 `/opt/geek-find/www`，由已有 Caddy 以
-   `FG_DOMAIN` 对外提供（现网：<https://geek.ailoveworld.cn>）
+1. 把授权页（和 Linux 兜底采集脚本）放进 VPS 的 `/opt/geek-find/www`，由已有 Caddy 以
+   `FG_DOMAIN` 对外提供（现网：<https://geek.ailoveworld.cn>）；主路径是候选人下载签名
+   桌面客户端，采集逻辑编译在 Rust 二进制里，不再暴露脚本源码
 2. 起 `geek-web.service`：发静态文件，并在 `POST /api/upload/<候选人ID>` 收上传结果，
    存进 `/opt/geek-find/inbox`（不在 www 里，外网读不到）
 3. 把 VPS 和收件箱位置写到本机 `~/.config/find-geeks.env`
@@ -79,7 +80,7 @@ deploy.sh 做三件事（细节见 `references/setup.md`）：
 | `scripts/deploy.sh` | 模式 A：部署授权页、采集器和收件服务到 VPS |
 | `scripts/list-geeks.sh` | 列出收件箱里已上传的候选人 |
 | `scripts/pull-geek.sh` | 取回一个候选人的结果到本机，并删掉云端那份 |
-| `scripts/collect-macos.sh` / `collect-linux.sh` / `collect-windows.ps1` | 采集器原文，授权页把它嵌进候选人下载的脚本 |
+| `scripts/collect-macos.sh` / `collect-linux.sh` / `collect-windows.ps1` | 输出格式的参照实现 + Linux 兜底下载（客户端的采集器已是 Rust，见 find-geeks-client `src-tauri/src/collect/`） |
 | `scripts/fetch-github.sh` | GitHub 公开足迹采集 |
 | `assets/index.html` | 授权页，在浏览器里生成带候选人 ID 的单文件采集脚本 |
 | `assets/geek-web.py` | VPS 上的网页与收件服务（只用 Python 标准库） |

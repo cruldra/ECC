@@ -1,8 +1,9 @@
 # 采集输出格式
 
-三个采集器（`collect-macos.sh` / `collect-linux.sh` / `collect-windows.ps1`）
-和 `fetch-github.sh` 输出同一种格式：`#SEC <段名>` 开头一节，节内是纯文本行。
-候选人下载的脚本会在采集器输出前加一段 `#SEC meta`，整份一起上传。
+采集器（客户端里的 Rust `src-tauri/src/collect/`，和 ECC
+`scripts/collect-*.{sh,ps1}` 参照实现）和 `fetch-github.sh` 输出同一种格式：
+`#SEC <段名>` 开头一节，节内是纯文本行。客户端会在采集文本前加三行
+`# name:` / `# github:` / `# uploaded:` 头，整份一起上传。
 打分时把整份采集文本当证据读，不需要严格解析。
 
 ## 段一览
@@ -21,14 +22,13 @@
 
 ## 各系统差异
 
-- **Windows 浏览器历史**：`History` 是 sqlite 而 PowerShell 无内置读取器，
-  只报告 `history_db=present`，域名分布缺失——打分时浏览器维度按其余证据降权判断，
-  证据不足就在报告里注明"Windows 端浏览器历史未采集"。
-- **Linux**：域名解析依赖 `sqlite3` 或 `python3`，两者都没有时 `browser` 节只有存在性。
+- **Windows 浏览器历史**：只报告 `history_db=present`，域名分布缺失——打分时
+  浏览器维度按其余证据降权判断，证据不足就在报告里注明"Windows 端浏览器历史未采集"。
+- **Linux 兜底脚本**：域名解析依赖 `sqlite3` 或 `python3`，两者都没有时 `browser` 节只有存在性；
+  客户端的 Rust 采集器自带 sqlite，无此限制。
 - **macOS Safari**：受 TCC 限制可能读不到 `History.db`，读不到就静默缺失。
 - **shell 历史**：只取首个单词作命令名统计，不上传命令原文，保护隐私。
-- 采集器全部只读；候选人电脑上只落临时文件（`/tmp/.geek-cmds`、浏览器库副本、
-  外壳脚本存结果的 `mktemp` 文件），脚本结束时删除。
+- 采集器全部只读；候选人电脑上只落临时文件（浏览器库副本），用完即删。
 - 上传内容就是候选人运行时在终端里看到的那份，一字不差。
 
 ## 打分输入清单（每个候选人）

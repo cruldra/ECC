@@ -1,281 +1,66 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>技术宅面试 · 授权</title>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>技术宅检测 · 下载客户端</title>
 <style>
-  :root { color-scheme: light; --ink:#1a1a2e; --sub:#666; --line:#e3e3ea; --accent:#2563eb; }
-  * { box-sizing: border-box; }
-  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
-         margin: 0; background: #f7f7fa; color: var(--ink); line-height: 1.7; }
-  .wrap { max-width: 640px; margin: 0 auto; padding: 40px 20px 80px; }
-  h1 { font-size: 26px; margin: 0 0 4px; }
-  .sub { color: var(--sub); margin-bottom: 28px; }
-  .card { background: #fff; border: 1px solid var(--line); border-radius: 12px;
-          padding: 24px; margin-bottom: 20px; }
-  label { display: block; font-weight: 600; margin: 14px 0 4px; }
-  input[type=text] { width: 100%; padding: 10px 12px; border: 1px solid var(--line);
-                     border-radius: 8px; font-size: 15px; }
-  .privacy { font-size: 14px; color: var(--sub); background: #f2f4f8;
-             border-radius: 8px; padding: 12px 14px; margin: 16px 0; }
-  .privacy ol { margin: 4px 0; }
-  button { background: var(--accent); color: #fff; border: 0; border-radius: 8px;
-           padding: 11px 22px; font-size: 15px; cursor: pointer; }
-  button:hover { opacity: .9; }
-  .dl { display: none; }
-  .alt { font-size: 13px; color: var(--sub); }
-  .alt a { color: var(--accent); margin-left: 6px; }
-  ol { padding-left: 20px; }
-  code, pre { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 13px; }
-  pre { background: #14141f; color: #d7dce8; padding: 12px 14px; border-radius: 8px;
-        overflow-x: auto; white-space: pre-wrap; word-break: break-all; }
-  .steps { display: none; }
-  .err { color: #c0392b; }
+  :root { --fg:#1c1c1e; --sub:#6e6e73; --bg:#f5f5f7; --card:#fff; --accent:#0a84ff; }
+  * { box-sizing:border-box; margin:0; }
+  body { font:15px/1.7 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif; background:var(--bg); color:var(--fg); display:grid; place-items:center; min-height:100vh; padding:24px; }
+  .card { background:var(--card); border-radius:16px; padding:36px; max-width:560px; box-shadow:0 8px 32px rgba(0,0,0,.08); }
+  h1 { font-size:22px; margin-bottom:4px; }
+  .sub { color:var(--sub); font-size:13px; margin-bottom:24px; }
+  .dl { display:flex; align-items:center; gap:14px; padding:16px; border:1px solid #e5e5ea; border-radius:12px; margin-bottom:12px; text-decoration:none; color:inherit; }
+  .dl:hover { border-color:var(--accent); }
+  .dl .icon { font-size:26px; }
+  .dl b { display:block; font-size:15px; }
+  .dl span { font-size:12px; color:var(--sub); }
+  .steps { margin-top:20px; font-size:13px; color:var(--sub); }
+  .steps ol { padding-left:20px; }
+  .privacy { margin-top:20px; font-size:12px; color:var(--sub); background:var(--bg); border-radius:10px; padding:10px 12px; }
+  .fallback { margin-top:12px; font-size:12px; color:var(--sub); }
+  .fallback a { color:var(--accent); }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>技术宅面试 · 授权</h1>
-  <div class="sub">这场面试全程无交流——我们只读你的电脑，不聊你。</div>
+<div class="card">
+  <h1>技术宅检测</h1>
+  <div class="sub">无面试的技术宅检测：下载客户端，双击打开，点两下按钮就行。</div>
 
-  <div class="card">
-    <label for="name">你的名字</label>
-    <input type="text" id="name" placeholder="例如：张三" autocomplete="name">
-    <label for="gh">GitHub 用户名</label>
-    <input type="text" id="gh" placeholder="例如：torvalds">
-    <div class="privacy">
-      <strong>隐私承诺</strong><br>
-      采集脚本只在你的电脑上做统计，内容只有这些：
-      <ol>
-        <li>装了哪些软件、命令行工具和开发环境</li>
-        <li>shell 里各个命令用了多少次（只取命令名，不含参数），常见配置文件有多少行</li>
-        <li>浏览器访问最多的域名、收藏夹数量</li>
-        <li>你的 GitHub 公开主页（我们这边自己查，不经过你的电脑）</li>
-      </ol>
-      不截屏、不读文件内容、不上传原始历史记录，也不需要打开远程登录。
-      统计结果会先完整显示给你看，<strong>你输入 y 确认后才上传；面试结束当天销毁</strong>。
-      脚本是一个纯文本文件，运行前可以先打开检查。
-    </div>
-    <label style="font-weight:400"><input type="checkbox" id="consent"> 我同意以上采集范围</label>
-    <div style="margin-top:16px"><button onclick="gen()">下载我的采集脚本</button></div>
-    <p class="err" id="genErr"></p>
+  <a class="dl" href="dl/client/find-geeks-mac-arm64.dmg" id="macArm">
+    <div class="icon"></div>
+    <div><b>macOS（Apple 芯片）</b><span>M1 / M2 / M3 / M4 — 约 2MB，打开 dmg 拖进「应用程序」</span></div>
+  </a>
+  <a class="dl" href="dl/client/find-geeks-mac-x86_64.dmg">
+    <div class="icon">🖥️</div>
+    <div><b>macOS（Intel 芯片）</b><span>2020 前的 Intel Mac — 约 2MB</span></div>
+  </a>
+  <a class="dl" href="dl/client/find-geeks-windows-x64.exe">
+    <div class="icon">🪟</div>
+    <div><b>Windows 64 位</b><span>Win 10/11 — 约 4MB，双击直接运行，不用安装</span></div>
+  </a>
+
+  <div class="steps">
+    <strong>三步：</strong>
+    <ol>
+      <li>下载并打开客户端（首次打开如提示"未验证的开发者"，右键 → 打开）</li>
+      <li>填你的名字和 GitHub 用户名，点「开始检测」</li>
+      <li>完成后点「确认上传」，窗口可以关掉，客户端可删除</li>
+    </ol>
   </div>
 
-  <div class="card dl" id="dlCard">
-    <strong>① 已下载采集脚本</strong>
-    <p id="dlInfo"></p>
-    <p class="alt" id="altLinks"></p>
-    <p class="err" id="dlErr"></p>
-  </div>
+  <div class="privacy">采集四样东西：已装软件与命令行工具清单、shell 命令历史、浏览器历史域名与收藏夹、GitHub 公开主页。不截屏、不读文件内容，结果上传后当天销毁。</div>
 
-  <div class="card steps" id="stepsCard">
-    <strong>② 运行它</strong>
-    <div id="stepText"></div>
-    <strong>③ 看一眼结果，确认上传</strong>
-    <p>脚本跑完会把要上传的内容全部列出来，最后问你是否上传，输入 <code>y</code> 回车才会上传，其他键就取消。</p>
-    <p>看到"上传完成"后告诉招聘同事："我传好了"，剩下的交给我们。</p>
-  </div>
+  <div class="fallback">Linux？<a href="dl/collect-linux.sh">下载采集脚本</a>，终端里 <code>sh collect-linux.sh</code> 运行，把输出的整段文本发给招聘方。</div>
 </div>
-
 <script>
-// 上传地址跟着页面所在域名走，换域名时页面不用改
-const UPLOAD_BASE = location.origin + "/api/upload/";
-
-const CLIENTS = {
-  macos:   { label: "macOS",   collector: "dl/collect-macos.sh",    ext: "sh",  wrap: shScript },
-  linux:   { label: "Linux",   collector: "dl/collect-linux.sh",    ext: "sh",  wrap: shScript },
-  windows: { label: "Windows", collector: "dl/collect-windows.ps1", ext: "ps1", wrap: psScript },
-};
-
-/**
- * 生成 `#SEC meta` 段，让招聘方从上传结果里认出是谁、去查哪个 GitHub 账号。
- *
- * 名字里的换行和控制字符会被换成空格，免得一行写出 heredoc 的结束标记。
- */
-function metaBlock(id, name, gh, os) {
-  const clean = s => s.replace(/[\u0000-\u001f\u007f]/g, " ");
-  return `#SEC meta
-id=${id}
-name=${clean(name)}
-github=${clean(gh)}
-client=${os}`;
-}
-
-/**
- * 生成 macOS / Linux 的单文件脚本：原样带上采集器，在子 `bash` 里跑，先把结果给候选人看，输入 `y` 才上传。
- */
-function shScript(id, meta, collector) {
-  return `#!/usr/bin/env bash
-# 技术宅面试采集脚本（候选人 ${id}）
-# 下面 GEEK_COLLECTOR 之间是采集器原文；它只做统计，结果先显示给你看，你输入 y 才上传。
-set -u
-UPLOAD="${UPLOAD_BASE}${id}"
-OUT="$(mktemp)"
-trap 'rm -f "$OUT"' EXIT
-command -v curl >/dev/null || { echo "需要 curl，请先安装后重跑"; exit 1; }
-
-echo "== 正在本机统计，通常不到一分钟 =="
-{
-cat <<'GEEK_META'
-${meta}
-GEEK_META
-bash <<'GEEK_COLLECTOR'
-${collector}
-GEEK_COLLECTOR
-} > "$OUT" 2>/dev/null
-
-cat "$OUT"
-echo
-echo "== 以上 $(wc -l < "$OUT" | tr -d ' ') 行就是要上传的全部内容 =="
-printf '确认上传给面试方？输入 y 回车上传，其他键取消: '
-read -r ANSWER
-if [ "$ANSWER" != "y" ]; then
-  echo "已取消，没有上传任何内容。"
-  exit 0
-fi
-CODE="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 60 -H 'Expect:' \\
-  -H 'Content-Type: text/plain; charset=utf-8' --data-binary @"$OUT" "$UPLOAD")" || CODE=000
-case "$CODE" in
-  201) echo "上传完成，可以告诉招聘同事了。" ;;
-  409) echo "这个编号已经上传过了，不用重复上传。" ;;
-  *)   echo "上传失败（HTTP \${CODE}），请把这行截图发给招聘同事。"; exit 1 ;;
-esac
-`;
-}
-
-/**
- * 生成 Windows 的单文件 PowerShell 脚本，流程和 [shScript] 一样；采集器放进单引号 here-string，原文不会被展开。
- */
-function psScript(id, meta, collector) {
-  return `# 技术宅面试采集脚本（候选人 ${id}）
-# 下面 $Collector 里是采集器原文；它只做统计，结果先显示给你看，你输入 y 才上传。
-$ErrorActionPreference = 'Continue'
-[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-$Upload = '${UPLOAD_BASE}${id}'
-$Meta = @'
-${meta}
-'@
-$Collector = @'
-${collector}
-'@
-
-Write-Output '== 正在本机统计，通常不到一分钟 =='
-$Lines = & ([scriptblock]::Create($Collector)) 2>$null
-$Body = $Meta + "\`n" + (($Lines | ForEach-Object { "$_" }) -join "\`n")
-Write-Output $Body
-Write-Output ''
-Write-Output ("== 以上 {0} 行就是要上传的全部内容 ==" -f ($Body -split "\`n").Count)
-$Answer = Read-Host '确认上传给面试方？输入 y 回车上传，其他键取消'
-if ($Answer -ne 'y') {
-  Write-Output '已取消，没有上传任何内容。'
-} else {
-  try {
-    Invoke-WebRequest -UseBasicParsing -Method Post -Uri $Upload -TimeoutSec 60 \`
-      -ContentType 'text/plain; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($Body)) | Out-Null
-    Write-Output '上传完成，可以告诉招聘同事了。'
-  } catch {
-    $Code = $_.Exception.Response.StatusCode.value__
-    if ($Code -eq 409) { Write-Output '这个编号已经上传过了，不用重复上传。' }
-    else { Write-Output "上传失败（$($_.Exception.Message)），请把这行截图发给招聘同事。" }
+  // Apple 芯片的 Mac 默认给第一个下载项；识别不了就都留着让人自己选
+  if (navigator.userAgentData?.getHighEntropyValues) {
+    navigator.userAgentData.getHighEntropyValues(["architecture"]).then((v) => {
+      if (v.architecture === "x86") document.getElementById("macArm").href = "dl/client/find-geeks-mac-x86_64.dmg";
+    }).catch(() => {});
   }
-}
-Read-Host '按回车关闭窗口' | Out-Null
-`;
-}
-
-/**
- * 每个系统要输入的运行命令；Windows 默认禁止直接运行下载的 `.ps1`，所以带上 `-ExecutionPolicy Bypass`。
- */
-function runHint(os, filename) {
-  if (os === "windows") {
-    return `<p>打开下载文件夹，在空白处按住 Shift 点右键，选"在此处打开 PowerShell 窗口"，运行：</p>
-<pre>powershell -ExecutionPolicy Bypass -File ${filename}</pre>`;
-  }
-  return `<p>打开终端，进入下载文件夹运行（一般是 <code>~/Downloads</code>）：</p>
-<pre>cd ~/Downloads && bash ${filename}</pre>`;
-}
-
-function download(filename, text) {
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(a.href);
-}
-
-/**
- * 从浏览器标识认出候选人用的系统，认不出或是手机平板时返回 `null`。
- *
- * iPadOS 的标识和 Mac 一样写 `Macintosh`，只能靠触摸点数区分。
- *
- * @return `"macos"`、`"linux"`、`"windows"` 或 `null`
- */
-function detectOS(ua, maxTouchPoints) {
-  if (/Android|iPhone|iPad|iPod|Mobile/i.test(ua)) return null;
-  if (/Windows/i.test(ua)) return "windows";
-  if (/Macintosh|Mac OS X/i.test(ua)) return maxTouchPoints > 1 ? null : "macos";
-  if (/Linux|X11|CrOS/i.test(ua)) return "linux";
-  return null;
-}
-
-/**
- * 取回采集器原文，拼成带候选人信息的单文件脚本并下载，再把下载信息和运行步骤换成这个系统的。
- *
- * 系统认错时，候选人可以点其余两个系统的链接重新下载，候选人 ID 不变。
- */
-async function downloadClient(os, id, name, gh) {
-  const client = CLIENTS[os];
-  const err = document.getElementById("dlErr");
-  err.textContent = "";
-  try {
-    const res = await fetch(client.collector, { cache: "no-store" });
-    if (!res.ok) throw new Error("HTTP " + res.status);
-    const collector = (await res.text()).replace(/\r\n/g, "\n").trimEnd();
-    const filename = `geek-${id}.${client.ext}`;
-    const script = client.wrap(id, metaBlock(id, name, gh, os), collector);
-    // Windows PowerShell 5.1 按系统编码读没有 BOM 的脚本，中文会乱，所以 .ps1 带 UTF-8 BOM
-    download(filename, os === "windows" ? "﻿" + script.replace(/\n/g, "\r\n") : script);
-
-    document.getElementById("dlInfo").innerHTML =
-      `你的电脑是 ${client.label}，已下载 <code>${filename}</code>，在浏览器的下载列表里能看到。`;
-    const alt = document.getElementById("altLinks");
-    alt.textContent = "系统不对？改下";
-    for (const [other, c] of Object.entries(CLIENTS)) {
-      if (other === os) continue;
-      const a = document.createElement("a");
-      a.textContent = c.label + " 版";
-      a.href = "javascript:;";
-      a.onclick = () => downloadClient(other, id, name, gh);
-      alt.appendChild(a);
-    }
-    document.getElementById("stepText").innerHTML = runHint(os, filename);
-    document.getElementById("dlCard").style.display = "block";
-    document.getElementById("stepsCard").style.display = "block";
-    document.getElementById("dlCard").scrollIntoView({ behavior: "smooth" });
-  } catch (e) {
-    err.textContent = "采集脚本下载失败（" + e.message + "），请刷新页面重试。";
-    document.getElementById("dlCard").style.display = "block";
-  }
-}
-
-function gen() {
-  const genErr = document.getElementById("genErr");
-  genErr.textContent = "";
-  const name = document.getElementById("name").value.trim();
-  const gh = document.getElementById("gh").value.trim();
-  if (!name || !gh) { alert("名字和 GitHub 用户名都要填"); return; }
-  if (!document.getElementById("consent").checked) { alert("请先勾选隐私承诺"); return; }
-  const os = detectOS(navigator.userAgent, navigator.maxTouchPoints || 0);
-  if (!os) {
-    genErr.textContent = "请在电脑上打开这个页面（Windows、macOS 或 Linux），采集脚本要在电脑上运行。";
-    return;
-  }
-  // 中文名过滤后为空，退回 GitHub 用户名，保证 ID 里认得出是谁；随机后缀防止别人猜中 ID 抢先上传
-  const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
-  const id = (slug(name) || slug(gh) || "geek") + "-" + Math.random().toString(36).slice(2, 8);
-  downloadClient(os, id, name, gh);
-}
 </script>
 </body>
 </html>
