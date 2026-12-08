@@ -1,0 +1,92 @@
+---
+name: find-geeks
+description: '发现技术宅（Find the Geeks）：全程无交流的技术面试招聘工具。在 VPS 上部署授权页和上传收件箱；候选人下载一个单文件脚本，在自己电脑上统计软件与命令行工具、shell 命令次数与配置文件、浏览器常访问的域名，结果先给本人看，输入 y 才上传。招聘方取回结果，补上 GitHub 公开足迹，按 0-100 打分。用于招聘、技术面试、技术宅、面试采集、find geeks，或部署技术宅授权页、给候选人打分。'
+locale: zh-CN
+source_hash: 16eb097b77d06a95139451076e7aad65a351c9184acad5587ebf5f9557a0200e
+translated_at: 2026-12-08T11:54:36Z
+translation_model: claude-opus-5-5
+---
+
+# 发现技术宅（Find the Geeks）
+
+全程无交流的技术面试。求职者在自己电脑上跑一个采集脚本，统计结果先给他自己看，
+他确认后才上传到云端；招聘方取回结果，从四个维度打出 0-100 的"技术宅指数"，配分维度证据报告。
+
+四个维度（各 25 分，rubric 见 `references/scoring-rubric.md`）：
+
+1. **工具链广度与 CLI 功力** — 已装软件、包管理器、终端工具、多语言生态
+2. **折腾与定制** — shell 历史规模与花样、dotfile 定制程度
+3. **兴趣广度** — 浏览器历史域名分布、收藏夹（是否只逛 CRUD 文档站）
+4. **公开足迹** — GitHub 仓库、star、账号年龄、近期活跃度
+
+## 模式 A：部署（一次性，或换 VPS / 换域名时重跑）
+
+```bash
+bash scripts/deploy.sh            # 默认部署到 ssh 别名 chw-ecs 那台 VPS
+```
+
+deploy.sh 做三件事（细节见 `references/setup.md`）：
+
+1. 把授权页和三个采集器放进 VPS 的 `/opt/geek-find/www`，由已有 Caddy 以
+   `FG_DOMAIN` 对外提供（现网：<https://geek.ailoveworld.cn>）
+2. 起 `geek-web.service`：发静态文件，并在 `POST /api/upload/<候选人ID>` 收上传结果，
+   存进 `/opt/geek-find/inbox`（不在 www 里，外网读不到）
+3. 把 VPS 和收件箱位置写到本机 `~/.config/find-geeks.env`
+
+部署完把授权页 URL 发给招聘同事，由同事转给求职者。求职者在页面上填
+姓名 + GitHub 用户名，勾选隐私承诺，点按钮直接下载采集脚本并运行
+（页面按浏览器标识认出 Windows / macOS / Linux，认错了可以点链接换版本，手机上会提示换电脑打开）。
+脚本只做统计，跑完把要上传的内容全部列出来，求职者输入 `y` 才上传。
+不需要求职者开远程登录，招聘方也不连他的电脑。
+
+## 模式 B：取结果与打分（每个候选人一次，新会话执行）
+
+收到"评估 <候选人ID>"这类指令时，按顺序执行：
+
+1. **确认已上传**：
+
+   ```bash
+   bash scripts/list-geeks.sh <候选人ID>
+   ```
+
+   列出候选人 ID、名字、GitHub 用户名、系统和上传时间。
+   列表里没有他 → 还没上传，让同事请他跑完脚本并输入 `y`。
+
+2. **取回采集结果**（取到后云端那份立即删除）：
+
+   ```bash
+   bash scripts/pull-geek.sh <候选人ID>     # 输出 /tmp/geek-<id>-collect.txt
+   ```
+
+   文件开头的 `#SEC meta` 段有名字和 GitHub 用户名，格式见 `references/collection.md`。
+
+3. **采集 GitHub 足迹**（在招聘方这边跑，不经过候选人电脑）：
+
+   ```bash
+   bash scripts/fetch-github.sh <github用户名> > /tmp/geek-<id>-github.txt
+   ```
+
+4. **打分出报告**：按 `references/scoring-rubric.md` 的锚点对四个维度逐项打分，
+   每档锚点附采集到的原始证据（例："装了 ghidra ✓、184 个 brew formula"）。
+   输出格式照 rubric 里的报告模板：总分 + 每维度分数与证据 + 录用建议档位。
+
+5. **销毁数据**（兑现授权页上的隐私承诺）：
+
+   ```bash
+   rm /tmp/geek-<id>-collect.txt /tmp/geek-<id>-github.txt
+   ```
+
+## 文件地图
+
+| 文件 | 用途 |
+|------|------|
+| `scripts/deploy.sh` | 模式 A：部署授权页、采集器和收件服务到 VPS |
+| `scripts/list-geeks.sh` | 列出收件箱里已上传的候选人 |
+| `scripts/pull-geek.sh` | 取回一个候选人的结果到本机，并删掉云端那份 |
+| `scripts/collect-macos.sh` / `collect-linux.sh` / `collect-windows.ps1` | 采集器原文，授权页把它嵌进候选人下载的脚本 |
+| `scripts/fetch-github.sh` | GitHub 公开足迹采集 |
+| `assets/index.html` | 授权页，在浏览器里生成带候选人 ID 的单文件采集脚本 |
+| `assets/geek-web.py` | VPS 上的网页与收件服务（只用 Python 标准库） |
+| `references/setup.md` | 部署细节、排查、换域名 |
+| `references/scoring-rubric.md` | 打分锚点（含招聘方本机校准样例）与报告模板 |
+| `references/collection.md` | 采集输出格式与各系统差异说明 |
