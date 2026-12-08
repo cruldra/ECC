@@ -17,13 +17,18 @@
 | `toolchains` | 候选人机器 | 命中的语言生态目录（`.cargo`、`go`、`.gradle`…） |
 | `shell_history` | 候选人机器 | 历史文件与行数、`total_lines`、`unique_commands`、top 20 高频命令 |
 | `dotfiles` | 候选人机器 | 存在的配置文件及行数、`.config/` 下的目录名 |
-| `browser` | 候选人机器 | 浏览器存在性、profile 数、top 域名（`访问次数 域名`）、收藏数与顶层文件夹 |
+| `browser` | 候选人机器 | 浏览器存在性、profile 数、每个 profile 的 top 15 域名（`<浏览器>: 访问次数 域名`）、收藏夹（`<浏览器>_bookmark: count=<网址数> folders=<自建文件夹数>`，没有收藏文件就没有这行） |
 | `github_profile` 等 5 段 | 招聘方这边 | GitHub 资料、仓库、语言分布、近期事件、star 样本 |
 
 ## 各系统差异
 
-- **Windows 浏览器历史**：只报告 `history_db=present`，域名分布缺失——打分时
-  浏览器维度按其余证据降权判断，证据不足就在报告里注明"Windows 端浏览器历史未采集"。
+- **Windows shell 历史**：PowerShell、Git Bash，再加默认 WSL 发行版里的
+  `~/.zsh_history` / `~/.bash_history` / fish 历史（路径带 `wsl:` 前缀），
+  `total_lines` 和 top 命令取行数最多的那份。用 Windows 但主要在 WSL 里干活的人不会被低估。
+- **Windows dotfiles**：“文档”目录按注册表里的真实位置找（可能在 D 盘或 OneDrive），
+  报 PowerShell profile、Windows Terminal `settings.json`、`.gitconfig`、`.ssh\config`、`.wslconfig`。
+- **Windows 浏览器**：只有客户端的 Rust 采集器解析 Chrome / Edge 域名；ECC 的
+  `collect-windows.ps1` 参照实现仍只报 `history_db=present`，没有上面两项新增内容。
 - **Linux 兜底脚本**：域名解析依赖 `sqlite3` 或 `python3`，两者都没有时 `browser` 节只有存在性；
   客户端的 Rust 采集器自带 sqlite，无此限制。
 - **macOS Safari**：受 TCC 限制可能读不到 `History.db`，读不到就静默缺失。
