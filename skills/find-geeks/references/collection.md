@@ -2,15 +2,14 @@
 
 采集器（客户端里的 Rust `src-tauri/src/collect/`，和 ECC
 `scripts/collect-*.sh` 参照实现）和 `fetch-github.sh` 输出同一种格式：
-`#SEC <段名>` 开头一节，节内是纯文本行。客户端会在采集文本前加三行
-`# name:` / `# github:` / `# uploaded:` 头，整份一起上传。
+`#SEC <段名>` 开头一节，节内是纯文本行。客户端上传时在采集文本前加一段 `#SEC meta`，整份一起上传。
 打分时把整份采集文本当证据读，不需要严格解析。
 
 ## 段一览
 
 | 段名 | 来源 | 内容 |
 |------|------|------|
-| `meta` | 授权页 | `id`、`name`、`github`、`client`（macos / linux / windows），`list-geeks.sh` 从这里读 |
+| `meta` | 客户端 | `id`、`name`、`github`、`client`（macos / linux / windows）、`uploaded`（UTC），`list-geeks.sh` 从这里读；Linux 兜底脚本没有这一段 |
 | `software_apps` | 候选人机器 | 已装应用清单（.app / .desktop / 注册表 DisplayName） |
 | `brew` / `pkg_managers` | 候选人机器 | 包管理器与安装数量（macOS 是 `brew`，Linux/Windows 是 `pkg_managers`） |
 | `cli_tools` | 候选人机器 | 固定清单里命中的命令行工具，一行一个 |
