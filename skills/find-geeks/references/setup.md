@@ -7,7 +7,7 @@
 ──────────                           ─────────────────────────                    ──────────
 浏览器打开下载页   ──HTTPS──>  Caddy: geek.ailoveworld.cn (:443)
 下载客户端         ──HTTPS──>    └> geek-web.service (127.0.0.1:8899)
-检测 → 看结果 → 确认上传            ├ 静态: /opt/geek-find/www（下载页、dl/client/ 客户端、dl/ Linux 脚本）
+检测 → 自动上传                    ├ 静态: /opt/geek-find/www（下载页、dl/client/ 客户端、dl/ Linux 脚本）
 上传结果  ──HTTPS POST──>           └ 收件: /opt/geek-find/inbox/<id>.txt   <──ssh── list-geeks.sh / pull-geek.sh
 ```
 
@@ -62,7 +62,7 @@ ssh chw-ecs 'set -a; . /etc/caddy/alidns.env; . /etc/caddy/cloudflare.env; set +
 
 | 症状 | 原因与处理 |
 |------|-----------|
-| `list-geeks.sh` 空列表 | 候选人还没在客户端里点「确认上传」；看 `ssh chw-ecs 'journalctl -u geek-web -n 50'` 有没有 POST |
+| `list-geeks.sh` 空列表 | 候选人那边上传没成功（结果页会有「重试上传」）；看 `ssh chw-ecs 'journalctl -u geek-web -n 50'` 有没有 POST |
 | 候选人说客户端上传失败 | 他的网络连不上域名：先确认域名用的是已备案的；再让他用浏览器打开下载页试试 |
 | 授权页打不开 | `ssh chw-ecs 'systemctl status geek-web caddy'`；DNS 是否还指向 47.94.11.46 |
 | Windows 弹出"Windows 已保护你的电脑" | 新签名证书还没攒够信誉时会这样：让他点「更多信息」→「仍要运行」 |
