@@ -13,6 +13,12 @@
 
 - 现网部署在 **chw-ecs**（ssh 别名 `chw-ecs`）。`geek-web.service` 跑 `assets/geek-web.py`，
   只听 127.0.0.1:8899，对外只经 Caddy。
+
+## 管理页
+
+`https://geek.ailoveworld.cn/admin`：收件箱里全部候选人（ID、名字、GitHub、系统、
+上传时间，新的在上），点候选人看整份采集材料（`/admin/raw/<id>`）。
+收件箱就是档案库：`pull-geek.sh` 取结果后不再删云端那份，管理页和 `list-geeks.sh` 读同一处。
 - 域名用 `geek.ailoveworld.cn`：`*.ailoveworld.cn` 有泛解析指向 chw-ecs，域名已备案。
   **不要用 cruldra.cn**：它没有在阿里云备案，阿里云会按 SNI 掐断 HTTPS 握手，
   国内宽带访问时 curl 报 TLS 错误，只有阿里云内网的机器能打开。
