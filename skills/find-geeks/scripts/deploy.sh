@@ -22,7 +22,7 @@ log "上传授权页、采集器和收件服务到 $SSH_TARGET:$REMOTE_DIR"
 ssh "$SSH_TARGET" "rm -rf $REMOTE_DIR/stage && mkdir -p $REMOTE_DIR/stage"
 COPYFILE_DISABLE=1 tar --no-xattrs -czf - -C "$SKILL_DIR" \
     assets/index.html assets/geek-web.py \
-    scripts/collect-macos.sh scripts/collect-linux.sh scripts/collect-windows.ps1 \
+    scripts/collect-macos.sh scripts/collect-linux.sh \
   | ssh "$SSH_TARGET" "tar -xzf - -C $REMOTE_DIR/stage"
 
 ssh "$SSH_TARGET" bash -s -- "$REMOTE_DIR" "$WEB_PORT" <<'REMOTE'
@@ -67,7 +67,7 @@ chmod 600 "$ENV_FILE"
 # 在 VPS 上经 Caddy 自测，绕开招聘方本机代理对这个域名的干扰
 log "验证 https://$DOMAIN/ 能拿到授权页和采集器"
 sleep 1
-for path in / /dl/collect-macos.sh /dl/collect-linux.sh /dl/collect-windows.ps1; do
+for path in / /dl/collect-macos.sh /dl/collect-linux.sh; do
   code="$(ssh "$SSH_TARGET" "curl -s -o /dev/null -w '%{http_code}' --resolve $DOMAIN:443:127.0.0.1 https://$DOMAIN$path")"
   echo "$code $path"
   [[ "$code" == 200 ]] || { echo "授权页没部署好：$path 返回 $code"; exit 1; }

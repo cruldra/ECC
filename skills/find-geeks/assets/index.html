@@ -19,27 +19,36 @@
   .steps { margin-top:20px; font-size:13px; color:var(--sub); }
   .steps ol { padding-left:20px; }
   .privacy { margin-top:20px; font-size:12px; color:var(--sub); background:var(--bg); border-radius:10px; padding:10px 12px; }
-  .fallback { margin-top:12px; font-size:12px; color:var(--sub); }
-  .fallback a { color:var(--accent); }
+  details { margin-top:4px; }
+  summary { font-size:12px; color:var(--sub); cursor:pointer; margin-bottom:12px; }
 </style>
 </head>
-<body>
+<body onload="init()">
 <div class="card">
   <h1>技术宅检测</h1>
   <div class="sub">无面试的技术宅检测：下载客户端，双击打开，点两下按钮就行。</div>
 
-  <a class="dl" href="dl/client/find-geeks-mac-arm64.dmg" id="macArm">
-    <div class="icon"></div>
-    <div><b>macOS（Apple 芯片）</b><span>M1 / M2 / M3 / M4 — 约 2MB，打开 dmg 拖进「应用程序」</span></div>
-  </a>
-  <a class="dl" href="dl/client/find-geeks-mac-x86_64.dmg">
-    <div class="icon">🖥️</div>
-    <div><b>macOS（Intel 芯片）</b><span>2020 前的 Intel Mac — 约 2MB</span></div>
-  </a>
-  <a class="dl" href="dl/client/find-geeks-windows-x64.exe">
-    <div class="icon">🪟</div>
-    <div><b>Windows 64 位</b><span>Win 10/11 — 约 4MB，双击直接运行，不用安装</span></div>
-  </a>
+  <div id="mobile" class="sub" hidden>请用电脑打开这个页面：检测要在你平时写代码的那台电脑上跑。</div>
+  <div id="mine"></div>
+  <details id="others">
+    <summary>不是这个系统？</summary>
+    <a class="dl" href="dl/client/find-geeks-mac-arm64.dmg" id="dl-mac-arm64">
+      <div class="icon"></div>
+      <div><b>macOS（Apple 芯片）</b><span>M1 / M2 / M3 / M4 — 约 2MB，打开 dmg 拖进「应用程序」</span></div>
+    </a>
+    <a class="dl" href="dl/client/find-geeks-mac-x86_64.dmg" id="dl-mac-x86_64">
+      <div class="icon">🖥️</div>
+      <div><b>macOS（Intel 芯片）</b><span>2020 前的 Intel Mac — 约 2MB</span></div>
+    </a>
+    <a class="dl" href="dl/client/find-geeks-windows-x64.exe" id="dl-windows">
+      <div class="icon">🪟</div>
+      <div><b>Windows 64 位</b><span>Win 10/11 — 约 5MB，双击直接运行，不用安装</span></div>
+    </a>
+    <a class="dl" href="dl/collect-linux.sh" id="dl-linux">
+      <div class="icon">🐧</div>
+      <div><b>Linux 采集脚本</b><span>终端里 sh collect-linux.sh 运行，把输出的整段文本发给招聘方</span></div>
+    </a>
+  </details>
 
   <div class="steps">
     <strong>三步：</strong>
@@ -52,15 +61,41 @@
 
   <div class="privacy">采集四样东西：已装软件与命令行工具清单、shell 命令历史、浏览器历史域名与收藏夹、GitHub 公开主页。不截屏、不读文件内容，结果上传后当天销毁。</div>
 
-  <div class="fallback">Linux？<a href="dl/collect-linux.sh">下载采集脚本</a>，终端里 <code>sh collect-linux.sh</code> 运行，把输出的整段文本发给招聘方。</div>
 </div>
 <script>
-  // Apple 芯片的 Mac 默认给第一个下载项；识别不了就都留着让人自己选
-  if (navigator.userAgentData?.getHighEntropyValues) {
-    navigator.userAgentData.getHighEntropyValues(["architecture"]).then((v) => {
-      if (v.architecture === "x86") document.getElementById("macArm").href = "dl/client/find-geeks-mac-x86_64.dmg";
-    }).catch(() => {});
+// 从浏览器 UA 认出候选人的电脑系统；手机和平板（含自称 Macintosh 的 iPad）返回 null。
+function detectOS(ua, maxTouchPoints) {
+  if (/Android|iPhone|iPad|iPod|Mobile/i.test(ua)) return null;
+  if (/Windows/i.test(ua)) return "windows";
+  if (/Macintosh|Mac OS X/i.test(ua)) return maxTouchPoints > 1 ? null : "macos";
+  if (/Linux|X11|CrOS/i.test(ua)) return "linux";
+  return null;
+}
+
+// 系统对应的下载项 id；Mac 只有明确报告 x86 才给 Intel 版，认不出芯片时给 Apple 芯片版。
+function downloadFor(os, arch) {
+  if (os === "windows") return "dl-windows";
+  if (os === "macos") return arch === "x86" ? "dl-mac-x86_64" : "dl-mac-arm64";
+  if (os === "linux") return "dl-linux";
+  return null;
+}
+
+// 页面加载后把本机该下的那一项挪到最上面，其余留在“不是这个系统？”里。
+function init() {
+  const os = detectOS(navigator.userAgent, navigator.maxTouchPoints);
+  if (!os) {
+    document.getElementById("mobile").hidden = false;
+    document.getElementById("others").hidden = true;
+    return;
   }
+  const place = (arch) => document.getElementById("mine").appendChild(document.getElementById(downloadFor(os, arch)));
+  if (os === "macos" && navigator.userAgentData?.getHighEntropyValues) {
+    navigator.userAgentData.getHighEntropyValues(["architecture"])
+      .then((v) => place(v.architecture), () => place());
+  } else {
+    place();
+  }
+}
 </script>
 </body>
 </html>

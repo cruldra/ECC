@@ -18,9 +18,6 @@ const body = fs.readFileSync(skillFile, "utf8");
 const translation = fs.readFileSync(path.join(skillDir, "i18n", "zh-CN.md"), "utf8");
 const page = fs.readFileSync(pageFile, "utf8");
 
-const ORIGIN = "https://geek.example.com";
-const COLLECTOR = "echo '#SEC cli_tools'\necho jq";
-
 let passed = 0;
 let failed = 0;
 
@@ -41,32 +38,12 @@ function tempDir() {
 }
 
 // Runs the page's script in a sandbox; its function declarations become sandbox globals the tests can call.
+// The page only declares functions at top level (init runs from <body onload>), so no DOM is needed here.
 function loadPage() {
-  const sandbox = { location: { origin: ORIGIN } };
+  const sandbox = {};
   vm.createContext(sandbox);
   vm.runInContext(page.match(/<script>([\s\S]*?)<\/script>/)[1], sandbox);
   return sandbox;
-}
-
-// Runs a generated macOS/Linux script with the system bash (3.2 on macOS) and a stand-in `curl` that saves the
-// uploaded body and URL and answers with `status`, so nothing leaves the machine.
-function runShClient(script, answer, status) {
-  const dir = tempDir();
-  const bin = path.join(dir, "bin");
-  fs.mkdirSync(bin);
-  fs.writeFileSync(path.join(bin, "curl"), `#!/bin/sh
-for a; do case "$a" in @*) cp "\${a#@}" "${dir}/body" ;; esac; last="$a"; done
-echo "$last" > "${dir}/url"
-printf ${status}
-`, { mode: 0o755 });
-  fs.writeFileSync(path.join(dir, "client.sh"), script);
-  const run = spawnSync("/bin/bash", [path.join(dir, "client.sh")], {
-    input: `${answer}\n`,
-    encoding: "utf8",
-    env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
-  });
-  const read = (name) => (fs.existsSync(path.join(dir, name)) ? fs.readFileSync(path.join(dir, name), "utf8") : null);
-  return { status: run.status, stdout: run.stdout, body: read("body"), url: read("url") };
 }
 
 test("detectOS recognises desktop systems and turns away phones and tablets", () => {
@@ -84,63 +61,28 @@ test("detectOS recognises desktop systems and turns away phones and tablets", ()
   for (const [ua, touch, expected] of cases) assert.strictEqual(detectOS(ua, touch), expected, ua);
 });
 
-test("the macOS/Linux script uploads only after the candidate types y, and exactly what it showed", () => {
-  const { shScript, metaBlock } = loadPage();
-  const id = "zhang-san-ab12cd";
-  const script = shScript(id, metaBlock(id, "张三", "zhangsan", "macos"), COLLECTOR);
-
-  const declined = runShClient(script, "n", 201);
-  assert.strictEqual(declined.status, 0);
-  assert.strictEqual(declined.body, null, "declining must not call curl");
-
-  const accepted = runShClient(script, "y", 201);
-  assert.strictEqual(accepted.status, 0, accepted.stdout);
-  assert.strictEqual(accepted.url.trim(), `${ORIGIN}/api/upload/${id}`);
-  assert.strictEqual(accepted.body, `${metaBlock(id, "张三", "zhangsan", "macos")}\n#SEC cli_tools\njq\n`);
-  assert.ok(accepted.stdout.includes(accepted.body.trim()), "the candidate sees the full upload before confirming");
-  assert.match(accepted.stdout, /上传完成/);
-});
-
-test("the macOS/Linux script reports a failed upload under the system bash", () => {
-  const { shScript, metaBlock } = loadPage();
-  const id = "zhang-san-ab12cd";
-  const failedUpload = runShClient(shScript(id, metaBlock(id, "张三", "zhangsan", "macos"), COLLECTOR), "y", 500);
-  assert.strictEqual(failedUpload.status, 1);
-  assert.match(failedUpload.stdout, /上传失败（HTTP 500）/);
-});
-
-test("metaBlock keeps a name on one line so it cannot end the heredoc", () => {
-  const { metaBlock } = loadPage();
-  const meta = metaBlock("x-ab12cd", "张三\nGEEK_META\r", "zhangsan", "linux");
-  assert.ok(!meta.split("\n").includes("GEEK_META"));
-  assert.match(meta, /^name=张三 GEEK_META $/m);
+test("downloadFor offers the detected system's download, Apple silicon unless the Mac reports x86", () => {
+  const { downloadFor } = loadPage();
+  assert.strictEqual(downloadFor("windows"), "dl-windows");
+  assert.strictEqual(downloadFor("macos"), "dl-mac-arm64");
+  assert.strictEqual(downloadFor("macos", "arm"), "dl-mac-arm64");
+  assert.strictEqual(downloadFor("macos", "x86"), "dl-mac-x86_64");
+  assert.strictEqual(downloadFor("linux"), "dl-linux");
+  assert.strictEqual(downloadFor(null), null);
+  for (const id of ["dl-windows", "dl-mac-arm64", "dl-mac-x86_64", "dl-linux"]) {
+    assert.ok(page.includes(`id="${id}"`), `page has no element ${id}`);
+  }
 });
 
 test("no shell variable is followed directly by a non-ASCII character", () => {
   // bash 3.2 (macOS default) reads such bytes as part of the variable name: `$ID，` looks up `ID，`.
-  const { shScript, metaBlock } = loadPage();
   const scripts = fs.readdirSync(path.join(skillDir, "scripts"))
     .filter((name) => name.endsWith(".sh"))
     .map((name) => [name, fs.readFileSync(path.join(skillDir, "scripts", name), "utf8")]);
-  scripts.push(["generated client", shScript("x-ab12cd", metaBlock("x-ab12cd", "张三", "zs", "macos"), COLLECTOR)]);
   for (const [name, text] of scripts) {
-    const hit = text.match(/\$[A-Za-z_][A-Za-z0-9_]*[^\x00-\x7F]/);
+    const hit = text.match(/\$[A-Za-z_][A-Za-z0-9_]*\P{ASCII}/u);
     assert.strictEqual(hit, null, `${name}: ${hit && hit[0]}`);
   }
-});
-
-test("the Windows script carries the collector verbatim in a single-quoted here-string", () => {
-  const { psScript, metaBlock } = loadPage();
-  const collector = "Write-Output \"$env:USERPROFILE\"";
-  const script = psScript("x-ab12cd", metaBlock("x-ab12cd", "张三", "zs", "windows"), collector);
-  assert.ok(script.includes(`$Collector = @'\n${collector}\n'@`));
-  assert.ok(script.includes(`$Upload = '${ORIGIN}/api/upload/x-ab12cd'`));
-  // PowerShell is optional on CI; when it is installed, the generated script must also parse.
-  if (spawnSync("pwsh", ["-Version"]).error) return;
-  const parse = spawnSync("pwsh", ["-NoProfile", "-Command",
-    "$e=$null; $null=[System.Management.Automation.Language.Parser]::ParseInput($input -join \"`n\",[ref]$null,[ref]$e); $e.Count"],
-  { input: script, encoding: "utf8" });
-  assert.strictEqual(parse.stdout.trim(), "0", parse.stdout + parse.stderr);
 });
 
 test("geek-web.py takes each candidate once and rejects bad uploads", () => {
@@ -190,13 +132,19 @@ server.shutdown()
   assert.strictEqual(result.mode, "0o600");
 });
 
-test("deploy.sh ships every collector the page downloads", () => {
+test("every download on the page is either a client package or a script deploy.sh ships", () => {
   const deploy = fs.readFileSync(deployFile, "utf8");
-  const fetched = [...page.matchAll(/collector: "dl\/([^"]+)"/g)].map((m) => m[1]);
-  assert.strictEqual(fetched.length, 3);
-  for (const name of fetched) {
+  const links = [...page.matchAll(/href="dl\/([^"]+)"/g)].map((m) => m[1]);
+  const clients = links.filter((name) => name.startsWith("client/"));
+  const scripts = links.filter((name) => !name.startsWith("client/"));
+  // Client packages come from the client repo's publish.sh under these stable names.
+  assert.deepStrictEqual(clients.sort(), [
+    "client/find-geeks-mac-arm64.dmg", "client/find-geeks-mac-x86_64.dmg", "client/find-geeks-windows-x64.exe",
+  ]);
+  assert.deepStrictEqual(scripts, ["collect-linux.sh"]);
+  for (const name of scripts) {
     assert.ok(fs.existsSync(path.join(skillDir, "scripts", name)), `missing scripts/${name}`);
-    assert.ok(deploy.includes(`scripts/${name}`), `deploy.sh does not ship ${name}`);
+    assert.ok(/scripts\/collect-\*|scripts\/collect-linux\.sh/.test(deploy), `deploy.sh does not ship ${name}`);
   }
 });
 

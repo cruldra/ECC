@@ -1,7 +1,7 @@
 # 采集输出格式
 
 采集器（客户端里的 Rust `src-tauri/src/collect/`，和 ECC
-`scripts/collect-*.{sh,ps1}` 参照实现）和 `fetch-github.sh` 输出同一种格式：
+`scripts/collect-*.sh` 参照实现）和 `fetch-github.sh` 输出同一种格式：
 `#SEC <段名>` 开头一节，节内是纯文本行。客户端会在采集文本前加三行
 `# name:` / `# github:` / `# uploaded:` 头，整份一起上传。
 打分时把整份采集文本当证据读，不需要严格解析。
@@ -27,8 +27,7 @@
   `total_lines` 和 top 命令取行数最多的那份。用 Windows 但主要在 WSL 里干活的人不会被低估。
 - **Windows dotfiles**：“文档”目录按注册表里的真实位置找（可能在 D 盘或 OneDrive），
   报 PowerShell profile、Windows Terminal `settings.json`、`.gitconfig`、`.ssh\config`、`.wslconfig`。
-- **Windows 浏览器**：只有客户端的 Rust 采集器解析 Chrome / Edge 域名；ECC 的
-  `collect-windows.ps1` 参照实现仍只报 `history_db=present`，没有上面两项新增内容。
+- **Windows 浏览器**：Chrome / Edge 每个 profile 都解析域名和收藏夹。Windows 只有客户端，没有脚本版。
 - **Linux 兜底脚本**：域名解析依赖 `sqlite3` 或 `python3`，两者都没有时 `browser` 节只有存在性；
   客户端的 Rust 采集器自带 sqlite，无此限制。
 - **macOS Safari**：受 TCC 限制可能读不到 `History.db`，读不到就静默缺失。

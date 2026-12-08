@@ -1,16 +1,16 @@
 ---
 name: find-geeks
-description: '发现技术宅（Find the Geeks）：全程无交流的技术面试招聘工具。在 VPS 上部署授权页和上传收件箱；候选人下载一个单文件脚本，在自己电脑上统计软件与命令行工具、shell 命令次数与配置文件、浏览器常访问的域名，结果先给本人看，输入 y 才上传。招聘方取回结果，补上 GitHub 公开足迹，按 0-100 打分。用于招聘、技术面试、技术宅、面试采集、find geeks，或部署技术宅授权页、给候选人打分。'
+description: '发现技术宅（Find the Geeks）：全程无交流的技术面试招聘工具。在 VPS 上部署下载页和上传收件箱；候选人下载签名的桌面客户端（Linux 用采集脚本），在自己电脑上统计软件与命令行工具、shell 命令次数与配置文件、浏览器常访问的域名与收藏夹，结果先给本人看，点确认才上传。招聘方取回结果，补上 GitHub 公开足迹，按 0-100 打分。用于招聘、技术面试、技术宅、面试采集、find geeks，或部署技术宅下载页、给候选人打分。'
 locale: zh-CN
-source_hash: 16eb097b77d06a95139451076e7aad65a351c9184acad5587ebf5f9557a0200e
-translated_at: 2026-12-08T11:54:36Z
+source_hash: 00628b1adf37c792b0e15c14292deb191a30b772f2ac1c7abfaa0cd639f05d1e
+translated_at: 2026-12-08T16:41:31Z
 translation_model: claude-opus-5-5
 ---
 
 # 发现技术宅（Find the Geeks）
 
-全程无交流的技术面试。求职者在自己电脑上跑一个采集脚本，统计结果先给他自己看，
-他确认后才上传到云端；招聘方取回结果，从四个维度打出 0-100 的"技术宅指数"，配分维度证据报告。
+全程无交流的技术面试。求职者在自己电脑上跑一个桌面客户端，统计结果先给他自己看，
+他点确认后才上传到云端；招聘方取回结果，从四个维度打出 0-100 的"技术宅指数"，配分维度证据报告。
 
 四个维度（各 25 分，rubric 见 `references/scoring-rubric.md`）：
 
@@ -27,16 +27,18 @@ bash scripts/deploy.sh            # 默认部署到 ssh 别名 chw-ecs 那台 VP
 
 deploy.sh 做三件事（细节见 `references/setup.md`）：
 
-1. 把授权页和三个采集器放进 VPS 的 `/opt/geek-find/www`，由已有 Caddy 以
-   `FG_DOMAIN` 对外提供（现网：<https://geek.ailoveworld.cn>）
+1. 把授权页（和 Linux 兜底采集脚本）放进 VPS 的 `/opt/geek-find/www`，由已有 Caddy 以
+   `FG_DOMAIN` 对外提供（现网：<https://geek.ailoveworld.cn>）；主路径是候选人下载签名
+   桌面客户端，采集逻辑编译在 Rust 二进制里，不再暴露脚本源码
 2. 起 `geek-web.service`：发静态文件，并在 `POST /api/upload/<候选人ID>` 收上传结果，
    存进 `/opt/geek-find/inbox`（不在 www 里，外网读不到）
 3. 把 VPS 和收件箱位置写到本机 `~/.config/find-geeks.env`
 
-部署完把授权页 URL 发给招聘同事，由同事转给求职者。求职者在页面上填
-姓名 + GitHub 用户名，勾选隐私承诺，点按钮直接下载采集脚本并运行
-（页面按浏览器标识认出 Windows / macOS / Linux，认错了可以点链接换版本，手机上会提示换电脑打开）。
-脚本只做统计，跑完把要上传的内容全部列出来，求职者输入 `y` 才上传。
+部署完把下载页 URL 发给招聘同事，由同事转给求职者。页面按浏览器标识认出
+Windows / macOS / Linux，只给出这台电脑该下的那一个（认错了可以展开「不是这个系统？」换版本，
+手机上会提示换电脑打开）。求职者打开客户端，填姓名和 GitHub 用户名，点「开始检测」；
+客户端只做统计，跑完把要上传的内容全部列出来，求职者点「确认上传」才上传。
+Linux 没有客户端，下载采集脚本运行后把输出发给招聘方。
 不需要求职者开远程登录，招聘方也不连他的电脑。
 
 ## 模式 B：取结果与打分（每个候选人一次，新会话执行）
@@ -50,7 +52,7 @@ deploy.sh 做三件事（细节见 `references/setup.md`）：
    ```
 
    列出候选人 ID、名字、GitHub 用户名、系统和上传时间。
-   列表里没有他 → 还没上传，让同事请他跑完脚本并输入 `y`。
+   列表里没有他 → 还没上传，让同事请他在客户端里点「确认上传」。
 
 2. **取回采集结果**（取到后云端那份立即删除）：
 
@@ -80,12 +82,12 @@ deploy.sh 做三件事（细节见 `references/setup.md`）：
 
 | 文件 | 用途 |
 |------|------|
-| `scripts/deploy.sh` | 模式 A：部署授权页、采集器和收件服务到 VPS |
+| `scripts/deploy.sh` | 模式 A：部署下载页、Linux 采集脚本和收件服务到 VPS |
 | `scripts/list-geeks.sh` | 列出收件箱里已上传的候选人 |
 | `scripts/pull-geek.sh` | 取回一个候选人的结果到本机，并删掉云端那份 |
-| `scripts/collect-macos.sh` / `collect-linux.sh` / `collect-windows.ps1` | 采集器原文，授权页把它嵌进候选人下载的脚本 |
+| `scripts/collect-macos.sh` / `collect-linux.sh` | 输出格式的参照实现，`collect-linux.sh` 也是 Linux 兜底下载（客户端的采集器是 Rust，见 find-geeks-client `src-tauri/src/collect/`） |
 | `scripts/fetch-github.sh` | GitHub 公开足迹采集 |
-| `assets/index.html` | 授权页，在浏览器里生成带候选人 ID 的单文件采集脚本 |
+| `assets/index.html` | 下载页：按浏览器标识只给出这台电脑该下的客户端或 Linux 采集脚本 |
 | `assets/geek-web.py` | VPS 上的网页与收件服务（只用 Python 标准库） |
 | `references/setup.md` | 部署细节、排查、换域名 |
 | `references/scoring-rubric.md` | 打分锚点（含招聘方本机校准样例）与报告模板 |
