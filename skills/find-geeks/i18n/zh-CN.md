@@ -1,18 +1,18 @@
 ---
 name: find-geeks
-description: '发现技术宅（Find the Geeks）：全程无交流的技术面试招聘工具。在 VPS 上部署下载页和上传收件箱；候选人下载签名的桌面客户端（Linux 用采集脚本），在自己电脑上统计软件与命令行工具、shell 命令次数与配置文件、浏览器常访问的域名与收藏夹，结果先给本人看，点确认才上传。招聘方取回结果，补上 GitHub 公开足迹，按 0-100 打分。用于招聘、技术面试、技术宅、面试采集、find geeks，或部署技术宅下载页、给候选人打分。'
+description: '发现技术宅（Find the Geeks）：全程无交流的技术面试招聘工具。在 VPS 上部署下载页和上传收件箱；候选人下载签名的桌面客户端（Linux 用采集脚本），在自己电脑上统计软件与命令行工具、shell 命令次数与配置文件、浏览器常访问的域名与收藏夹，结果先给本人看，点确认才上传。招聘方取回结果，补上 GitHub 公开足迹，按指标逐项加分，累计到 100 分以上为优秀。用于招聘、技术面试、技术宅、面试采集、find geeks，或部署技术宅下载页、给候选人打分。'
 locale: zh-CN
-source_hash: 00628b1adf37c792b0e15c14292deb191a30b772f2ac1c7abfaa0cd639f05d1e
-translated_at: 2026-12-08T16:41:31Z
+source_hash: 224891629a0860c58c7a130f52837dc97649769886c2a6c7cd15672d1c1a8d9b
+translated_at: 2026-12-08T17:40:36Z
 translation_model: claude-opus-5-5
 ---
 
 # 发现技术宅（Find the Geeks）
 
 全程无交流的技术面试。求职者在自己电脑上跑一个桌面客户端，统计结果先给他自己看，
-他点确认后才上传到云端；招聘方取回结果，从四个维度打出 0-100 的"技术宅指数"，配分维度证据报告。
+他点确认后才上传到云端；招聘方取回结果，按指标逐项加分，累计到 100 分就是优秀线，配每项证据的报告。
 
-四个维度（各 25 分，rubric 见 `references/scoring-rubric.md`）：
+指标分四块，逐项加分、总分不设上限（指标和分值见 `references/scoring-rubric.md`）：
 
 1. **工具链广度与 CLI 功力** — 已装软件、包管理器、终端工具、多语言生态
 2. **折腾与定制** — shell 历史规模与花样、dotfile 定制程度
@@ -62,20 +62,22 @@ Linux 没有客户端，下载采集脚本运行后把输出发给招聘方。
 
    文件开头的 `#SEC meta` 段有名字和 GitHub 用户名，格式见 `references/collection.md`。
 
-3. **采集 GitHub 足迹**（在招聘方这边跑，不经过候选人电脑）：
+3. **按指标表逐项加分**：照 `references/scoring-rubric.md` 从第 1 项往下加，每项附采集到的原始证据
+   （例："第 3 项：170 个 brew formula，+10"）。累计到 100 分立刻停，判优秀，跳过第 4 步。
+
+4. **不到 100 分时补 GitHub 足迹**（在招聘方这边跑，不经过候选人电脑），接着加第 14–18 项：
 
    ```bash
    bash scripts/fetch-github.sh <github用户名> > /tmp/geek-<id>-github.txt
    ```
 
-4. **打分出报告**：按 `references/scoring-rubric.md` 的锚点对四个维度逐项打分，
-   每档锚点附采集到的原始证据（例："装了 ghidra ✓、184 个 brew formula"）。
-   输出格式照 rubric 里的报告模板：总分 + 每维度分数与证据 + 录用建议档位。
+   候选人填的是邮箱时，先用提交记录反查用户名（命令见 rubric）。
+   报告格式照 rubric 里的模板：总分、档位、得分项与证据、没采到的段。
 
 5. **销毁数据**（兑现授权页上的隐私承诺）：
 
    ```bash
-   rm /tmp/geek-<id>-collect.txt /tmp/geek-<id>-github.txt
+   rm -f /tmp/geek-<id>-collect.txt /tmp/geek-<id>-github.txt
    ```
 
 ## 文件地图
@@ -86,9 +88,9 @@ Linux 没有客户端，下载采集脚本运行后把输出发给招聘方。
 | `scripts/list-geeks.sh` | 列出收件箱里已上传的候选人 |
 | `scripts/pull-geek.sh` | 取回一个候选人的结果到本机，并删掉云端那份 |
 | `scripts/collect-macos.sh` / `collect-linux.sh` | 输出格式的参照实现，`collect-linux.sh` 也是 Linux 兜底下载（客户端的采集器是 Rust，见 find-geeks-client `src-tauri/src/collect/`） |
-| `scripts/fetch-github.sh` | GitHub 公开足迹采集 |
+| `scripts/fetch-github.sh` | GitHub 公开足迹采集（含名下全部仓库的自有仓库数和收到的 star） |
 | `assets/index.html` | 下载页：按浏览器标识只给出这台电脑该下的客户端或 Linux 采集脚本 |
 | `assets/geek-web.py` | VPS 上的网页与收件服务（只用 Python 标准库） |
 | `references/setup.md` | 部署细节、排查、换域名 |
-| `references/scoring-rubric.md` | 打分锚点（含招聘方本机校准样例）与报告模板 |
+| `references/scoring-rubric.md` | 指标-得分表、档位、匿名校准样例与报告模板 |
 | `references/collection.md` | 采集输出格式与各系统差异说明 |

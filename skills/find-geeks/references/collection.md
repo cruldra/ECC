@@ -17,7 +17,7 @@
 | `shell_history` | 候选人机器 | 历史文件与行数、`total_lines`、`unique_commands`、top 20 高频命令 |
 | `dotfiles` | 候选人机器 | 存在的配置文件及行数、`.config/` 下的目录名 |
 | `browser` | 候选人机器 | 浏览器存在性、profile 数、每个 profile 的 top 15 域名（`<浏览器>: 访问次数 域名`）、收藏夹（`<浏览器>_bookmark: count=<网址数> folders=<自建文件夹数>`，没有收藏文件就没有这行） |
-| `github_profile` 等 5 段 | 招聘方这边 | GitHub 资料、仓库、语言分布、近期事件、star 样本 |
+| `github_profile` 等 6 段 | 招聘方这边 | GitHub 资料、名下全部仓库统计（`own_repos`、`forked_repos`、`stars_received`）、仓库、语言分布、近期事件、star 样本 |
 
 ## 各系统差异
 
@@ -38,7 +38,7 @@
 
 ```
 /tmp/geek-<id>-collect.txt   ← pull-geek.sh 取回的上传结果（模式 B 第 2 步）
-/tmp/geek-<id>-github.txt    ← fetch-github.sh 输出（模式 B 第 3 步）
+/tmp/geek-<id>-github.txt    ← fetch-github.sh 输出（模式 B 第 4 步，不到 100 分才有）
 ```
 
-两份都在，就按 rubric 打分；缺 GitHub 段时维度四按"无公开足迹"上限 10 分并在报告注明。
+按 rubric 逐项加分；采集结果已累计到 100 分就不用拉 GitHub，没有第二份文件。

@@ -18,6 +18,22 @@ api "users/$LOGIN" | jq -r '
   "bio=\(.bio // "")", "blog=\(.blog // "")", "company=\(.company // "")"' 2>/dev/null \
   || echo "error=profile fetch failed"
 
+echo "#SEC github_summary"
+# 名下全部仓库逐页拉完再统计：只看第一页会漏掉 100 个以后的仓库
+all_repos() {
+  local page=1 chunk
+  while chunk="$(api "users/$LOGIN/repos?per_page=100&type=owner&page=$page")" \
+    && [ "$(jq length <<<"$chunk")" -gt 0 ]; do
+    jq -c '.[]' <<<"$chunk"
+    page=$((page + 1))
+  done
+}
+all_repos | jq -rs '
+  [.[] | select(.fork | not)] as $own
+  | "own_repos=\($own | length)", "forked_repos=\(length - ($own | length))",
+    "stars_received=\([$own[].stargazers_count] | add // 0)"' 2>/dev/null \
+  || echo "error=summary fetch failed"
+
 echo "#SEC github_repos"
 api "users/$LOGIN/repos?per_page=100&sort=pushed" | jq -r '
   (.[] | select(.fork == false)) as $r
