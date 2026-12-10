@@ -1,6 +1,6 @@
 {
   "name": "ecc",
-  "version": "2.2.87",
+  "version": "2.2.88",
   "description": "Harness-native ECC plugin for engineering teams - 70 agents, 330 skills, 98 commands, reusable hooks, rules, MCP conventions, and operator workflows for Claude Code plus adjacent agent harnesses",
   "author": {
     "name": "Affaan Mustafa",

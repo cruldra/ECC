@@ -81,7 +81,7 @@
 
 ## 最新动态
 
-### v2.2.87 — organizing-code 描述从 1181 字符压到 1015 字符，pi 不再报「description exceeds 1024 characters」；validate-skills 对描述超过 1024 字符不再只是警告，不加 --strict 也直接报错，超长描述进不了主干；release.sh 改完版本号后重建 pi/core 并一起提交，pi/core 的版本号不再每次落后一版（2026年12月）
+### v2.2.88 — organizing-code 描述从 1181 字符压到 1015 字符，pi 不再报「description exceeds 1024 characters」；validate-skills 对描述超过 1024 字符不再只是警告，不加 --strict 也直接报错，超长描述进不了主干；release.sh 改完版本号后重建 pi/core 并一起提交，pi/core 的版本号不再每次落后一版（2026年12月）
 
 ### v2.2.87 — 修复全量测试里遗留的 3 个失败文件：organizing-code 描述把「a role word」改成「a trailing word」，避免和 RBAC 这类权限任务里的 role 撞词、把 django-security 挤下第一；using-spx-cli 测试认可 `spx pr edit` 并同步中文版；pi 清单登记 applying-design-patterns、building-interactive-tutorials、gpt-image、transcribing-audio、using-spx-cli、writing-requirements-spec 六个技能，pi/core 重新生成；技能触发词清单刷新 registry digest（2026年12月）
 
@@ -1459,7 +1459,7 @@ ECC 是**第一个最大化利用每个主要 AI 编码工具的插件**。以�
 | **上下文文件** | CLAUDE.md + AGENTS.md | AGENTS.md | AGENTS.md | AGENTS.md |
 | **秘密检测** | 基于钩子                  | beforeSubmitPrompt 钩子 | 基于沙箱 | 基于钩子 |
 | **自动格式化** | PostToolUse 钩子        | afterFileEdit 钩子 | N/A | file.edited 钩子 |
-| **版本** | 插件 | 插件 | 参考配置 | 2.2.87 |
+| **版本** | 插件 | 插件 | 参考配置 | 2.2.88 |
 
 **关键架构决策：**
 

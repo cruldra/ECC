@@ -2,7 +2,7 @@
 
 This is a **production-ready AI coding plugin** providing 70 specialized agents, 330 skills, 98 commands, and automated hook workflows for software development.
 
-**Version:** 2.2.87
+**Version:** 2.2.88
 
 ## Core Principles
 

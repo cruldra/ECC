@@ -79,7 +79,7 @@ Bu repository yalnızca ham kodu içerir. Rehberler her şeyi açıklıyor.
 
 ## Yenilikler
 
-### v2.2.87 — The organizing-code description is cut from 1181 to 1015 characters, so pi no longer warns "description exceeds 1024 characters"; validate-skills now fails on a description over 1024 characters even without --strict, so an over-long description cannot land again; release.sh rebuilds pi/core after the version bump and commits it, so pi/core no longer trails one release behind (December 2026)
+### v2.2.88 — The organizing-code description is cut from 1181 to 1015 characters, so pi no longer warns "description exceeds 1024 characters"; validate-skills now fails on a description over 1024 characters even without --strict, so an over-long description cannot land again; release.sh rebuilds pi/core after the version bump and commits it, so pi/core no longer trails one release behind (December 2026)
 
 ### v2.2.87 — Fixes the three test files the full suite had left failing: the organizing-code description says "a trailing word" instead of "a role word", so an RBAC task's "role" no longer ranks it above django-security; the using-spx-cli test accepts `spx pr edit` and the zh-CN translation is synced; the pi manifest classifies six skills (applying-design-patterns, building-interactive-tutorials, gpt-image, transcribing-audio, using-spx-cli, writing-requirements-spec) and pi/core is rebuilt; the skill-triggers manifest gets the current registry digest (December 2026)
 
