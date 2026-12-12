@@ -79,7 +79,7 @@ Bu repository yalnızca ham kodu içerir. Rehberler her şeyi açıklıyor.
 
 ## Yenilikler
 
-### v2.2.92 — closing-custom-dev-deals removes the `prototype-starter` three-band web prototype scaffold, its test file, and the "原型怎么做" template section from `SKILL.md`, while keeping the four qualification gates, quotation template, contract clauses, and encrypted vault (December 2026)
+### v2.2.93 — closing-custom-dev-deals removes the `prototype-starter` three-band web prototype scaffold, its test file, and the "原型怎么做" template section from `SKILL.md`, while keeping the four qualification gates, quotation template, contract clauses, and encrypted vault (December 2026)
 
 ### v2.2.92 — writing-requirements-spec's `md2docx.py` now automatically adds Word bookmarks to every ID defined in a `编号` table column (such as `FR-05`, `AS-01`, `A-01`, `C-01`) and turns every reference elsewhere in the document into an underlined internal jump link with the target row's text as a hover tooltip, while skipping frontmatter, code, headings, existing links, URLs and self-references; the SRS outline adds `A-01` and `C-01` prefixes for Appendices A and C (December 2026)
 

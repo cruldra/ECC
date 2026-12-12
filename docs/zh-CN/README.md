@@ -81,7 +81,7 @@
 
 ## 最新动态
 
-### v2.2.92 — closing-custom-dev-deals 移除 `prototype-starter` 三段式网页原型脚手架、配套测试与 `SKILL.md` 的「原型怎么做」章节，保留接单四道闸门、报价模板、合同条款与加密保险箱（2026年12月）
+### v2.2.93 — closing-custom-dev-deals 移除 `prototype-starter` 三段式网页原型脚手架、配套测试与 `SKILL.md` 的「原型怎么做」章节，保留接单四道闸门、报价模板、合同条款与加密保险箱（2026年12月）
 
 ### v2.2.92 — writing-requirements-spec 的 `md2docx.py` 导出 Word 时自动给“编号”列条目（如 `FR-05`、`AS-01`、`A-01`、`C-01`）加 Word 书签，把全文对这些编号的引用转成带下划线的文档内跳转链接并附目标条目悬停提示，同时跳过代码块、标题、已有链接、网址和自引用；大纲同步补充附录 A（`A-01`）与附录 C（`C-01`）编号前缀（2026年12月）
 
@@ -1463,7 +1463,7 @@ ECC 是**第一个最大化利用每个主要 AI 编码工具的插件**。以�
 | **上下文文件** | CLAUDE.md + AGENTS.md | AGENTS.md | AGENTS.md | AGENTS.md |
 | **秘密检测** | 基于钩子                  | beforeSubmitPrompt 钩子 | 基于沙箱 | 基于钩子 |
 | **自动格式化** | PostToolUse 钩子        | afterFileEdit 钩子 | N/A | file.edited 钩子 |
-| **版本** | 插件 | 插件 | 参考配置 | 2.2.92 |
+| **版本** | 插件 | 插件 | 参考配置 | 2.2.93 |
 
 **关键架构决策：**
 
