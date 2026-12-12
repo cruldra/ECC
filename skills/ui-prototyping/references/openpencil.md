@@ -32,6 +32,17 @@ docs/prototype/<feature>/openpencil/
   exports/        # one PNG per board, for checking
 ```
 
+### Pages
+
+A large module splits its `.op` into pages (see `SKILL.md`, shared step 5). The file stores them at the top level as `"pages": [{ "id", "name", "children": [boards] }]` with an empty top-level `"children": []`; a page `id` can be any readable string (`page-lxf116`) and survives a save. `build.js` mirrors the file: a `PAGES` list of `{ id, name, boards: () => [...] }` and a `PAGE` constant naming the one page a run draws, its boards laid out from that page's top-left corner. One run draws one page:
+
+```bash
+sed 's/^const PAGE = ".*";$/const PAGE = "<page id>";/' build.js > /tmp/<feature>-<page id>.js
+"$OP" design @/tmp/<feature>-<page id>.js --page <page id>
+```
+
+Every command that reads or changes boards on that page takes the same `--page <page id>` (`layout`, `delete`, `update`, `design:refine`, `export`).
+
 ## Procedure
 
 Do the shared steps in `SKILL.md` first (decision, tokens, data). Then:
@@ -45,8 +56,8 @@ Do the shared steps in `SKILL.md` first (decision, tokens, data). Then:
 
    Check `"$OP" status` for at most 20 seconds. If startup fails or the deadline expires, read `/tmp/openpencil-start.log` and report the error. Do not wait indefinitely or start another instance while the first is still starting.
 
-3. **Write `build.js` in script mode.** One `I(null, {...})` root frame per board, with `x` / `y` on the roots only (for example board width plus an 80 px gap). Loop over the data constants for repeated rows and cards. Node fields follow `openpencil-design`.
-4. **Run it.** `"$OP" design @build.js`. It prints `{"results":[{"binding":…,"nodeId":"n1"},…]}`; record the root node ids as the board ids.
+3. **Write `build.js` in script mode.** One `I(null, {...})` root frame per board, with `x` / `y` on the roots only (for example board width plus an 80 px gap). Loop over the data constants for repeated rows and cards. Node fields follow `openpencil-design`. With pages, put this task's boards in a new `PAGES` entry (see [Pages](#pages)).
+4. **Run it.** `"$OP" design @build.js`, or one page at a time with `--page` as in [Pages](#pages). It prints `{"results":[{"binding":…,"nodeId":"n1"},…]}`; record the root node ids as the board ids.
 5. **Fix layout.** `"$OP" design:refine --root-id <id>` on each board, as the official reference requires.
 6. **Check every board.** `"$OP" layout --depth 2` for real positions and sizes, then `"$OP" export --item <id> --output exports/<board>.png --scale 2`, and look at each image. Fix `build.js` and rebuild until nothing is cut off or overlapping.
 7. **Save, stop, restore.** `op stop` writes the document to the file again and loses properties (see Traps), so keep what `op save` wrote:
@@ -58,8 +69,10 @@ Do the shared steps in `SKILL.md` first (decision, tokens, data). Then:
    cp /tmp/<feature>.saved.op "<abs path>.op"
    ```
 
+   When the file already held boards before this task, copy it to `/tmp/<feature>.before.op` before step 2. After the session, write back only what this task drew: load the `before` copy, replace the `children` of this task's pages (or append its new pages) with the ones from `/tmp/<feature>.saved.op`, and save that as the `.op`. Check with `git diff` that boards on the other pages did not change.
+
 8. **Open OpenPencil, no question.** After step 7, run `"$OP" start --file "<abs path>.op"` to open the desktop editor on the file. Same for every later round of fixes: close the editor (step 1), rebuild headless, save, restore, reopen.
-9. **Check what the editor loaded.** The PNGs from step 6 come from the headless instance's memory, not from the file, so they can look right while the editor shows something else. Run `"$OP" read-nodes --depth 40` against the open editor and confirm the styling you set survived: count the nodes that carry `cornerRadius` (and any other property you just fixed) and compare with `/tmp/<feature>.saved.op`. Do not report the prototype, or a fix to it, as done until the counts match.
+9. **Check what the editor loaded.** The PNGs from step 6 come from the headless instance's memory, not from the file, so they can look right while the editor shows something else. Run `"$OP" read-nodes --depth 40` against the open editor and confirm the styling you set survived: count the nodes that carry `cornerRadius` (and any other property you just fixed) and compare with `/tmp/<feature>.saved.op`. Do not report the prototype, or a fix to it, as done until the counts match. On a large document `read-nodes` can fail with `timed out waiting for UI snapshot ack`; then count per page in the `.op` file itself, after the editor has had it open for a minute, and say in the reply that the editor was not read.
 
 ## Traps
 
@@ -73,6 +86,8 @@ Do the shared steps in `SKILL.md` first (decision, tokens, data). Then:
 - **Cards side by side must share one height.** A horizontal row of cards with `height: "fit_content"` leaves every card at its own height, which reads as broken. Give every card in the row `height: "fill_container"` (the row stays `fit_content` and takes the tallest card), and put a `{type:"frame", height:"fill_container"}` spacer before the card's bottom button so the buttons line up. Rows inside cards that must align across columns (a pricing comparison) get a fixed height computed from the data (the most value lines in that row across all columns), not `fit_content`. Equal card heights are not enough when a block above varies in length (a one-line vs two-line description pushes the price down): give that block one fixed height for the whole row, computed from the longest text in the row. Verify with `op layout` that the same element (price, button) has the same `y` in every card, then check the exported PNG before handing off.
 - **`design:refine` resets a `layout:"none"` root's height.** A root with `height: 0` or `"fit_content"` gets "Adjusted root height to fit content" from its pre-layout pass, which can crop the page to an overlay's height. Give such roots an explicit height measured from `op layout` and rebuild when content changes.
 - **A runtime error in `build.js` is silent.** `op design @build.js` stops at the first thrown error and reports only the boards inserted so far, with no error. Run the script under Node first with a stub `I` (`const I = () => "id"`) and assert the root count matches the expected boards.
+- **`op page add` puts a stray frame on the new page.** The page arrives with a default 1200 × 800 frame named `Frame`. Create pages by writing the `pages` array into the `.op` while no editor holds the file, or delete that frame before drawing.
+- **A headless session damages boards on pages it never touched.** About half a minute after the last change, OpenPencil saves, reloads, and renumbers every node id; on a 66-board document the reload dropped about 460 `cornerRadius` values from boards that predated the task. Node ids recorded earlier stop working (`host rejected command: DeleteNode`), so look boards up again with `"$OP" layout --depth 0 --page <id>` before deleting or updating, and run a page's delete, rebuild, refine, and export in one script. Write the result back with the page splice in step 7 so the older pages come from the untouched copy.
 - **Images need a data URI.** `image.src` does not load a local path or `file://` URL in headless export, and the script sandbox cannot read files. Embed the picture as `data:image/jpeg;base64,…` (shrink it first; the script limit is 256 KiB).
 
 ## Handoff

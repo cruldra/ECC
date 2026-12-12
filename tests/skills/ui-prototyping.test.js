@@ -79,6 +79,26 @@ test("attaches the finished prototype to its issue with spx, only when the numbe
   assert.ok(skill.includes("the plugin's `manifest.json`") && skill.includes("the `.op` file"));
 });
 
+test("large modules group boards into pages and each issue gets its own page", () => {
+  assert.ok(skill.includes("**Group boards into pages.**"));
+  assert.ok(skill.includes("Work for a new issue goes on its own new page"));
+  assert.ok(skill.includes("never add boards to a page that predates the task"));
+});
+
+test("OpenPencil route draws one page per run and writes back only this task's pages", () => {
+  assert.ok(openpencil.includes('"pages": [{ "id", "name", "children": [boards] }]'), "documents the page format of the .op file");
+  assert.ok(openpencil.includes('"$OP" design @/tmp/<feature>-<page id>.js --page <page id>'));
+  assert.ok(openpencil.includes("replace the `children` of this task's pages"));
+  assert.ok(openpencil.includes("`op page add` puts a stray frame on the new page"));
+  assert.ok(openpencil.includes("A headless session damages boards on pages it never touched"));
+});
+
+test("board copy follows the repo's UI copy guide instead of copying colloquial code strings", () => {
+  assert.ok(skill.includes("`docs/ui-copy.md`"));
+  assert.ok(skill.includes("no chatty second person"));
+  assert.ok(skill.includes("a colloquial string in the code is rewritten on the board"));
+});
+
 test("no path points at the old skill directory", () => {
   for (const file of ["SKILL.md", "references/figma-plugin.md", "references/openpencil.md"]) {
     assert.ok(!read(file).includes("figma-plugin-prototyping"), `${file} still names figma-plugin-prototyping`);

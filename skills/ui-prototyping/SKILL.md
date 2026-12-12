@@ -35,7 +35,8 @@ Then read only that tool's reference:
 2. **Read the product's tokens.** Colours, radii, and type sizes come from the app's theme file (`globals.css`, a theme module). Put them in constants as hex. Never invent a palette.
 3. **List the data first.** Tier tables, sample balances, states, copy. Keep them in constants at the top of the drawing source with a comment naming the source. The drawing code reads from them.
 4. **Boards in reading order.** Screens top to bottom or left to right, then edge cases (narrow width, long titles). No overview board, no notes board.
-5. **Opening the app.** OpenPencil: when the boards are done and saved, open the `.op` in OpenPencil without asking (see `references/openpencil.md`). Figma: ask whether to open it. OpenPencil editor already open when work starts: close it first (`op` runs much slower against the desktop editor), draw headless, then reopen the file when done. Never quit or restart Figma unasked.
+5. **Group boards into pages.** A large module (a marketplace, an admin console) keeps one drawing file and splits it into pages: one page per screen group or design round, named so a reader finds it in the page list (`首版 · 买家`, `LXF-116 · 市场改版`). Work for a new issue goes on its own new page, named after the issue and topic; never add boards to a page that predates the task, or the user cannot tell what this round added. A small prototype (one screen and its states) can stay on one page.
+6. **Opening the app.** OpenPencil: when the boards are done and saved, open the `.op` in OpenPencil without asking (see `references/openpencil.md`). Figma: ask whether to open it. OpenPencil editor already open when work starts: close it first (`op` runs much slower against the desktop editor), draw headless, then reopen the file when done. Never quit or restart Figma unasked.
 
 ### 3. Boards show the result only
 
@@ -51,6 +52,8 @@ Never draw onto the canvas:
 The reasoning is the chat reply, not a layer. The user looks at the canvas to judge the design; a wall of red commentary next to it makes them read instead of look, and it ages the moment the design changes.
 
 The only text allowed on a board is text that belongs to the product: labels, values, copy, empty states, error messages. Board names carry the screen name and its state (`Prototype / 报名页 · 报名中`), nothing else.
+
+That product text is written the way the shipped interface must read. When the repo has a UI copy guide (for example `docs/ui-copy.md`), follow it; otherwise keep it written and concise: no chatty second person (你 / 替你 / 等你), no filler endings (就行、就好、啦), standard status words (处理中、已完成、待确认、失败), one name per concept. Copy taken over from existing code follows the same rules, so a colloquial string in the code is rewritten on the board, not copied.
 
 Reproducing a current screen is fine when the user asks to compare — draw it as its own board named `现状`, still with no annotations on it. Put what is wrong with it in the reply.
 
