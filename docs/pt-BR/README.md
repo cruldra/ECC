@@ -79,7 +79,7 @@ Este repositório contém apenas o código. Os guias explicam tudo.
 
 ## O Que Há de Novo
 
-### v2.2.91 — writing-requirements-spec's `md2docx.py` now automatically adds Word bookmarks to every ID defined in a `编号` table column (such as `FR-05`, `AS-01`, `A-01`, `C-01`) and turns every reference elsewhere in the document into an underlined internal jump link with the target row's text as a hover tooltip, while skipping frontmatter, code, headings, existing links, URLs and self-references; the SRS outline adds `A-01` and `C-01` prefixes for Appendices A and C (December 2026)
+### v2.2.92 — writing-requirements-spec's `md2docx.py` now automatically adds Word bookmarks to every ID defined in a `编号` table column (such as `FR-05`, `AS-01`, `A-01`, `C-01`) and turns every reference elsewhere in the document into an underlined internal jump link with the target row's text as a hover tooltip, while skipping frontmatter, code, headings, existing links, URLs and self-references; the SRS outline adds `A-01` and `C-01` prefixes for Appendices A and C (December 2026)
 
 ### v2.2.91 — The organizing-code description is cut from 1181 to 1015 characters, so pi no longer warns "description exceeds 1024 characters"; validate-skills now fails on a description over 1024 characters even without --strict, so an over-long description cannot land again; release.sh rebuilds pi/core after the version bump and commits it, so pi/core no longer trails one release behind (December 2026)
 

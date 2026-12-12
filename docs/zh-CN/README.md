@@ -81,7 +81,7 @@
 
 ## 最新动态
 
-### v2.2.91 — writing-requirements-spec 的 `md2docx.py` 导出 Word 时自动给“编号”列条目（如 `FR-05`、`AS-01`、`A-01`、`C-01`）加 Word 书签，把全文对这些编号的引用转成带下划线的文档内跳转链接并附目标条目悬停提示，同时跳过代码块、标题、已有链接、网址和自引用；大纲同步补充附录 A（`A-01`）与附录 C（`C-01`）编号前缀（2026年12月）
+### v2.2.92 — writing-requirements-spec 的 `md2docx.py` 导出 Word 时自动给“编号”列条目（如 `FR-05`、`AS-01`、`A-01`、`C-01`）加 Word 书签，把全文对这些编号的引用转成带下划线的文档内跳转链接并附目标条目悬停提示，同时跳过代码块、标题、已有链接、网址和自引用；大纲同步补充附录 A（`A-01`）与附录 C（`C-01`）编号前缀（2026年12月）
 
 ### v2.2.91 — organizing-code 描述从 1181 字符压到 1015 字符，pi 不再报「description exceeds 1024 characters」；validate-skills 对描述超过 1024 字符不再只是警告，不加 --strict 也直接报错，超长描述进不了主干；release.sh 改完版本号后重建 pi/core 并一起提交，pi/core 的版本号不再每次落后一版（2026年12月）
 
@@ -1461,7 +1461,7 @@ ECC 是**第一个最大化利用每个主要 AI 编码工具的插件**。以�
 | **上下文文件** | CLAUDE.md + AGENTS.md | AGENTS.md | AGENTS.md | AGENTS.md |
 | **秘密检测** | 基于钩子                  | beforeSubmitPrompt 钩子 | 基于沙箱 | 基于钩子 |
 | **自动格式化** | PostToolUse 钩子        | afterFileEdit 钩子 | N/A | file.edited 钩子 |
-| **版本** | 插件 | 插件 | 参考配置 | 2.2.91 |
+| **版本** | 插件 | 插件 | 参考配置 | 2.2.92 |
 
 **关键架构决策：**
 
