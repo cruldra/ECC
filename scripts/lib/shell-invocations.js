@@ -1,18 +1,16 @@
 'use strict';
 
+const os = require('os');
+const path = require('path');
+const { createBudget, scanShell } = require('../hooks/lib/shell-scan');
+
 /**
  * Shell command parsing for hooks that must reason about which programs a
  * Bash command actually runs.
  *
- * Substring matching on the raw command line cannot tell an invocation from
- * text: `grep -rn "git commit" vendor/` runs grep, not git. Hooks that match
- * on the raw string treat the search pattern as a commit and prompt the user
- * for a read-only command.
- *
- * `parseInvocations()` splits the command into the programs it launches —
- * across operators, command substitutions, and `sh -c` payloads — so hooks
- * can key on the program name and its arguments instead of on text that
- * merely appears somewhere in the line.
+ * Delegates shell lexing (quotes, escapes, redirections, heredocs, comments,
+ * scopes, and command substitutions) to `scripts/hooks/lib/shell-scan.js` so
+ * there is one shell scanner in the repo.
  */
 
 // Programs that run another program passed as their arguments. The real
@@ -32,8 +30,20 @@ const WRAPPER_COMMANDS = new Set([
   'xargs',
 ]);
 
+const WRAPPER_VALUE_OPTIONS = {
+  env: new Set(['-u', '--unset', '-C', '--chdir', '-S', '--split-string']),
+  sudo: new Set(['-u', '--user', '-g', '--group', '-h', '--host', '-p', '--prompt', '-C', '-T', '-R', '-D']),
+  nice: new Set(['-n', '--adjustment']),
+  stdbuf: new Set(['-i', '--input', '-o', '--output', '-e', '--error']),
+  xargs: new Set(['-I', '-L', '-n', '-P', '-s', '-d', '-E']),
+  exec: new Set(['-a']),
+};
+
+const CONTROL_WORDS = new Set(['!', 'if', 'then', 'elif', 'while', 'until', 'do', 'else']);
+
 // Shells whose `-c` argument is a script to parse in turn.
 const SHELL_COMMANDS = new Set(['sh', 'bash', 'zsh', 'dash', 'ksh', 'fish']);
+const SHELL_OPTIONS_WITH_VALUE = new Set(['-o', '+o', '-O', '+O', '--rcfile', '--init-file']);
 
 // Guards against pathological nesting of substitutions and `sh -c` payloads.
 const MAX_PARSE_DEPTH = 5;
@@ -123,142 +133,6 @@ function tokenizeShellWords(input, start = 0, end = input.length) {
 }
 
 /**
- * Read a command substitution body starting at `start`.
- * `closer` is ')' for `$(...)` (nesting allowed) or '`' for backticks.
- */
-function readSubstitution(input, start, closer) {
-  let depth = 0;
-  let quote = null;
-
-  for (let i = start; i < input.length; i++) {
-    const char = input.charAt(i);
-
-    if (char === '\\') {
-      i++;
-      continue;
-    }
-
-    if (quote) {
-      if (char === quote) quote = null;
-      continue;
-    }
-
-    if (char === "'" || char === '"') {
-      quote = char;
-      continue;
-    }
-
-    if (closer === ')') {
-      if (char === '(') {
-        depth++;
-        continue;
-      }
-      if (char === ')') {
-        depth--;
-        if (depth === 0) {
-          return { body: input.slice(start + 1, i), end: i + 1 };
-        }
-      }
-      continue;
-    }
-
-    if (char === '`' && i > start) {
-      return { body: input.slice(start + 1, i), end: i + 1 };
-    }
-  }
-
-  return { body: input.slice(start + 1), end: input.length };
-}
-
-/**
- * Split a command line into simple-command segments, collecting the bodies of
- * command substitutions separately. Quotes and escapes suppress operators, so
- * an operator inside a quoted argument never starts a new segment.
- */
-function scanSegments(command) {
-  const segments = [];
-  const substitutions = [];
-  let current = '';
-  let quote = null;
-  let i = 0;
-
-  function flush() {
-    const trimmed = current.trim();
-    if (trimmed) segments.push(trimmed);
-    current = '';
-  }
-
-  while (i < command.length) {
-    const char = command.charAt(i);
-    const next = command.charAt(i + 1);
-
-    if (char === '\\') {
-      current += char + next;
-      i += 2;
-      continue;
-    }
-
-    if (quote === "'") {
-      current += char;
-      if (char === "'") quote = null;
-      i++;
-      continue;
-    }
-
-    // Command substitution runs even inside double quotes.
-    if (quote !== "'" && char === '$' && next === '(') {
-      const read = readSubstitution(command, i + 1, ')');
-      substitutions.push(read.body);
-      current += ' ';
-      i = read.end;
-      continue;
-    }
-
-    if (quote !== "'" && char === '`') {
-      const read = readSubstitution(command, i, '`');
-      substitutions.push(read.body);
-      current += ' ';
-      i = read.end;
-      continue;
-    }
-
-    if (quote === '"') {
-      current += char;
-      if (char === '"') quote = null;
-      i++;
-      continue;
-    }
-
-    if (char === '"' || char === "'") {
-      quote = char;
-      current += char;
-      i++;
-      continue;
-    }
-
-    // Comment: everything to end of line is text, not a command.
-    if (char === '#' && (i === 0 || /\s/.test(command.charAt(i - 1)))) {
-      const newline = command.indexOf('\n', i);
-      i = newline === -1 ? command.length : newline;
-      continue;
-    }
-
-    if (char === ';' || char === '|' || char === '&' || char === '\n'
-      || char === '(' || char === ')' || char === '{' || char === '}') {
-      flush();
-      i++;
-      continue;
-    }
-
-    current += char;
-    i++;
-  }
-
-  flush();
-  return { segments, substitutions };
-}
-
-/**
  * Reduce a token to the program name: strip any directory prefix and the
  * Windows `.exe` suffix so `/usr/bin/git` and `git.exe` both read as `git`.
  */
@@ -268,91 +142,197 @@ function commandName(token) {
 }
 
 function isEnvAssignment(token) {
-  return /^[A-Za-z_][A-Za-z0-9_]*=/.test(token);
-}
-
-function isRedirection(token) {
-  return /^\d*[<>]/.test(token);
-}
-
-/** A bare redirection operator takes its target from the next token. */
-function isBareRedirection(token) {
-  return /^\d*(?:<|>|>>|<<|<<<|<>)$/.test(token);
+  return /^[A-Za-z_][A-Za-z0-9_]*\+?=/.test(token);
 }
 
 /**
- * Turn one segment into `{ name, args }`, stepping past leading environment
- * assignments, redirections, and wrapper programs.
+ * Turn scanned command words into `{ name, args, wordArgs }`, stepping past
+ * leading control keywords, environment assignments, and wrapper programs.
+ * Redirections were already separated into `command.redirects` by `scanShell`.
  */
-function invocationFromSegment(segment) {
-  const tokens = tokenizeShellWords(segment)
-    .map(token => token.value)
-    .filter(value => value !== '');
-
+function invocationFromWords(words) {
   let i = 0;
-  while (i < tokens.length) {
-    const token = tokens[i];
-
-    if (isEnvAssignment(token)) {
+  let wrapped = false;
+  while (i < words.length) {
+    const word = words[i];
+    if (!word.value) {
       i++;
       continue;
     }
 
-    if (isRedirection(token)) {
-      i += isBareRedirection(token) ? 2 : 1;
+    if (isEnvAssignment(word.raw || word.value)) {
+      i++;
       continue;
     }
 
-    const name = commandName(token);
+    if (!word.quoted && CONTROL_WORDS.has(word.value)) {
+      i++;
+      continue;
+    }
 
+    const name = commandName(word.value);
     if (WRAPPER_COMMANDS.has(name)) {
+      wrapped = true;
+      const valueFlags = WRAPPER_VALUE_OPTIONS[name];
       i++;
-      while (i < tokens.length && (tokens[i].startsWith('-') || isEnvAssignment(tokens[i]))) {
-        i++;
+      while (i < words.length) {
+        const next = words[i];
+        if (next.value === '--') {
+          i++;
+          break;
+        }
+        if (next.value.startsWith('-')) {
+          i += valueFlags && valueFlags.has(next.value) ? 2 : 1;
+          continue;
+        }
+        if (name === 'env' && isEnvAssignment(next.value)) {
+          i++;
+          continue;
+        }
+        break;
       }
       continue;
     }
 
-    return { name, args: tokens.slice(i + 1) };
+    const wordArgs = words.slice(i + 1);
+    return {
+      name,
+      args: wordArgs.map(w => w.value),
+      wordArgs,
+      wrapped,
+    };
   }
 
   return null;
+}
+
+function shellInlineScript(args) {
+  let sawCode = false;
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (arg === '--' || arg === '-') {
+      return sawCode ? (args[i + 1] || null) : null;
+    }
+    if (!/^[+-]/.test(arg)) {
+      return sawCode ? arg : null;
+    }
+    if (SHELL_OPTIONS_WITH_VALUE.has(arg)) {
+      i++;
+      continue;
+    }
+    if (!arg.startsWith('--') && arg.startsWith('-')) {
+      const flags = arg.slice(1);
+      if (flags.includes('c')) sawCode = true;
+      if (flags.endsWith('o') || flags.endsWith('O')) i++;
+    }
+  }
+  return null;
+}
+
+function resolveScopeCwd(scope, scopeCwds, fallbackCwd) {
+  if (!scope) return fallbackCwd;
+  if (scopeCwds.has(scope)) return scopeCwds.get(scope);
+  const parentCwd = scope.parent
+    ? resolveScopeCwd(scope.parent, scopeCwds, fallbackCwd)
+    : fallbackCwd;
+  scopeCwds.set(scope, parentCwd);
+  return parentCwd;
+}
+
+function resolveCdTarget(wordArgs, currentCwd) {
+  if (!currentCwd) return currentCwd;
+  let targetWord = null;
+  for (let i = 0; i < wordArgs.length; i++) {
+    const word = wordArgs[i];
+    if (word.value === '--') {
+      targetWord = wordArgs[i + 1] || null;
+      break;
+    }
+    if (word.value === '-') return currentCwd;
+    if (!word.quoted && /^-[LPe@]+$/.test(word.value)) continue;
+    targetWord = word;
+    break;
+  }
+  if (!targetWord) return os.homedir();
+  if (targetWord.dynamic) return currentCwd;
+  const target = targetWord.value;
+  if (!target || target === '-') return currentCwd;
+  if (target === '~') return os.homedir();
+  if (target.startsWith('~/')) return path.join(os.homedir(), target.slice(2));
+  return path.resolve(currentCwd, target);
+}
+
+function scanCommandSafe(text) {
+  try {
+    return scanShell(text, createBudget(text.length));
+  } catch (err) {
+    if (err instanceof RangeError) return { commands: [], nested: [], rootScope: null };
+    throw err;
+  }
+}
+
+function parseInvocationsWithContext(command, baseCwd, depth = 0) {
+  const text = String(command || '');
+  if (!text.trim() || depth > MAX_PARSE_DEPTH) return [];
+
+  const scan = scanCommandSafe(text);
+  const scopeCwds = new Map();
+  if (scan.rootScope) scopeCwds.set(scan.rootScope, baseCwd);
+
+  const invocations = [];
+
+  for (const cmd of scan.commands) {
+    if (cmd.scopeExit) {
+      const closed = cmd.scopeExit;
+      if (!closed.isolated && closed.parent && scopeCwds.has(closed)) {
+        scopeCwds.set(closed.parent, scopeCwds.get(closed));
+      }
+      continue;
+    }
+
+    const currentCwd = resolveScopeCwd(cmd.scope, scopeCwds, baseCwd);
+    const invocation = invocationFromWords(cmd.words);
+
+    if (invocation) {
+      invocations.push({ ...invocation, cwd: currentCwd });
+
+      if (
+        invocation.name === 'cd' &&
+        !invocation.wrapped &&
+        !cmd.pipeFrom &&
+        !cmd.pipeTo &&
+        !cmd.background
+      ) {
+        scopeCwds.set(cmd.scope, resolveCdTarget(invocation.wordArgs, currentCwd));
+      }
+
+      if (SHELL_COMMANDS.has(invocation.name)) {
+        const script = shellInlineScript(invocation.args);
+        if (script) {
+          invocations.push(...parseInvocationsWithContext(script, currentCwd, depth + 1));
+        }
+      }
+    }
+
+    for (const body of cmd.nested) {
+      invocations.push(...parseInvocationsWithContext(body, currentCwd, depth + 1));
+    }
+  }
+
+  return invocations;
 }
 
 /**
  * Parse a Bash command into the invocations it performs.
  *
  * Each entry is `{ name, args }` where `name` is the program name without
- * path or `.exe`, and `args` are its unquoted arguments. Invocations inside
- * command substitutions and `sh -c` payloads are included.
+ * path or `.exe`, and `args` are its unquoted arguments (excluding shell
+ * redirections). Invocations inside command substitutions and `sh -c` payloads
+ * are included.
  */
 function parseInvocations(command, depth = 0) {
-  const text = String(command || '');
-  if (!text.trim() || depth > MAX_PARSE_DEPTH) return [];
-
-  const { segments, substitutions } = scanSegments(text);
-  const invocations = [];
-
-  for (const segment of segments) {
-    const invocation = invocationFromSegment(segment);
-    if (!invocation) continue;
-
-    invocations.push(invocation);
-
-    if (SHELL_COMMANDS.has(invocation.name)) {
-      const flagIndex = invocation.args.indexOf('-c');
-      const script = flagIndex === -1 ? null : invocation.args[flagIndex + 1];
-      if (script) {
-        invocations.push(...parseInvocations(script, depth + 1));
-      }
-    }
-  }
-
-  for (const body of substitutions) {
-    invocations.push(...parseInvocations(body, depth + 1));
-  }
-
-  return invocations;
+  return parseInvocationsWithContext(command, null, depth)
+    .map(({ name, args }) => ({ name, args }));
 }
 
 /** Invocations of a given program, e.g. `findInvocations(cmd, 'git')`. */
@@ -373,31 +353,92 @@ const GIT_GLOBAL_FLAGS_WITH_VALUE = new Set([
   '--config-env',
 ]);
 
-/**
- * Split `git` arguments into its subcommand and that subcommand's arguments.
- * Returns null when no subcommand is present (`git --version`).
- */
-function gitSubcommand(args) {
+const GIT_PATH_FLAGS = {
+  '-C': 'cwd',
+  '--git-dir': 'gitDir',
+  '--work-tree': 'workTree',
+};
+
+function resolveStaticDir(base, value, word) {
+  if (!base || !value || (word && word.dynamic)) return null;
+  return path.resolve(base, value);
+}
+
+function applyGitPathFlag(state, arg, args, i, wordArgs) {
+  if (Object.prototype.hasOwnProperty.call(GIT_PATH_FLAGS, arg)) {
+    const key = GIT_PATH_FLAGS[arg];
+    const resolved = resolveStaticDir(state.cwd, args[i + 1], wordArgs && wordArgs[i + 1]);
+    if (resolved) state[key] = resolved;
+    return 1;
+  }
+
+  const eq = arg.indexOf('=');
+  if (eq > 0) {
+    const flag = arg.slice(0, eq);
+    if (flag === '--git-dir' || flag === '--work-tree') {
+      const resolved = resolveStaticDir(state.cwd, arg.slice(eq + 1), wordArgs && wordArgs[i]);
+      if (resolved) state[GIT_PATH_FLAGS[flag]] = resolved;
+      return 0;
+    }
+  }
+
+  return -1;
+}
+
+function parseGitInvocation(args, baseCwd = null, wordArgs = null) {
+  const state = { cwd: baseCwd, gitDir: null, workTree: null };
+
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
-
+    const pathAdvance = applyGitPathFlag(state, arg, args, i, wordArgs);
+    if (pathAdvance >= 0) {
+      i += pathAdvance;
+      continue;
+    }
     if (GIT_GLOBAL_FLAGS_WITH_VALUE.has(arg)) {
       i++;
       continue;
     }
-
     if (arg.startsWith('-')) continue;
 
-    return { name: arg, args: args.slice(i + 1) };
+    return {
+      name: arg,
+      args: args.slice(i + 1),
+      cwd: state.cwd,
+      gitDir: state.gitDir,
+      workTree: state.workTree,
+    };
   }
 
   return null;
 }
 
+/**
+ * Split `git` arguments into its subcommand and that subcommand's arguments.
+ * Returns null when no subcommand is present (`git --version`).
+ */
+function gitSubcommand(args) {
+  const parsed = parseGitInvocation(args);
+  return parsed ? { name: parsed.name, args: parsed.args } : null;
+}
+
 /** Git subcommands invoked by a command line, as `{ name, args }`. */
 function gitSubcommands(command) {
-  return findInvocations(command, 'git')
+  return parseInvocations(command)
+    .filter(invocation => invocation.name.toLowerCase() === 'git')
     .map(invocation => gitSubcommand(invocation.args))
+    .filter(Boolean);
+}
+
+/**
+ * Resolve every git subcommand in `command` together with its effective
+ * working directory (accounting for `cd`, subshell isolation, and `git -C`)
+ * and optional `--git-dir` / `--work-tree` overrides.
+ */
+function resolveGitInvocations(command, baseCwd) {
+  return parseInvocationsWithContext(command, baseCwd)
+    .filter(invocation => invocation.name.toLowerCase() === 'git')
+    .map(invocation => parseGitInvocation(invocation.args, invocation.cwd, invocation.wordArgs))
     .filter(Boolean);
 }
 
@@ -407,6 +448,7 @@ module.exports = {
   findInvocations,
   gitSubcommand,
   gitSubcommands,
+  resolveGitInvocations,
   commandName,
   WRAPPER_COMMANDS,
   SHELL_COMMANDS,

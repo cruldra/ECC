@@ -12,6 +12,7 @@ const {
   findInvocations,
   gitSubcommand,
   gitSubcommands,
+  resolveGitInvocations,
   commandName,
 } = require('../../scripts/lib/shell-invocations');
 
@@ -139,6 +140,110 @@ test('empty and malformed input parse to nothing', () => {
   assert.deepStrictEqual(parseInvocations(''), []);
   assert.deepStrictEqual(parseInvocations(null), []);
   assert.deepStrictEqual(names('echo "unterminated'), ['echo']);
+});
+
+test('strips trailing and inline redirections from args', () => {
+  assert.deepStrictEqual(
+    parseInvocations('git branch -r --contains abc123 2>/dev/null | head'),
+    [
+      { name: 'git', args: ['branch', '-r', '--contains', 'abc123'] },
+      { name: 'head', args: [] },
+    ]
+  );
+  assert.deepStrictEqual(
+    parseInvocations('git branch 2>&1'),
+    [{ name: 'git', args: ['branch'] }]
+  );
+  assert.deepStrictEqual(
+    parseInvocations('git branch 2> /dev/null'),
+    [{ name: 'git', args: ['branch'] }]
+  );
+  assert.deepStrictEqual(
+    parseInvocations('git branch &>/dev/null'),
+    [{ name: 'git', args: ['branch'] }]
+  );
+  assert.deepStrictEqual(
+    parseInvocations('git branch &>>log.txt'),
+    [{ name: 'git', args: ['branch'] }]
+  );
+  assert.deepStrictEqual(
+    parseInvocations('git branch >|out.txt'),
+    [{ name: 'git', args: ['branch'] }]
+  );
+  assert.deepStrictEqual(
+    parseInvocations('git branch <>file'),
+    [{ name: 'git', args: ['branch'] }]
+  );
+});
+
+test('preserves quoted strings that look like redirections', () => {
+  assert.deepStrictEqual(
+    parseInvocations('git commit -m "> fix bug"'),
+    [{ name: 'git', args: ['commit', '-m', '> fix bug'] }]
+  );
+  assert.deepStrictEqual(
+    parseInvocations('grep "2>/dev/null" script.sh'),
+    [{ name: 'grep', args: ['2>/dev/null', 'script.sh'] }]
+  );
+});
+
+test('ignores heredoc bodies while scanning unquoted heredoc substitutions', () => {
+  assert.deepStrictEqual(
+    names("cat <<'EOF' > doc.md\ngit commit -m x\ngit checkout -b feat\nEOF"),
+    ['cat']
+  );
+  assert.deepStrictEqual(
+    names('cat <<EOF\ngit commit -m x\nEOF'),
+    ['cat']
+  );
+  assert.deepStrictEqual(
+    names('cat <<EOF\n$(git commit -m x)\nEOF'),
+    ['cat', 'git']
+  );
+  assert.deepStrictEqual(
+    names("gh pr create --body \"$(cat <<'EOF'\n## Steps\ngit checkout -b feat\nEOF\n)\""),
+    ['gh', 'cat']
+  );
+});
+
+test('handles trailing backslash in single quotes and braces in words', () => {
+  assert.deepStrictEqual(
+    parseInvocations("grep 'foo\\' bar && git status"),
+    [
+      { name: 'grep', args: ['foo\\', 'bar'] },
+      { name: 'git', args: ['status'] },
+    ]
+  );
+  assert.deepStrictEqual(
+    parseInvocations('git branch --contains ${SHA}'),
+    [{ name: 'git', args: ['branch', '--contains', '${SHA}'] }]
+  );
+});
+
+test('parses combined shell -c flags without misparsing script args', () => {
+  assert.deepStrictEqual(names('bash -lc "git commit -m x"'), ['bash', 'git']);
+  assert.deepStrictEqual(names('bash script.sh -c "git commit -m x"'), ['bash']);
+});
+
+test('resolveGitInvocations tracks cd, subshell isolation, and git -C', () => {
+  const path = require('path');
+  const base = path.resolve('/tmp/root');
+  const sub = path.resolve('/tmp/other');
+  const nested = path.resolve('/tmp/other/sub');
+
+  const chained = resolveGitInvocations(`cd ${sub} && git commit -m x`, base);
+  assert.strictEqual(chained.length, 1);
+  assert.strictEqual(chained[0].name, 'commit');
+  assert.strictEqual(chained[0].cwd, sub);
+
+  const dashC = resolveGitInvocations(`git -C ${sub} -C sub commit -m x`, base);
+  assert.strictEqual(dashC.length, 1);
+  assert.strictEqual(dashC[0].cwd, nested);
+
+  const isolated = resolveGitInvocations(`(cd ${sub} && git status) && git commit -m x`, base);
+  assert.strictEqual(isolated.length, 2);
+  assert.strictEqual(isolated[0].cwd, sub);
+  assert.strictEqual(isolated[1].cwd, base);
 });
 
 console.log(`\nPassed: ${passed}`);

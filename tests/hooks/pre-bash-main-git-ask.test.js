@@ -176,6 +176,115 @@ test('dispatcher skip when hook disabled', () => {
   assert.strictEqual(result.stdout, '');
 });
 
+test('ignores read-only git branch with redirections and chained commands (regression)', () => {
+  const screenshotCmd = "git fetch origin main -q && git log --oneline -1 origin/main && git branch -r --contains d80a85abd24a2baaff7cce4fbec27d35d5a8b04d 2>/dev/null | head; git log origin/main --oneline --grep='#576\\|#561\\|chat-video' | head -5; echo ---; jks --help 2>&1 | head -40";
+  assert.strictEqual(hook.isBranchCreate(screenshotCmd), false);
+  assert.strictEqual(hook.isGitCommit(screenshotCmd), false);
+  assert.strictEqual(hook.isBranchCreate('git branch 2>&1'), false);
+  assert.strictEqual(hook.isBranchCreate('git branch -a 2>/dev/null'), false);
+  assert.strictEqual(hook.isBranchCreate('git branch -r 2>/dev/null'), false);
+  assert.strictEqual(hook.isBranchCreate('git branch -vv > /tmp/branches.txt'), false);
+  assert.strictEqual(hook.isBranchCreate('git branch &>/dev/null'), false);
+
+  const cwd = initRepo('main');
+  const result = hook.run({ tool_input: { command: screenshotCmd }, cwd });
+  assert.ok(!result.stdout, `read-only git branch chain should pass, got: ${result.stdout}`);
+});
+
+test('handles git branch list, combined, and permuted non-create flags', () => {
+  assert.strictEqual(hook.isBranchCreate('git branch -a'), false);
+  assert.strictEqual(hook.isBranchCreate('git branch -r'), false);
+  assert.strictEqual(hook.isBranchCreate('git branch --contains HEAD pattern'), false);
+  assert.strictEqual(hook.isBranchCreate('git branch --no-contains HEAD pattern'), false);
+  assert.strictEqual(hook.isBranchCreate("git branch --merged main 'feat/*'"), false);
+  assert.strictEqual(hook.isBranchCreate('git branch --points-at HEAD'), false);
+  assert.strictEqual(hook.isBranchCreate('git branch --contains -r'), false);
+  assert.strictEqual(hook.isBranchCreate('git branch -dr origin/feat'), false);
+  assert.strictEqual(hook.isBranchCreate('git branch -df feat'), false);
+  assert.strictEqual(hook.isBranchCreate("git branch -al 'main*'"), false);
+  assert.strictEqual(hook.isBranchCreate("git branch -rl 'origin/*'"), false);
+  assert.strictEqual(hook.isBranchCreate('git branch feat -d'), false);
+  assert.strictEqual(hook.isBranchCreate('git branch feat -D'), false);
+  assert.strictEqual(hook.isBranchCreate('git branch main --unset-upstream'), false);
+  assert.strictEqual(hook.isBranchCreate('git branch main -u origin/main'), false);
+  assert.strictEqual(hook.isBranchCreate('git branch -uorigin/main'), false);
+  assert.strictEqual(hook.isBranchCreate("git branch --format '%(refname:short)'"), false);
+  assert.strictEqual(hook.isBranchCreate('git branch --sort -committerdate'), false);
+  assert.strictEqual(hook.isBranchCreate('git branch -h'), false);
+  assert.strictEqual(hook.isBranchCreate('git branch --help'), false);
+
+  // Still catches real branch creation
+  assert.strictEqual(hook.isBranchCreate('git branch -f feat main'), true);
+  assert.strictEqual(hook.isBranchCreate('git branch -t feat origin/feat'), true);
+  assert.strictEqual(hook.isBranchCreate('git branch -- feat'), true);
+});
+
+test('ignores help and dry-run flags across git commit, checkout, switch, and worktree', () => {
+  assert.strictEqual(hook.isGitCommit('git commit --help'), false);
+  assert.strictEqual(hook.isGitCommit('git commit -h'), false);
+  assert.strictEqual(hook.isGitCommit('git commit --dry-run'), false);
+  assert.strictEqual(hook.isGitCommit('git commit --dry-run -m "preview"'), false);
+  assert.strictEqual(hook.isGitCommit('git commit -m "--dry-run"'), true);
+  assert.strictEqual(hook.isGitCommit('git commit -m "--help"'), true);
+  assert.strictEqual(hook.isGitCommit('git commit -mhello'), true);
+  assert.strictEqual(hook.isGitCommit('git commit --amend --no-edit'), true);
+
+  assert.strictEqual(hook.isBranchCreate('git checkout -- -b'), false);
+  assert.strictEqual(hook.isBranchCreate('git checkout -b --help'), false);
+  assert.strictEqual(hook.isBranchCreate('git checkout -qb feat'), true);
+  assert.strictEqual(hook.isBranchCreate('git checkout -bhotfix'), true);
+
+  assert.strictEqual(hook.isBranchCreate('git switch -- -c'), false);
+  assert.strictEqual(hook.isBranchCreate('git switch -c --help'), false);
+  assert.strictEqual(hook.isBranchCreate('git switch --force-create feat'), true);
+  assert.strictEqual(hook.isBranchCreate('git switch --create=feat'), true);
+  assert.strictEqual(hook.isBranchCreate('git switch -chotfix'), true);
+
+  assert.strictEqual(hook.isBranchCreate('git worktree add --help'), false);
+  assert.strictEqual(hook.isBranchCreate('git worktree list 2>/dev/null'), false);
+});
+
+test('ignores git commands written inside heredoc bodies', () => {
+  assert.strictEqual(
+    hook.isGitCommit("cat <<'EOF' > doc.md\ngit commit -m \"example\"\nEOF"),
+    false
+  );
+  assert.strictEqual(
+    hook.isBranchCreate("gh pr create --title x --body \"$(cat <<'EOF'\n## Steps\ngit checkout -b feat\nEOF\n)\""),
+    false
+  );
+});
+
+test('resolves cd and git -C target directory before checking branch or worktree', () => {
+  const root = initRepo('main');
+  fs.writeFileSync(path.join(root, 'README'), 'x');
+  spawnSync('git', ['add', 'README'], { cwd: root });
+  spawnSync('git', ['commit', '-m', 'init'], { cwd: root });
+  const wt = path.join(os.tmpdir(), `main-git-ask-wt-cd-${process.pid}`);
+  spawnSync('git', ['worktree', 'add', '-b', 'feat', wt], { cwd: root, encoding: 'utf8' });
+
+  // Committing or branching in linked worktree while session cwd is primary main repo
+  const dashCCommit = hook.run({ tool_input: { command: `git -C "${wt}" commit -m "x"` }, cwd: root });
+  assert.ok(!dashCCommit.stdout, `git -C worktree commit should pass, got: ${dashCCommit.stdout}`);
+
+  const cdCommit = hook.run({ tool_input: { command: `cd "${wt}" && git commit -m "x"` }, cwd: root });
+  assert.ok(!cdCommit.stdout, `cd worktree && git commit should pass, got: ${cdCommit.stdout}`);
+
+  const dashCBranch = hook.run({ tool_input: { command: `git -C "${wt}" checkout -b sub` }, cwd: root });
+  assert.ok(!dashCBranch.stdout, `git -C worktree branch create should pass, got: ${dashCBranch.stdout}`);
+
+  // Subshell cd does not hide a commit in primary main repo
+  const subshellCd = hook.run({ tool_input: { command: `(cd "${wt}" && git status) && git commit -m "x"` }, cwd: root });
+  assert.strictEqual(decision(subshellCd), 'ask');
+
+  // Session cwd outside git repo, targeting main repo with -C still asks
+  const fromTmp = hook.run({ tool_input: { command: `git -C "${root}" commit -m "x"` }, cwd: os.tmpdir() });
+  assert.strictEqual(decision(fromTmp), 'ask');
+
+  fs.rmSync(wt, { recursive: true, force: true });
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
 console.log(`\nPassed: ${passed}`);
 console.log(`Failed: ${failed}`);
 process.exit(failed ? 1 : 0);

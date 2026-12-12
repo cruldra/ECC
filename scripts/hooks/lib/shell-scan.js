@@ -492,11 +492,14 @@ function queueHeredoc(scan, delimiter) {
 }
 
 function redirectOperator(input, i, c) {
+  if (c === '&') return input[i + 2] === '>' ? '&>>' : '&>';
   let operator = c;
   if (input[i + 1] === c) operator += c;
   if (operator === '<<' && input[i + 2] === '<') operator = '<<<';
   else if (operator === '<<' && input[i + 2] === '-') operator = '<<-';
   else if (input[i + 1] === '&') operator += '&';
+  else if (c === '>' && input[i + 1] === '|') operator = '>|';
+  else if (c === '<' && input[i + 1] === '>') operator = '<>';
   return operator;
 }
 
@@ -506,7 +509,7 @@ function scanRedirect(scan, c) {
     const delimiter = heredocDelimiter(input, scan.i, scan.budget);
     if (delimiter) { queueHeredoc(scan, delimiter); return; }
   }
-  dropDescriptorWord(scan);
+  if (c === '<' || c === '>') dropDescriptorWord(scan);
   flushWord(scan);
   scan.pendingRedirect = redirectOperator(input, scan.i, c);
   scan.i += scan.pendingRedirect.length;
@@ -527,6 +530,7 @@ function scanShell(input, budget) {
     if (openQuote(scan, c)) continue;
     if (c === '#' && !scan.word) { scan.i = skipComment(input, scan.i, budget); continue; }
     const braceKeyword = isBraceKeyword(scan, c);
+    if (c === '&' && input[scan.i + 1] === '>') { scanRedirect(scan, c); continue; }
     if (braceKeyword || '\n;&|()'.includes(c)) { scanOperator(scan, c, braceKeyword); continue; }
     if (c === '<' || c === '>') { scanRedirect(scan, c); continue; }
     if (/\s/.test(c)) { flushWord(scan); scan.i++; continue; }

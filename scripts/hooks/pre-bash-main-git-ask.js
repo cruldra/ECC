@@ -4,7 +4,7 @@
 const { spawnSync } = require('child_process');
 const path = require('path');
 const { parseBoolean } = require('../lib/hook-flags');
-const { gitSubcommands } = require('../lib/shell-invocations');
+const { gitSubcommands, resolveGitInvocations } = require('../lib/shell-invocations');
 
 const MAX_STDIN = 1024 * 1024;
 
@@ -29,72 +29,205 @@ function extractCwd(data) {
   return cwd ? String(cwd) : process.cwd();
 }
 
-const BRANCH_NON_CREATE_FLAGS = new Set([
-  '-d', '-D', '--delete',
-  '-m', '-M', '--move',
-  '-c', '-C', '--copy',
-  '-l', '--list',
-  '--show-current',
-  '--edit-description',
-  '--unset-upstream',
-  '-u', '--set-upstream-to',
+const COMMIT_OPTIONS_WITH_VALUE = new Set([
+  '-m', '--message',
+  '-F', '--file',
+  '-C', '--reuse-message',
+  '-c', '--reedit-message',
+  '-t', '--template',
+  '--author', '--date',
+  '--fixup', '--squash',
+  '--cleanup', '--pathspec-from-file', '--trailer',
 ]);
+const COMMIT_SHORT_VALUE_FLAGS = new Set(['m', 'F', 'C', 'c', 't']);
+const COMMIT_SHORT_OPTIONAL_VALUE_FLAGS = new Set(['u', 'S']);
 
-// `git branch` flags that take the next token as their value; that value is
-// not a new branch name.
-const BRANCH_FLAGS_WITH_VALUE = new Set([
-  '--contains', '--no-contains',
-  '--merged', '--no-merged',
-  '--sort', '--format', '--points-at',
-]);
+function isCommitAction(args) {
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (arg === '--') break;
+    if (arg === '--help' || arg === '--dry-run') return false;
+    if (COMMIT_OPTIONS_WITH_VALUE.has(arg)) {
+      i++;
+      continue;
+    }
+    if (arg.startsWith('--') || !arg.startsWith('-') || arg === '-') continue;
+    const cluster = arg.slice(1);
+    for (let j = 0; j < cluster.length; j++) {
+      const flag = cluster[j];
+      if (flag === 'h') return false;
+      if (COMMIT_SHORT_VALUE_FLAGS.has(flag)) {
+        if (j === cluster.length - 1) i++;
+        break;
+      }
+      if (COMMIT_SHORT_OPTIONAL_VALUE_FLAGS.has(flag)) break;
+    }
+  }
+  return true;
+}
 
-function commitsOnAny(subcommands) {
-  return subcommands.some(sub => sub.name === 'commit');
+function isCommitSubcommand(sub) {
+  return sub.name === 'commit' && isCommitAction(sub.args);
 }
 
 function isGitCommit(command) {
-  return commitsOnAny(gitSubcommands(command));
+  return gitSubcommands(command).some(isCommitSubcommand);
 }
 
+// Long options that put `git branch` into list, delete, rename, copy,
+// upstream, description, or help mode — never creating a new branch.
+const BRANCH_NON_CREATE_LONG_FLAGS = new Set([
+  '--delete',
+  '--move',
+  '--copy',
+  '--list',
+  '--all',
+  '--remotes',
+  '--show-current',
+  '--edit-description',
+  '--unset-upstream',
+  '--set-upstream-to',
+  '--contains',
+  '--no-contains',
+  '--merged',
+  '--no-merged',
+  '--points-at',
+  '--help',
+]);
+
+const BRANCH_NON_CREATE_SHORT_FLAGS = new Set([
+  'd', 'D',
+  'm', 'M',
+  'c', 'C',
+  'l',
+  'a', 'r',
+  'u',
+  'h',
+]);
+
+// `git branch` options that consume the next token as their value without
+// themselves forcing non-create mode.
+const BRANCH_VALUE_FLAGS = new Set(['--sort', '--format']);
+
 function createsBranchRef(args) {
+  let hasPositional = false;
+  let afterDoubleDash = false;
+
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
-    if (arg === '--') continue;
-    if (arg.startsWith('-')) {
-      if (BRANCH_NON_CREATE_FLAGS.has(arg) || arg.startsWith('--set-upstream-to=')) return false;
-      if (BRANCH_FLAGS_WITH_VALUE.has(arg)) i++;
+    if (afterDoubleDash) {
+      hasPositional = true;
       continue;
     }
-    return true;
+    if (arg === '--') {
+      afterDoubleDash = true;
+      continue;
+    }
+    if (arg.startsWith('--')) {
+      const flagName = arg.split('=', 1)[0];
+      if (BRANCH_NON_CREATE_LONG_FLAGS.has(flagName)) return false;
+      if (BRANCH_VALUE_FLAGS.has(arg)) i++;
+      continue;
+    }
+    if (arg.startsWith('-') && arg.length > 1) {
+      for (let j = 1; j < arg.length; j++) {
+        if (BRANCH_NON_CREATE_SHORT_FLAGS.has(arg[j])) return false;
+      }
+      continue;
+    }
+    hasPositional = true;
   }
+
+  return hasPositional;
+}
+
+const CHECKOUT_VALUE_FLAGS = new Set(['--conflict', '--pathspec-from-file']);
+
+function isCheckoutCreate(args) {
+  let creates = false;
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (arg === '--') break;
+    if (arg === '--help') return false;
+    if (arg === '--orphan') {
+      creates = true;
+      continue;
+    }
+    if (CHECKOUT_VALUE_FLAGS.has(arg)) {
+      i++;
+      continue;
+    }
+    if (arg.startsWith('--') || !arg.startsWith('-') || arg === '-') continue;
+    for (let j = 1; j < arg.length; j++) {
+      const flag = arg[j];
+      if (flag === 'h') return false;
+      if (flag === 'b' || flag === 'B') {
+        creates = true;
+        break;
+      }
+    }
+  }
+  return creates;
+}
+
+const SWITCH_VALUE_FLAGS = new Set(['--conflict']);
+
+function isSwitchCreate(args) {
+  let creates = false;
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (arg === '--') break;
+    if (arg === '--help') return false;
+    const flagName = arg.startsWith('--') ? arg.split('=', 1)[0] : '';
+    if (flagName === '--create' || flagName === '--force-create' || flagName === '--orphan') {
+      creates = true;
+      continue;
+    }
+    if (SWITCH_VALUE_FLAGS.has(arg)) {
+      i++;
+      continue;
+    }
+    if (arg.startsWith('--') || !arg.startsWith('-') || arg === '-') continue;
+    for (let j = 1; j < arg.length; j++) {
+      const flag = arg[j];
+      if (flag === 'h') return false;
+      if (flag === 'c' || flag === 'C') {
+        creates = true;
+        break;
+      }
+    }
+  }
+  return creates;
+}
+
+function isWorktreeAdd(args) {
+  let sub = null;
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (arg === '--') break;
+    if (arg === '--help' || arg === '-h') return false;
+    if (!sub && !arg.startsWith('-')) sub = arg;
+  }
+  return sub === 'add';
+}
+
+function createsBranch(sub) {
+  if (sub.name === 'checkout') return isCheckoutCreate(sub.args);
+  if (sub.name === 'switch') return isSwitchCreate(sub.args);
+  if (sub.name === 'branch') return createsBranchRef(sub.args);
+  if (sub.name === 'worktree') return isWorktreeAdd(sub.args);
   return false;
 }
 
-function hasShortFlag(args, letter) {
-  const pattern = new RegExp(`^-[a-zA-Z]*${letter}$`);
-  return args.some(arg => !arg.startsWith('--') && pattern.test(arg));
-}
-
-function firstPositional(args) {
-  return args.find(arg => !arg.startsWith('-'));
-}
-
-function createsBranchOnAny(subcommands) {
-  return subcommands.some(sub => {
-    if (sub.name === 'checkout') return hasShortFlag(sub.args, '[bB]');
-    if (sub.name === 'switch') return hasShortFlag(sub.args, '[cC]') || sub.args.includes('--create');
-    if (sub.name === 'branch') return createsBranchRef(sub.args);
-    if (sub.name === 'worktree') return firstPositional(sub.args) === 'add';
-    return false;
-  });
-}
-
 function isBranchCreate(command) {
-  return createsBranchOnAny(gitSubcommands(command));
+  return gitSubcommands(command).some(createsBranch);
 }
 
-function git(cwd, args) {
-  const result = spawnSync('git', args, {
+function git(cwd, args, repoOpts = {}) {
+  const prefix = [];
+  if (repoOpts.gitDir) prefix.push('--git-dir', repoOpts.gitDir);
+  if (repoOpts.workTree) prefix.push('--work-tree', repoOpts.workTree);
+  const result = spawnSync('git', [...prefix, ...args], {
     cwd,
     encoding: 'utf8',
     timeout: 3000,
@@ -104,16 +237,17 @@ function git(cwd, args) {
   return String(result.stdout || '').trim();
 }
 
-function currentBranch(cwd) {
-  return git(cwd, ['symbolic-ref', '--short', 'HEAD']) || git(cwd, ['rev-parse', '--abbrev-ref', 'HEAD']);
+function currentBranch(cwd, repoOpts) {
+  return git(cwd, ['symbolic-ref', '--short', 'HEAD'], repoOpts)
+    || git(cwd, ['rev-parse', '--abbrev-ref', 'HEAD'], repoOpts);
 }
 
-function isPrimaryWorktree(cwd) {
-  let common = git(cwd, ['rev-parse', '--path-format=absolute', '--git-common-dir']);
-  let gitdir = git(cwd, ['rev-parse', '--path-format=absolute', '--git-dir']);
+function isPrimaryWorktree(cwd, repoOpts) {
+  let common = git(cwd, ['rev-parse', '--path-format=absolute', '--git-common-dir'], repoOpts);
+  let gitdir = git(cwd, ['rev-parse', '--path-format=absolute', '--git-dir'], repoOpts);
   if (!common || !gitdir) {
-    common = git(cwd, ['rev-parse', '--git-common-dir']);
-    gitdir = git(cwd, ['rev-parse', '--git-dir']);
+    common = git(cwd, ['rev-parse', '--git-common-dir'], repoOpts);
+    gitdir = git(cwd, ['rev-parse', '--git-dir'], repoOpts);
     if (common) common = path.resolve(cwd, common);
     if (gitdir) gitdir = path.resolve(cwd, gitdir);
   }
@@ -146,14 +280,34 @@ function run(rawInput) {
   if (!isMainGitAskEnabled()) return { exitCode: 0 };
   const data = parseInput(rawInput);
   const command = extractCommand(data);
-  const subcommands = gitSubcommands(command);
+  const baseCwd = extractCwd(data);
+  const subcommands = resolveGitInvocations(command, baseCwd);
   if (subcommands.length === 0) return { exitCode: 0 };
 
-  const cwd = extractCwd(data);
-  if (commitsOnAny(subcommands) && currentBranch(cwd) === 'main') {
+  const branchCache = new Map();
+  const primaryCache = new Map();
+  const repoKey = sub => `${sub.cwd || ''}\0${sub.gitDir || ''}\0${sub.workTree || ''}`;
+
+  const branchOf = sub => {
+    const key = repoKey(sub);
+    if (!branchCache.has(key)) {
+      branchCache.set(key, currentBranch(sub.cwd || baseCwd, sub));
+    }
+    return branchCache.get(key);
+  };
+
+  const isPrimaryOf = sub => {
+    const key = repoKey(sub);
+    if (!primaryCache.has(key)) {
+      primaryCache.set(key, isPrimaryWorktree(sub.cwd || baseCwd, sub));
+    }
+    return primaryCache.get(key);
+  };
+
+  if (subcommands.some(sub => isCommitSubcommand(sub) && branchOf(sub) === 'main')) {
     return ask(COMMIT_REASON);
   }
-  if (createsBranchOnAny(subcommands) && isPrimaryWorktree(cwd)) {
+  if (subcommands.some(sub => createsBranch(sub) && isPrimaryOf(sub))) {
     return ask(BRANCH_REASON);
   }
   return { exitCode: 0 };
