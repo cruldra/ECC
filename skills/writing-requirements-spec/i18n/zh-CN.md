@@ -2,8 +2,8 @@
 name: writing-requirements-spec
 description: '用于把客户会议、录音、聊天记录或笔记整理成交给甲方确认的软件需求规格说明书：需求说明书、需求规格说明书、软件需求文档、SRS、梳理需求给甲方确认、根据会议录音整理需求、出第一版需求。章节按 ISO/IEC/IEEE 29148:2018 第 9.6 节排列，AI 项目另加“模型与数据需求”一章。先写内部版，每条需求标出状态（已确认 / 推断 / 待提供）和出自会议第几分钟；再生成甲方版，去掉这些标注、标准名称和口头报过的价格。附录给每个待确认问题附上建议答案，写明双方分工和甲方要交的资料。自带脚本把 SRT 压成每分钟一行、删除标注，并用 pandoc 导出表格带框线、占满版心的 Word。不用于设计文档和实施计划（spec、writing-plans），也不用于报价和合同（closing-custom-dev-deals）。'
 locale: zh-CN
-source_hash: 7014c243589a76c77e60c94ba213d43e48f4995e019a85865073ae0e510fefb1
-translated_at: 2026-11-28T19:01:09Z
+source_hash: e57d366ba9abeac0b01a6f4fa7c2a75e6063743eed0c446ab7927503e4bcb9dc
+translated_at: 2026-12-12T14:13:10Z
 translation_model: claude-opus-5-5
 ---
 
@@ -26,7 +26,7 @@ translation_model: claude-opus-5-5
 | `references/srs-outline.md` | 章节大纲、需求条目格式、附录各列 |
 | `scripts/condense_srt.py` | SRT 压成每分钟一行 |
 | `scripts/strip_annotations.py` | 内部版生成甲方版；`--check` 检查残留 |
-| `scripts/md2docx.py` | Markdown 转带框线表格的 Word |
+| `scripts/md2docx.py` | Markdown 转带框线表格和编号内部跳转链接的 Word |
 
 ### 1. 拿到原话
 
@@ -57,7 +57,7 @@ translation_model: claude-opus-5-5
 
 按 `references/srs-outline.md` 逐章写 `docs/<项目>_需求规格说明书_V0.1.md`。某节确实不适用才删；项目既不训练也不调用模型时删掉 3.6。
 
-- 每条需求占表格一行：编号、需求、优先级、状态、来源。大纲里写了编号前缀和各取值的含义。
+- 每条需求占表格一行：编号、需求、优先级、状态、来源。大纲里写了编号前缀（含附录 A 的 `A-01` 和附录 C 的 `C-01`）和各取值的含义。引用其他条目时写完整编号（如 `FR-05、FR-06`，不缩写成 `FR-05~06`），方便 `md2docx.py` 自动做成跳转链接。
 - 每条需求一句话，以“系统应”开头，测试人员能验证。
 - 推断出来的内容不能写成甲方说过的：标“推断”。你补充的术语释义加“（释义为乙方推断）”。
 - 甲方没给的数字（响应时间、准确率、并发数）是乙方建议值：在表格前写明，并在附录 A 里再问一次。
@@ -102,7 +102,7 @@ uv run --script ${CLAUDE_SKILL_DIR}/scripts/strip_annotations.py docs/<项目>_�
 uv run --script ${CLAUDE_SKILL_DIR}/scripts/md2docx.py docs/<项目>_需求规格说明书_V1.0.md
 ```
 
-需要 pandoc（`brew install pandoc`）。每张表都占满版心、带框线、表头浅色底，列宽按内容分配。不生成目录：pandoc 的目录域会让 Word 打开时询问是否更新域，用户需要目录就告诉他从“引用 → 目录”插入。删掉旧的甲方版 `.docx`，免得发错。
+需要 pandoc（`brew install pandoc`）。每张表都占满版心、带框线、表头浅色底，列宽按内容分配。所有“编号”列里定义的编号（如 `FR-05`、`AS-01`、`A-01`、`C-01`）都会自动加上 Word 书签，正文中对这些编号的每处引用都会转成带下划线的文档内跳转链接，悬停可看到目标条目内容。不生成目录：pandoc 的目录域会让 Word 打开时询问是否更新域，用户需要目录就告诉他从“引用 → 目录”插入。删掉旧的甲方版 `.docx`，免得发错。
 
 在 macOS 上用 `qlmanage -t -s 1400 -o <dir> <file>.docx` 渲染第一页，看 PNG 里的标题、抬头表格和框线。这只检查了第一页，汇报时要说明。
 

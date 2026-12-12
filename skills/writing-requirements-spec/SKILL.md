@@ -22,7 +22,7 @@ Bundled files:
 | `references/srs-outline.md` | Chapter outline, requirement row format, appendix columns |
 | `scripts/condense_srt.py` | SRT to one line per minute |
 | `scripts/strip_annotations.py` | Internal version to client version; `--check` for leftovers |
-| `scripts/md2docx.py` | Markdown to Word with bordered tables |
+| `scripts/md2docx.py` | Markdown to Word with bordered tables and internal ID links |
 
 ### 1. Get the Words
 
@@ -53,7 +53,7 @@ Before writing, sort every point into: goal and pain points; scope (phase 1, lat
 
 Write `docs/<项目>_需求规格说明书_V0.1.md` chapter by chapter from `references/srs-outline.md`. Drop a section only when it does not apply; drop 3.6 when the project neither trains nor calls a model.
 
-- Each requirement is one table row: 编号, 需求, 优先级, 状态, 来源. The outline gives the ID prefixes and the meaning of each value.
+- Each requirement is one table row: 编号, 需求, 优先级, 状态, 来源. The outline gives the ID prefixes (including `A-01` for appendix A and `C-01` for appendix C) and the meaning of each value. When citing another item, write its full ID (such as `FR-05、FR-06`, never a shorthand range like `FR-05~06`) so `md2docx.py` links every reference.
 - One sentence per requirement, starting with 系统应, that a tester can check.
 - Never present an inference as something the client said: mark it 推断. A definition you supplied gets （释义为乙方推断）.
 - A number the client did not give (response time, accuracy, concurrency) is a 乙方建议值: say so above the table and ask it again in appendix A.
@@ -98,7 +98,7 @@ Keep the internal version; it answers "when did I say that" later.
 uv run --script ${CLAUDE_SKILL_DIR}/scripts/md2docx.py docs/<项目>_需求规格说明书_V1.0.md
 ```
 
-Requires pandoc (`brew install pandoc`). Every table becomes full width with borders and a tinted header row, and column widths follow the content. There is no table of contents: pandoc's TOC field makes Word ask to update fields when the file opens, so tell the user to insert one from 引用 → 目录 if they want it. Delete older client `.docx` files so the wrong one is not sent.
+Requires pandoc (`brew install pandoc`). Every table becomes full width with borders and a tinted header row, and column widths follow the content. Every ID defined in a `编号` column (such as `FR-05`, `AS-01`, `A-01`, `C-01`) gets a Word bookmark, and every reference to it elsewhere in the document becomes an underlined internal link with the target row's text as its hover tooltip. There is no table of contents: pandoc's TOC field makes Word ask to update fields when the file opens, so tell the user to insert one from 引用 → 目录 if they want it. Delete older client `.docx` files so the wrong one is not sent.
 
 On macOS, render page 1 with `qlmanage -t -s 1400 -o <dir> <file>.docx` and look at the PNG: title, header table, borders. That checks page 1 only; say so.
 

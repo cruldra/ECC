@@ -160,9 +160,136 @@ if (pandoc.status === 0) {
     }
     assert.ok(unzip("word/styles.xml").includes('w:fill="E7EEF7"'), "header fill");
   });
+
+  test("md2docx writes matching Word bookmarks, underlined internal hyperlinks, and tooltips without distorting column widths", () => {
+    const dir = tempDir();
+    const source = path.join(dir, "linked.md");
+    const doc = [
+      "---",
+      "title: FR-05 测试文档",
+      "---",
+      "",
+      "## 2.6 假设与依赖",
+      "",
+      "| 编号 | 假设 / 依赖 | 不成立时的影响 |",
+      "|---|---|---|",
+      "| AS-01 | 甲方在开发启动前提供合规点体系和完整示例 | FR-05、FR-06 无法细化，工期顺延 |",
+      "| AS-02 | 甲方协调鉴定所提供历史鉴定意见数据 | 过错点分级（FR-07）效果下降 |",
+      "",
+      "## 3.2 功能需求",
+      "",
+      "| 编号 | 需求 | 优先级 |",
+      "|---|---|---|",
+      '| FR-05 | 系统应按甲方的合规点体系，从主体、执业、诊疗、药械"四类合规维度"逐项检查病历并列出疑似过错点 (含括号) | 必须 |',
+      "| FR-06 | 系统应按甲方方法论的三层步骤依次分析；每层的输入、判断规则和输出由甲方提供 | 必须 |",
+      "| FR-07 | 系统应把过错点分为表象问题和可定责问题，判断时参考鉴定机构历史结论的倾向 | 必须 |",
+      "",
+    ].join("\n");
+    fs.writeFileSync(source, doc);
+    const result = run("md2docx.py", [source]);
+    assert.strictEqual(result.status, 0, result.stderr);
+    const unzip = (member) => spawnSync("unzip", ["-p", path.join(dir, "linked.docx"), member], { encoding: "utf8" }).stdout;
+    const xml = unzip("word/document.xml");
+    const styles = unzip("word/styles.xml");
+
+    const bookmarks = new Set([...xml.matchAll(/<w:bookmarkStart\b[^>]*w:name="([^"]+)"/g)].map((m) => m[1]));
+    for (const name of ["_id_as_01", "_id_as_02", "_id_fr_05", "_id_fr_06", "_id_fr_07"]) {
+      assert.ok(bookmarks.has(name), `missing bookmark ${name}`);
+    }
+
+    const links = [...xml.matchAll(/<w:hyperlink\b[^>]*w:anchor="([^"]+)"([^>]*)>/g)];
+    assert.strictEqual(links.length, 3, "three referenced IDs linked");
+    for (const [, anchor] of links) {
+      assert.ok(bookmarks.has(anchor), `dangling anchor ${anchor}`);
+    }
+    const fr05Link = links.find((m) => m[1] === "_id_fr_05");
+    assert.ok(fr05Link && fr05Link[2].includes("w:tooltip="), "FR-05 link carries hover tooltip");
+    assert.ok(fr05Link[2].includes("四类合规维度"), "tooltip shows target requirement text");
+
+    const hyperlinkStyle = styles.match(/<w:style[^>]*w:styleId="Hyperlink"[\s\S]*?<\/w:style>/);
+    assert.ok(hyperlinkStyle && hyperlinkStyle[0].includes('<w:u w:val="single" />'), "Hyperlink style is underlined");
+
+    // 编号列与引用列宽都按原始文字算，不被锚点和悬停提示语法撑宽
+    const grids = xml.match(/<w:tblGrid>.*?<\/w:tblGrid>/g) || [];
+    assert.strictEqual(grids.length, 2);
+    const asCols = [...grids[0].matchAll(/w:w="(\d+)"/g)].map((m) => Number(m[1]));
+    assert.ok(asCols[0] < 1200 && asCols[1] > asCols[2], `unexpected AS column widths: ${asCols}`);
+    const frCols = [...grids[1].matchAll(/w:w="(\d+)"/g)].map((m) => Number(m[1]));
+    assert.ok(frCols[0] < 1200 && frCols[1] > frCols[0] * 3, `unexpected FR column widths: ${frCols}`);
+  });
 } else {
   console.log("  - skipped the Word export test: pandoc is not installed");
 }
+
+test("md2docx link_references anchors table IDs and turns references elsewhere into internal links", () => {
+  const markdown = [
+    "| 编号 | 说明 | 影响 |",
+    "|---|---|---|",
+    "| AS-01 | 提供合规点 | FR-05、FR-06 无法细化 |",
+    "| FR-05 | 系统应按 **四类维度** 检查 `PDF` \\| 表格 | 必须 |",
+    "| FR-06 | 系统应按三层步骤分析 | 必须 |",
+    "| A-01 | 是否判读影像？ | 见 FR-05 |",
+    "",
+    "正文也提到（FR-06）和 A-01。",
+  ].join("\n");
+  const out = call("md2docx.py", "link_references", markdown);
+  assert.ok(out.includes("| [AS-01]{#id_as_01} | 提供合规点 | [FR-05](#id_fr_05 "));
+  assert.ok(out.includes(")、[FR-06](#id_fr_06 ") || out.includes('")、[FR-06](#id_fr_06 '));
+  assert.ok(out.includes("| [FR-05]{#id_fr_05} |"));
+  assert.ok(out.includes('系统应按 四类维度 检查 PDF / 表格'), "tooltip strips markdown and replaces pipes");
+  assert.ok(out.includes("正文也提到（[FR-06](#id_fr_06 "));
+  assert.ok(out.includes("和 [A-01](#id_a_01 "));
+});
+
+test("md2docx link_references skips frontmatter, code, headings, existing links, partial/undefined IDs, self-refs and duplicate anchors", () => {
+  const markdown = [
+    "---",
+    "title: FR-05 规格",
+    "---",
+    "",
+    "### FR-05 标题",
+    "",
+    "| 编号 | 需求 |",
+    "|---|---|",
+    "| FR-05 | 系统应自查 FR-05 不自链，见 FR-99 与 HK-MEDLAW-SRS-001 |",
+    "| 1 | 纯数字编号不做锚点 |",
+    "",
+    "| 编号 | 重复表 |",
+    "|---|---|",
+    "| FR-05 | 重复出现的同编号应链接回首个定义，不生成重复锚点 |",
+    "",
+    "行内代码 `FR-05`，已有链接 [FR-05](https://example.com) 和 [FR-05](#old)，",
+    "已有 span [FR-05]{#keep}，HTML <span id=\"FR-05\">x</span>，",
+    "裸网址 https://example.com/FR-05 与 https://example.com/doc，FR-05，",
+    "边界测试 FR-050、FR-05.1、CFR-05、1。",
+    "",
+    "```",
+    "FR-05",
+    "```",
+  ].join("\n");
+  const out = call("md2docx.py", "link_references", markdown);
+  assert.ok(out.includes("title: FR-05 规格"), "frontmatter untouched");
+  assert.ok(out.includes("### FR-05 标题"), "heading untouched");
+  assert.strictEqual((out.match(/\{#id_fr_05\}/g) || []).length, 1, "only first definition anchored");
+  assert.ok(out.includes("| [FR-05]{#id_fr_05} | 系统应自查 FR-05 不自链，见 FR-99 与 HK-MEDLAW-SRS-001 |"), "no self-link or undefined link");
+  assert.ok(out.includes("| 1 | 纯数字编号不做锚点 |"), "bare numeric ID ignored");
+  assert.ok(out.includes("| [FR-05](#id_fr_05 "), "duplicate definition links back to first");
+  assert.ok(out.includes("行内代码 `FR-05`"), "inline code untouched");
+  assert.ok(out.includes("[FR-05](https://example.com)"), "existing url link untouched");
+  assert.ok(out.includes("[FR-05](#old)"), "existing anchor link untouched");
+  assert.ok(out.includes("[FR-05]{#keep}"), "existing span untouched");
+  assert.ok(out.includes('<span id="FR-05">x</span>'), "html tag untouched");
+  assert.ok(out.includes("裸网址 https://example.com/FR-05 与 https://example.com/doc，[FR-05](#id_fr_05 "), "url protected while trailing Chinese comma + ID links");
+  assert.ok(out.includes("边界测试 FR-050、FR-05.1、CFR-05、1。"), "partial IDs and bare numbers untouched");
+  assert.ok(out.includes("```\nFR-05\n```"), "fenced code block untouched");
+});
+
+test("the outline and skill docs explain automatic ID cross-reference links and appendix ID prefixes", () => {
+  assert.ok(outline.includes("A-01") && outline.includes("C-01"), "appendix A/C ID prefixes in outline");
+  assert.ok(outline.includes("FR-05、FR-06"), "full ID citation guidance in outline");
+  assert.ok(body.includes("Word bookmark") && body.includes("internal link"), "SKILL.md documents Word internal links");
+  assert.ok(translation.includes("Word 书签") && translation.includes("跳转链接"), "zh-CN translation documents Word internal links");
+});
 
 test("the header takes 乙方 from the vault, 甲方 from the README and numbers the document HK-…-SRS-…", () => {
   const command = "bash ${CLAUDE_PLUGIN_ROOT}/skills/closing-custom-dev-deals/scripts/vault.sh show company-profile.md";
