@@ -1,11 +1,11 @@
 ---
-description: Check whether the current PR branch conflicts with main; if it does, merge the latest main and resolve the conflicts. Then bring the code the PR changed up to the latest comment and structure conventions, and push.
+description: Check whether the current PR branch conflicts with main; if it does, merge the latest main and resolve the conflicts. Then bring the code the PR changed up to the latest comment, structure, and UI copy conventions, and push.
 argument-hint: "[base branch] (default: main)"
 ---
 
 # PR Sync Command
 
-Brings the PR on the current branch up to date: conflicts with the base branch resolved, the code it changed rewritten to the current `writing-code-comments` and `organizing-code` skills.
+Brings the PR on the current branch up to date: conflicts with the base branch resolved, the code it changed rewritten to the current `writing-code-comments` and `organizing-code` skills, and the interface text it added written in the product's formal, non-colloquial voice.
 
 **Input**: `$ARGUMENTS` — optional base branch. Empty means `main`.
 
@@ -70,6 +70,14 @@ Load the `organizing-code` skill and check the PR's files against its rules: bus
 - A file the PR added or renamed that breaks a rule: fix it. Move or rename with `git mv` and update every import.
 - A file that already existed and that the PR only edited: fix it only when the PR's own change broke the rule, such as pushing the file past the size threshold. Otherwise leave it and list it in the report.
 
+### UI copy
+
+Check every string a user can see that the PR added or changed inside its hunks: button labels, titles, descriptions, status text, empty states, toasts, and error messages, including backend errors the interface shows. Skip comments, logs, test fixtures, prompts sent to models, and pages the repo exempts (marketing pages, usually).
+
+- When the repo has a UI copy guide (for example `docs/ui-copy.md`) or a lint rule for it (for example ESLint `ui-copy/no-colloquial`), follow the guide and run the rule.
+- Otherwise apply the baseline: written and concise; no chatty second person (你 / 你们 / 替你 / 等你; use 您 only when addressing the user cannot be avoided); no 办、弄、搞; no filler endings (啦、哦、呀、嘛、就行、就好); standard status words (处理中、已完成、待确认、失败); one name per concept; an error says what happened and what to do next.
+- Rewrite only the strings the PR added or changed, and update the tests that assert them. Colloquial strings elsewhere in a touched file stay as they are and go in the report.
+
 Run the project's tests and build again, then commit the changes with the repo's commit message convention. If nothing needed changing, make no commit.
 
 ## 5. Push and Report
@@ -85,5 +93,6 @@ Report in this order:
 1. Conflicts: none, or the files that conflicted and how each was resolved.
 2. Comments: how many were rewritten, in which files.
 3. Structure: what was moved or renamed, and the rule violations listed but left alone.
-4. Tests and build: the commands run and their result.
-5. The commits pushed.
+4. UI copy: how many strings were rewritten, in which files, the copy lint result, and the colloquial strings listed but left alone.
+5. Tests and build: the commands run and their result.
+6. The commits pushed.

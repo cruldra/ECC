@@ -57,6 +57,15 @@ test('applies the current comment and structure skills', () => {
   assert.ok(source.includes('fix it only when the PR\'s own change broke the rule'));
 });
 
+test('checks the interface text the PR added for colloquial wording', () => {
+  assert.ok(source.includes('### UI copy'));
+  assert.ok(source.includes('`docs/ui-copy.md`'));
+  assert.ok(source.includes('ESLint `ui-copy/no-colloquial`'));
+  assert.ok(source.includes('no chatty second person'));
+  assert.ok(source.includes('Rewrite only the strings the PR added or changed'));
+  assert.ok(source.includes('4. UI copy:'));
+});
+
 test('is registered in agent.yaml and classified for pi', () => {
   const agentYaml = fs.readFileSync(path.join(repoRoot, 'agent.yaml'), 'utf8');
   assert.ok(/^ {2}- pr-sync$/m.test(agentYaml));
