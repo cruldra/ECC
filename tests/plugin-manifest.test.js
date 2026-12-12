@@ -125,6 +125,14 @@ test('package-lock.json root version matches package.json', () => {
   assert.strictEqual(packageLock.packages[''].version, expectedVersion);
 });
 
+test('package.json sets no overrides, so Claude Code installs the plugin dependencies', () => {
+  assert.ok(
+    !Object.hasOwn(rootPackage, 'overrides'),
+    "Claude Code skips installing a plugin's dependencies when its package.json sets overrides; " +
+      'bump the parent package or pin the patched version in dependencies instead'
+  );
+});
+
 test('AGENTS.md version line matches package.json', () => {
   const agentsSource = fs.readFileSync(rootAgentsPath, 'utf8');
   const match = agentsSource.match(new RegExp(`^\\*\\*Version:\\*\\* (${semverPattern})$`, 'm'));
