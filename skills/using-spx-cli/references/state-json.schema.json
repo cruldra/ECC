@@ -14,55 +14,91 @@
     "sessionId": {
       "type": "string",
       "x-local": true,
-      "description": "讨论/头脑风暴会话的 Claude Code session id，用于 resume 已有对话。",
+      "description": "讨论/头脑风暴会话 id，用于 resume 已有对话。",
       "minLength": 1
     },
     "implementSessionId": {
       "type": "string",
       "x-local": true,
-      "description": "实施阶段 (implement) 的 Claude Code session id，与讨论 sessionId 隔离。",
+      "description": "实施阶段 (implement) 的会话 id，与讨论 sessionId 隔离。",
       "minLength": 1
     },
     "reviewSessionId": {
       "type": "string",
       "x-local": true,
-      "description": "审查阶段的会话 id（v1 存 codex thread id），用于 webhook synchronize 时 resume。",
+      "description": "审查阶段的会话 id，用于 resume 与 webhook synchronize 续审。",
       "minLength": 1
     },
     "testSessionId": {
       "type": "string",
       "x-local": true,
-      "description": "测试阶段的 Claude Code session id；PR 合并后手动启动的测试会话，用于 resume。",
+      "description": "测试阶段的会话 id，用于 resume。",
       "minLength": 1
     },
     "prototypeSessionId": {
       "type": "string",
       "x-local": true,
-      "description": "原型阶段的 Claude Code session id；画 Figma 原型的会话，用于 resume。",
+      "description": "原型阶段的会话 id，用于 resume。",
+      "minLength": 1
+    },
+    "sessionOrigin": {
+      "type": "string",
+      "x-local": true,
+      "description": "讨论/头脑风暴会话创建时的 CLI 与命令（格式 `<cli>:<command>`），用于跨 CLI 恢复与移交打包。",
+      "minLength": 1
+    },
+    "implementSessionOrigin": {
+      "type": "string",
+      "x-local": true,
+      "description": "实施会话创建时的 CLI 与命令（格式 `<cli>:<command>`），用于跨 CLI 恢复与移交打包。",
+      "minLength": 1
+    },
+    "reviewSessionOrigin": {
+      "type": "string",
+      "x-local": true,
+      "description": "审查会话创建时的 CLI 与命令（格式 `<cli>:<command>`），用于跨 CLI 恢复与移交打包。",
+      "minLength": 1
+    },
+    "testSessionOrigin": {
+      "type": "string",
+      "x-local": true,
+      "description": "测试会话创建时的 CLI 与命令（格式 `<cli>:<command>`），用于跨 CLI 恢复与移交打包。",
+      "minLength": 1
+    },
+    "prototypeSessionOrigin": {
+      "type": "string",
+      "x-local": true,
+      "description": "原型会话创建时的 CLI 与命令（格式 `<cli>:<command>`），用于跨 CLI 恢复与移交打包。",
       "minLength": 1
     },
     "profilePath": {
       "type": "string",
       "x-local": true,
-      "description": "创建工单时使用的 Claude settings 配置文件绝对路径，resume 时作为 --settings 传入。",
+      "description": "实施会话使用的 ai-profiles 命令名，空则走全局默认。",
       "minLength": 1
     },
     "brainstormProfilePath": {
       "type": "string",
       "x-local": true,
-      "description": "头脑风暴/规划会话使用的 Claude settings 配置文件绝对路径；与实施 profilePath 独立，空则用默认。",
+      "description": "头脑风暴/规划会话使用的 ai-profiles 命令名；与实施 profilePath 独立，空则用默认。",
+      "minLength": 1
+    },
+    "reviewProfilePath": {
+      "type": "string",
+      "x-local": true,
+      "description": "审查会话使用的 ai-profiles 命令名；空则用全局默认。",
       "minLength": 1
     },
     "testProfilePath": {
       "type": "string",
       "x-local": true,
-      "description": "测试会话使用的 Claude settings 配置文件绝对路径；与实施 profilePath 独立，空则用默认。",
+      "description": "测试会话使用的 ai-profiles 命令名；与实施 profilePath 独立，空则用默认。",
       "minLength": 1
     },
     "prototypeProfilePath": {
       "type": "string",
       "x-local": true,
-      "description": "原型会话使用的 Claude settings 配置文件绝对路径；与实施 profilePath 独立，空则用默认。",
+      "description": "原型会话使用的 ai-profiles 命令名；与实施 profilePath 独立，空则用默认。",
       "minLength": 1
     },
     "specFile": {

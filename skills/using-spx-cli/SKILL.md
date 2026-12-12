@@ -58,7 +58,7 @@ jq '.properties | keys' references/state-json.schema.json
 
 ### 3. Local Fields Go to the Local Issue-State File
 
-Fields marked `"x-local": true` in the schema are **local fields**: `sessionId`, `implementSessionId`, `reviewSessionId`, `testSessionId`, `prototypeSessionId`, `profilePath`, `brainstormProfilePath`, `testProfilePath`, `prototypeProfilePath`, `worktreePath`, `prDiffFile`. They describe this machine (session ids, worktree and profile paths), so they never go into the state comment. They live in a local file shared by the main checkout and every worktree of the repo:
+Fields marked `"x-local": true` in the schema are **local fields**: `sessionId`, `implementSessionId`, `reviewSessionId`, `testSessionId`, `prototypeSessionId`, `sessionOrigin`, `implementSessionOrigin`, `reviewSessionOrigin`, `testSessionOrigin`, `prototypeSessionOrigin`, `profilePath`, `brainstormProfilePath`, `reviewProfilePath`, `testProfilePath`, `prototypeProfilePath`, `worktreePath`, `prDiffFile`. They describe this machine (session ids and the CLI that started each session, ai-profiles command names, worktree path), so they never go into the state comment. They live in a local file shared by the main checkout and every worktree of the repo:
 
 ```
 <git common dir>/superwork/local-issue-state.json     # git rev-parse --git-common-dir

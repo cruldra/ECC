@@ -2,7 +2,7 @@
 name: using-spx-cli
 description: '当你需要在使用 spx CLI（superwork / superpowers-vscode 看板工作流）的 GitHub 或 Gitea 仓库中查看或创建工单、给工单发普通评论（可带附件）、更新其 spec/plan/prototype 标记、读取或合并工单的状态 JSON、查看或创建 PR，或发布 PR 审查评论时使用。涵盖 spx 如何根据 git origin 选择代码托管平台和凭据、隐藏的状态评论、spx 写入 <git common dir>/superwork/local-issue-state.json 而非工单的本机字段（会话 ID、配置文件路径、worktreePath、prDiffFile），以及 references/state-json.schema.json 中严格的字段 schema。'
 locale: zh-CN
-source_hash: 656d0fa1550a4e02296453fd46be6c877df0d4bfd8332cd14e1beb74ca981c87
+source_hash: 360784dd6504927513de57e8c8ab9a11f014e1748cb0ea001720cabbdfaa9d02
 translated_at: 2026-11-24T05:52:55Z
 translation_model: claude-opus-5-5
 ---
@@ -62,7 +62,7 @@ jq '.properties | keys' references/state-json.schema.json
 
 ### 3. 本机字段写入本机工单状态文件
 
-schema 中标记为 `"x-local": true` 的字段是**本机字段**：`sessionId`、`implementSessionId`、`reviewSessionId`、`testSessionId`、`prototypeSessionId`、`profilePath`、`brainstormProfilePath`、`testProfilePath`、`prototypeProfilePath`、`worktreePath`、`prDiffFile`。这些字段描述当前机器的信息（会话 ID、工作树和配置文件路径），因此绝不会写入状态评论。它们保存在一个由仓库的主检出目录和所有工作树共享的本机文件中：
+schema 中标记为 `"x-local": true` 的字段是**本机字段**：`sessionId`、`implementSessionId`、`reviewSessionId`、`testSessionId`、`prototypeSessionId`、`sessionOrigin`、`implementSessionOrigin`、`reviewSessionOrigin`、`testSessionOrigin`、`prototypeSessionOrigin`、`profilePath`、`brainstormProfilePath`、`reviewProfilePath`、`testProfilePath`、`prototypeProfilePath`、`worktreePath`、`prDiffFile`。这些字段描述当前机器的信息（会话 ID 及创建各会话的 CLI、ai-profiles 命令名、工作树路径），因此绝不会写入状态评论。它们保存在一个由仓库的主检出目录和所有工作树共享的本机文件中：
 
 ```
 <git common dir>/superwork/local-issue-state.json     # git rev-parse --git-common-dir
