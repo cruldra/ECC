@@ -80,7 +80,7 @@
 
 ## 最新动态
 
-### v2.2.93 — 引入 Google Stitch：新增 11 个 `stitch-*` 技能（从 google-labs-code/stitch-skills 同步，统一改名为 `stitch-` 前缀并改好互相引用，React Native、Web3 仪表盘、多页建站循环、Remotion 视频 5 个用不上的不收），以后跑 `node scripts/sync-stitch-skills.js` 一条命令同步上游，每个技能的 `UPSTREAM.json` 记录来源提交；`.mcp.json` 默认带上 `stitch` MCP，key 从环境变量 `STITCH_API_KEY` 读取；ui-prototyping 去掉 Figma 插件路线，改成先问用 Stitch 还是 OpenPencil，新页面和改版推荐 Stitch（产品外观从代码提取成 `docs/prototype/DESIGN.md`，截图和 HTML 下载到 `docs/prototype/<feature>/stitch/`，用评论附截图挂到工单），改已有页面和组件配图继续用 OpenPencil；同时删掉仓库里残留的 Figma 原型和 fake-figma 脚本（2026年12月）
+### v2.2.94 — 引入 Google Stitch：新增 11 个 `stitch-*` 技能（从 google-labs-code/stitch-skills 同步，统一改名为 `stitch-` 前缀并改好互相引用，React Native、Web3 仪表盘、多页建站循环、Remotion 视频 5 个用不上的不收），以后跑 `node scripts/sync-stitch-skills.js` 一条命令同步上游，每个技能的 `UPSTREAM.json` 记录来源提交；`.mcp.json` 默认带上 `stitch` MCP，key 从环境变量 `STITCH_API_KEY` 读取；ui-prototyping 去掉 Figma 插件路线，改成先问用 Stitch 还是 OpenPencil，新页面和改版推荐 Stitch（产品外观从代码提取成 `docs/prototype/DESIGN.md`，截图和 HTML 下载到 `docs/prototype/<feature>/stitch/`，用评论附截图挂到工单），改已有页面和组件配图继续用 OpenPencil；同时删掉仓库里残留的 Figma 原型和 fake-figma 脚本（2026年12月）
 
 ### v2.2.93 — closing-custom-dev-deals 移除 `prototype-starter` 三段式网页原型脚手架、配套测试与 `SKILL.md` 的「原型怎么做」章节，保留接单四道闸门、报价模板、合同条款与加密保险箱（2026年12月）
 
