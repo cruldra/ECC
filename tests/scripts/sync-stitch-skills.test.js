@@ -12,7 +12,9 @@ const {
   syncStitchSkills,
   UPSTREAM_REPO,
   PROVENANCE_FILE,
-  EXCLUDED_SKILLS
+  EXCLUDED_SKILLS,
+  SCOPE_NOTE,
+  scopeDescription
 } = require('../../scripts/sync-stitch-skills');
 
 let passed = 0;
@@ -93,9 +95,10 @@ test('rewriter renames a skill without touching a longer name that ends with it'
 test('copies every skill but the excluded ones, under ECC names', () => {
   withDirs(({ sourceRoot, skillsDir }) => {
     const names = syncStitchSkills({ sourceRoot, skillsDir, commit: 'abc123' });
-    assert.deepStrictEqual(names.sort(), ['stitch-design-md', 'stitch-extract-design-md', 'stitch-generate-design', 'stitch-upload-to-stitch']);
+    assert.deepStrictEqual(names.sort(), ['stitch-design-md', 'stitch-generate-design', 'stitch-upload-to-stitch']);
     assert.deepStrictEqual(fs.readdirSync(skillsDir).sort(), names.sort());
     assert.ok(EXCLUDED_SKILLS.has('remotion') && EXCLUDED_SKILLS.has('stitch-loop'));
+    assert.ok(EXCLUDED_SKILLS.has('extract-design-md'));
   });
 });
 
@@ -112,6 +115,52 @@ test('sets the frontmatter name and rewrites references to the new names', () =>
     assert.ok(!/stitch::/.test(body));
     assert.ok(read(skillsDir, 'stitch-generate-design', 'scripts', 'run.sh').includes('../stitch-upload-to-stitch/x'));
   });
+});
+
+test('leaves out the skills that move existing code into Stitch, and shadcn/ui', () => {
+  for (const name of ['code-to-design', 'extract-static-html', 'extract-design-md', 'shadcn-ui']) {
+    assert.ok(EXCLUDED_SKILLS.has(name), `${name} should be excluded`);
+  }
+  assert.ok(!EXCLUDED_SKILLS.has('upload-to-stitch'), 'generate-design and manage-design-system call its upload script');
+});
+
+test('scope note turns every YAML description form into one single-quoted line', () => {
+  const quote = value => `'${`${value} ${SCOPE_NOTE}`.replace(/'/g, "''")}'`;
+  const cases = [
+    ['description: >-\n  Generate new screens\n  from prompts.\nallowed-tools:\n  - "stitch*:*"\n', 'Generate new screens from prompts.'],
+    ['description: Analyze Stitch projects — into DESIGN.md files\n', 'Analyze Stitch projects — into DESIGN.md files'],
+    ["description: 'It''s quoted'\n", "It's quoted"],
+    ['description: "Double \\"quoted\\""\n', 'Double "quoted"']
+  ];
+  for (const [frontmatter, value] of cases) {
+    const out = scopeDescription(`---\nname: x\n${frontmatter}---\n\ndescription: in the body stays\n`);
+    assert.ok(out.includes(`\ndescription: ${quote(value)}\n`), out);
+    assert.ok(out.endsWith('\ndescription: in the body stays\n'));
+  }
+  const once = scopeDescription('---\nname: x\ndescription: Plain.\n---\n');
+  assert.strictEqual(scopeDescription(once), once, 'a second pass adds nothing');
+  assert.ok(scopeDescription('---\nname: x\ndescription: >-\n  A\nallowed-tools:\n  - "stitch*:*"\n---\n').includes(`\nallowed-tools:\n  - "stitch*:*"\n---`));
+});
+
+test('every synced skill carries the scope note', () => {
+  withDirs(({ sourceRoot, skillsDir }) => {
+    for (const name of syncStitchSkills({ sourceRoot, skillsDir, commit: 'abc123' })) {
+      assert.ok(read(skillsDir, name, 'SKILL.md').includes(`${SCOPE_NOTE}'\n`), name);
+    }
+  });
+});
+
+test('the Stitch skills in this repo match what a sync writes', () => {
+  const skillsDir = path.join(__dirname, '..', '..', 'skills');
+  const synced = fs.readdirSync(skillsDir).filter(name => fs.existsSync(path.join(skillsDir, name, PROVENANCE_FILE)));
+  assert.deepStrictEqual(synced.sort(), [
+    'stitch-design-md', 'stitch-enhance-prompt', 'stitch-generate-design', 'stitch-manage-design-system',
+    'stitch-react-components', 'stitch-taste-design', 'stitch-upload-to-stitch'
+  ]);
+  for (const name of synced) {
+    const text = read(skillsDir, name, 'SKILL.md');
+    assert.strictEqual(scopeDescription(text), text, `${name} lacks the scope note`);
+  }
 });
 
 test('skips upstream docs and tests, keeps binaries and the executable bit', () => {

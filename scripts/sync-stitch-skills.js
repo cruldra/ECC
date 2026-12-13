@@ -5,6 +5,7 @@
  * Copies the [Google Stitch skills](https://github.com/google-labs-code/stitch-skills) into `skills/stitch-*`, so ECC ships them and an upstream update is one command.
  *
  * Every skill is renamed to `stitch-<name>` to keep the group together in ECC's flat skill list, and the references between them are rewritten to the new names.
+ * Every description gets [SCOPE_NOTE], so the skills stay out of prototypes of pages that already have code.
  *
  * Usage: `node scripts/sync-stitch-skills.js [--ref <branch|tag>] [--source <local checkout>]`
  */
@@ -18,8 +19,13 @@ const UPSTREAM_REPO = 'https://github.com/google-labs-code/stitch-skills';
 const PROVENANCE_FILE = 'UPSTREAM.json';
 // Upstream install docs and upstream-only test suites; ECC neither shows nor runs them.
 const SKIPPED_ENTRIES = new Set(['README.md', 'test', 'tests', 'node_modules']);
-// Upstream skills left out of ECC, so their descriptions do not take context: React Native and Web3 dashboards, from-scratch multi-page sites, and Remotion videos, which `remotion-video-creation` covers.
-const EXCLUDED_SKILLS = new Set(['react-native', 'react-vite-dashboard', 'stitch-loop', 'site-md', 'remotion']);
+// Upstream skills left out of ECC, so their descriptions do not take context: React Native and Web3 dashboards, from-scratch multi-page sites, Remotion videos, which `remotion-video-creation` covers, the skills that move existing front-end code into Stitch, whose screens then drift from that code, and the shadcn/ui guide, which is not about Stitch.
+const EXCLUDED_SKILLS = new Set([
+  'react-native', 'react-vite-dashboard', 'stitch-loop', 'site-md', 'remotion',
+  'code-to-design', 'extract-static-html', 'extract-design-md', 'shadcn-ui'
+]);
+// Stitch cannot read code, so a screen it draws of an existing page drifts from that page; this sentence on every description keeps it to new projects and visual specs.
+const SCOPE_NOTE = 'Use only for a new project that has no UI code yet, or for the look of a visual spec (DESIGN.md and a component sheet); a prototype of an existing page is drawn from its code with OpenPencil through the ui-prototyping skill.';
 const TEXT_EXTENSIONS = new Set(['.md', '.sh', '.js', '.mjs', '.ts', '.tsx', '.json']);
 const NAME_END = '(?![\\w-])';
 
@@ -56,6 +62,29 @@ function buildRewriter(upstreamNames) {
 
 function setFrontmatterName(text, name) {
   return text.replace(/^(---\r?\n[\s\S]*?^)name:.*$/m, `$1name: ${name}`);
+}
+
+/**
+ * Appends [SCOPE_NOTE] to the frontmatter description of one SKILL.md text and writes the description as one single-quoted line, whatever YAML form upstream used.
+ *
+ * A description that already ends with the note stays as it is.
+ *
+ * @throws [Error] when the frontmatter has no description
+ */
+function scopeDescription(text) {
+  const frontmatter = text.match(/^---\r?\n[\s\S]*?\r?\n---\r?\n/);
+  const field = frontmatter && frontmatter[0].match(/^description:[ \t]*(.*)\r?\n((?:[ \t]+\S.*\r?\n)*)/m);
+  if (!field) throw new Error('SKILL.md frontmatter has no description');
+  const [whole, head, block] = field;
+  const parts = [head.trim(), ...block.split(/\r?\n/).map(line => line.trim()).filter(Boolean)];
+  let value;
+  if (/^[>|][-+]?$/.test(parts[0])) value = parts.slice(1).join(' ');
+  else if (parts[0].startsWith("'")) value = parts.join(' ').slice(1, -1).replace(/''/g, "'");
+  else if (parts[0].startsWith('"')) value = JSON.parse(parts.join(' '));
+  else value = parts.join(' ');
+  if (value.endsWith(SCOPE_NOTE)) return text;
+  const line = `description: '${`${value} ${SCOPE_NOTE}`.replace(/'/g, "''")}'\n`;
+  return text.replace(frontmatter[0], () => frontmatter[0].replace(whole, () => line));
 }
 
 function copySkill(sourceDir, targetDir, rewrite) {
@@ -124,7 +153,7 @@ function syncStitchSkills({ sourceRoot, skillsDir, commit }) {
     if (fs.existsSync(targetDir)) throw new Error(`${targetDir} exists and was not written by this sync`);
     copySkill(skill.dir, targetDir, rewrite);
     const skillFile = path.join(targetDir, 'SKILL.md');
-    fs.writeFileSync(skillFile, setFrontmatterName(fs.readFileSync(skillFile, 'utf8'), name));
+    fs.writeFileSync(skillFile, scopeDescription(setFrontmatterName(fs.readFileSync(skillFile, 'utf8'), name)));
     const provenance = { repository: UPSTREAM_REPO, commit, path: `plugins/${skill.plugin}/skills/${skill.name}` };
     fs.writeFileSync(path.join(targetDir, PROVENANCE_FILE), `${JSON.stringify(provenance, null, 2)}\n`);
     return name;
@@ -166,4 +195,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { eccSkillName, buildRewriter, syncStitchSkills, UPSTREAM_REPO, PROVENANCE_FILE, EXCLUDED_SKILLS };
+module.exports = { eccSkillName, buildRewriter, scopeDescription, syncStitchSkills, UPSTREAM_REPO, PROVENANCE_FILE, EXCLUDED_SKILLS, SCOPE_NOTE };

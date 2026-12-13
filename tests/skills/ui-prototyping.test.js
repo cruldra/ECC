@@ -32,12 +32,15 @@ test("frontmatter names the skill and quotes the description", () => {
   assert.match(skill, /^---\nname: ui-prototyping\ndescription: '[^\n]+'\n---\n/);
 });
 
-test("asks which tool to use unless the user named one", () => {
-  assert.ok(skill.includes("If the user already named the tool, use it."));
-  assert.ok(skill.includes("`AskUserQuestion`"));
-  assert.ok(skill.includes("**Stitch**"));
-  assert.ok(skill.includes("**OpenPencil**"));
-  assert.ok(skill.includes("Stitch for a new page, a redesign, or a visual spec, OpenPencil for a change to an existing page"));
+test("picks the tool from the code instead of asking", () => {
+  assert.ok(skill.includes("The code decides; do not ask."));
+  assert.ok(!skill.includes("AskUserQuestion"), "no tool question");
+  assert.ok(skill.includes("| A page or screen that already has UI code: a change, a new state, a redraw | OpenPencil |"));
+  assert.ok(skill.includes("| A new page inside a product that has UI code | OpenPencil,"));
+  assert.ok(skill.includes("| The first screens of a new project that has no UI code yet | Stitch |"));
+  assert.ok(skill.includes("| A visual spec, for a new or an existing product | Stitch for `DESIGN.md` and the component sheet only; its screens with OpenPencil"));
+  assert.ok(skill.includes("with one exception: Stitch named for a page that already has UI code"));
+  assert.ok(skill.includes("draw it with OpenPencil unless the user asks for Stitch again"));
 });
 
 test("description triggers on visual-spec requests and covers game and native UIs", () => {
@@ -47,6 +50,8 @@ test("description triggers on visual-spec requests and covers game and native UI
     assert.ok(description.includes(word), `description misses ${word}`);
   }
   assert.ok(description.includes("game or native UI"));
+  assert.ok(description.includes("Picks the tool from the code instead of asking"));
+  assert.ok(description.includes("a page that already has UI code is drawn from that code with OpenPencil"));
   assert.ok(description.includes("never converted from Stitch''s HTML"));
 });
 
@@ -55,10 +60,13 @@ test("a visual spec is written from the reference and handed to non-web code by 
   assert.ok(skill.includes("never its artwork, logos, or textures"));
   assert.ok(skill.includes("only the words go to Stitch"));
   assert.ok(skill.includes("A component sheet is product UI, not a legend"));
+  assert.ok(skill.includes("Draw nothing else in Stitch"));
+  assert.ok(skill.includes("**The screens, in OpenPencil.**"));
+  assert.ok(skill.includes("structure, fields, and data from the code; colours, type, and frames from `DESIGN.md`"));
   assert.ok(skill.includes("never convert that HTML into UI code"));
   assert.ok(skill.includes("one constant per token"));
   assert.ok(skill.includes("as a slot with its size and nine-slice margins"));
-  assert.ok(stitch.includes("writes it from the reference screenshots instead, as `SKILL.md` section 3 describes"));
+  assert.ok(stitch.includes("A visual spec: from the reference screenshots, as `SKILL.md` section 3 describes."));
 });
 
 test("board copy rules are cited by their section number", () => {
@@ -142,7 +150,17 @@ test("Stitch route keeps the product's look and every screen in the repo", () =>
   assert.ok(stitch.includes("<feature>/stitch/"));
   assert.ok(stitch.includes("designs/<slug>.png"));
   assert.ok(stitch.includes("Never use `stitch-taste-design` for an existing product"));
-  assert.ok(stitch.includes("Every generation passes it as `designSystem`"));
+  assert.ok(stitch.includes("Every later generation passes it as `designSystem`"));
+});
+
+test("Stitch route draws only a new project's first screens and a visual spec's component sheet", () => {
+  assert.ok(stitch.includes("This route draws two things only"));
+  assert.ok(stitch.includes("A page that already has UI code is drawn with OpenPencil"));
+  assert.ok(stitch.includes("Never write `DESIGN.md` from an existing page's code for Stitch"));
+  assert.ok(stitch.includes("| Approved screens → `DESIGN.md` | `stitch-design-md` |"));
+  for (const gone of ["stitch-code-to-design", "stitch-extract-design-md", "stitch-extract-static-html", "stitch-shadcn-ui"]) {
+    assert.ok(!skill.includes(gone) && !stitch.includes(gone), `${gone} was removed from ECC`);
+  }
 });
 
 test("Stitch route names only V1 tools the configured server serves", () => {

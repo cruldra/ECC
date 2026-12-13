@@ -1,9 +1,6 @@
 ---
 name: stitch-react-components
-description: >-
-  Converts Stitch designs into modular Vite and React components, or syncs/updates
-  existing React components to align with the latest Stitch designs, using system-level
-  networking and AST-based validation.
+description: 'Converts Stitch designs into modular Vite and React components, or syncs/updates existing React components to align with the latest Stitch designs, using system-level networking and AST-based validation. Use only for a new project that has no UI code yet, or for the look of a visual spec (DESIGN.md and a component sheet); a prototype of an existing page is drawn from its code with OpenPencil through the ui-prototyping skill.'
 allowed-tools:
   - "stitch*:*"
   - "Bash"

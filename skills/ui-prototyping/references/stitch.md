@@ -1,16 +1,16 @@
 # Stitch Route
 
-Prototype = screens that [Google Stitch](https://stitch.withgoogle.com) generates in a cloud project through the Stitch MCP server. The repo keeps what a reviewer needs: the product's `DESIGN.md`, every prompt sent, and the HTML and screenshot of every screen. Stitch does not regenerate a screen the same way twice, so the downloaded files, not the prompts, are the record of what was approved.
+This route draws two things only: the first screens of a new project that has no UI code yet, and the component sheet of a visual spec (`SKILL.md` section 3). A page that already has UI code is drawn with OpenPencil, because [Google Stitch](https://stitch.withgoogle.com) never sees the code. Stitch generates the screens in a cloud project through the Stitch MCP server. The repo keeps what a reviewer needs: the product's `DESIGN.md`, every prompt sent, and the HTML and screenshot of every screen. Stitch does not regenerate a screen the same way twice, so the downloaded files, not the prompts, are the record of what was approved.
 
 The `stitch-*` skills bundled with ECC cover each Stitch task in depth. This route says which one to use when, and where the files go; read a skill only when its step comes up.
 
 | Step | Skill |
 | --- | --- |
-| Product look → `DESIGN.md` | `stitch-extract-design-md` |
+| A new web look → `DESIGN.md` | `stitch-taste-design` |
 | `DESIGN.md` → Stitch design system | `stitch-manage-design-system` |
 | Prompt wording | `stitch-enhance-prompt` |
 | Generate, edit, variants | `stitch-generate-design` |
-| A `现状` board of an existing page | `stitch-code-to-design` |
+| Approved screens → `DESIGN.md` | `stitch-design-md` |
 
 Those skills describe two tool sets, `/mcp/v1` and `/mcp/v2`. The `stitch` server ECC configures (`https://stitch.googleapis.com/mcp`) serves the V1 set: `create_project`, `generate_screen_from_text`, `edit_screens`, `generate_variants`, `download_file`, `upload_design_md`, `create_design_system_from_design_md`, `apply_design_system`. Follow their V1 instructions.
 
@@ -48,9 +48,13 @@ The `stitch-*` skills default to a `.stitch/` directory at the repo root. In thi
 
 Do the shared steps in `SKILL.md` first (decision, data). Then:
 
-1. **The product's look.** When `docs/prototype/DESIGN.md` is missing, or the theme file it was taken from changed since, write it with `stitch-extract-design-md` from the app's theme and components. It replaces the token constants of the OpenPencil route. A visual spec modelled on a reference game or app writes it from the reference screenshots instead, as `SKILL.md` section 3 describes. Never use `stitch-taste-design` for an existing product: it invents a new look in premium web styling. Use it only when the user asks for a new visual direction and names no reference.
+1. **The look.** Write `docs/prototype/DESIGN.md` before the first screen when the look is known:
+   - A visual spec: from the reference screenshots, as `SKILL.md` section 3 describes.
+   - A new web project whose look the user describes, or that should look premium rather than generic: with `stitch-taste-design`.
+
+   Otherwise skip it: the first generation lets Stitch create a design system, and once the user approves the screens, `stitch-design-md` writes `docs/prototype/DESIGN.md` from the project, and the new code takes its theme from that file. Never write `DESIGN.md` from an existing page's code for Stitch: that page is drawn with OpenPencil. Never use `stitch-taste-design` for an existing product: it invents a new look in premium web styling.
 2. **The project.** One Stitch project per feature. When `metadata.json` has a `projectId`, reuse it (`get_project`). Otherwise call `create_project` with the title `<repo> · <feature>` and write the id to `metadata.json`.
-3. **The design system.** When `metadata.json` has no `designSystem`, upload `docs/prototype/DESIGN.md` into the project as `stitch-manage-design-system` describes (`upload_design_md`, then `create_design_system_from_design_md`) and record the asset id. Every generation passes it as `designSystem`, so the screens keep the product's look.
+3. **The design system.** When `metadata.json` has no `designSystem` and `docs/prototype/DESIGN.md` exists, upload it into the project as `stitch-manage-design-system` describes (`upload_design_md`, then `create_design_system_from_design_md`) and record the asset id. Without `DESIGN.md`, the first generation leaves `designSystem` empty and records the id Stitch creates (from `output_components`, or `list_design_systems`). Every later generation passes it as `designSystem`, so the screens keep one look.
 4. **One prompt per board.** Write it in the structure `stitch-enhance-prompt` teaches: the screen and its state, the layout from top to bottom, the components, the data values from the shared step's constants written out literally, and the product copy word for word under the rules in `SKILL.md` section 4. Append it to `prompts.md` under the screen title before sending.
 5. **Generate.** `generate_screen_from_text` with `projectId`, `prompt`, `designSystem`, and `deviceType` (`DESKTOP` unless the feature is for phones; a PC game is `DESKTOP`). It takes minutes. On a timeout do not retry; call `get_screen` every 30 seconds, at most 10 times. Show the user any text or suggestions in `output_components`. For competing options (shared step 1), generate the first option, then `generate_variants` on it with `variantCount` 2 or 3; each variant is its own board.
 6. **Download every screen.** Each screen's `htmlCode` and `screenshot` carry a `downloadUrl`. Fetch both with the script bundled in the sibling `stitch-react-components` skill, which reads `STITCH_API_KEY` from the environment and writes the file itself:

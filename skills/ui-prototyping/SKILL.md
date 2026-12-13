@@ -1,6 +1,6 @@
 ---
 name: ui-prototyping
-description: 'Draw UI prototypes, design boards, and state variants, and set a visual spec (视觉规范 / 设计规范 / 设计系统) for an app or a game, including one modelled on a reference product. First ask which tool to use, Google Stitch or OpenPencil, unless the user already named one, then follow that tool''s reference. Covers any target: for a game or native UI (Bevy, egui, Unity, Godot, Qt, SwiftUI) Stitch draws the look and DESIGN.md, and the engine theme is written from DESIGN.md by hand, never converted from Stitch''s HTML. When the issue is known from context, attaches the finished prototype to it with spx. Use when the user asks for a 原型 / 设计稿 / 画板 / 状态变体 / 视觉规范 / 设计规范 / UI 风格 / 面板和按钮的样式, says 用 stitch 画 or 用 openpencil 画, or wants a feature''s screens mocked up.'
+description: 'Draw UI prototypes, design boards, and state variants, and set a visual spec (视觉规范 / 设计规范 / 设计系统) for an app or a game. Picks the tool from the code instead of asking: a page that already has UI code is drawn from that code with OpenPencil; Google Stitch is used only for the first screens of a new project with no UI code yet, and for the look of a visual spec (DESIGN.md and a component sheet), whose screens are then drawn with OpenPencil. For a game or native UI (Bevy, egui, Unity, Godot, Qt, SwiftUI) the engine theme is written from DESIGN.md by hand, never converted from Stitch''s HTML. When the issue is known from context, attaches the finished prototype to it with spx. Use when the user asks for a 原型 / 设计稿 / 画板 / 状态变体 / 视觉规范 / 设计规范 / UI 风格 / 面板和按钮的样式, says 用 stitch 画 or 用 openpencil 画, or wants a feature''s screens mocked up.'
 ---
 
 # UI Prototyping
@@ -14,17 +14,27 @@ A prototype answers one design question with boards that look like the finished 
 - The user names Stitch or OpenPencil for a mock-up.
 - The user wants a visual spec (视觉规范, 设计规范, design system): panels, buttons, colours, type, often modelled on a reference game or app ("参考原版 hoi4 的 ui").
 - The product is not a web page: a game drawn by an engine (Bevy and egui, Unity, Godot) or a native app. The boards are drawn the same way; section 3 says what is handed to the code.
+- A new project has no UI code yet and needs its first screens.
 
 ## How It Works
 
 ### 1. Pick the tool
 
-If the user already named the tool, use it. Otherwise ask with `AskUserQuestion`, one question, two options:
+The code decides; do not ask. Stitch never sees the code: it invents structure and data, and a regenerated screen never comes out the same. So it draws only where there is no code to follow.
 
-- **Stitch**: [Google Stitch](https://stitch.withgoogle.com) generates whole screens from a prompt, in the product's look taken from its code. Fast and polished, but a regenerated screen never comes out the same, and the designs and prompts go to Google. Suits a new page, a redesign, or screens to show a client.
-- **OpenPencil**: the `op` command line drives the OpenPencil editor. Boards are drawn node by node from the code, headless, and checked as exported images; the same script always draws the same boards. Suits a change to an existing page, and it is the tool the component pictures in code comments are exported from (`writing-code-comments`).
+| What is drawn | Tool |
+| --- | --- |
+| A page or screen that already has UI code: a change, a new state, a redraw | OpenPencil |
+| A new page inside a product that has UI code | OpenPencil, from the product's existing components and tokens |
+| The first screens of a new project that has no UI code yet | Stitch |
+| A visual spec, for a new or an existing product | Stitch for `DESIGN.md` and the component sheet only; its screens with OpenPencil (section 3) |
 
-Put the recommended option first: Stitch for a new page, a redesign, or a visual spec, OpenPencil for a change to an existing page. Then read only that tool's reference:
+A tool the user names wins, with one exception: Stitch named for a page that already has UI code. Then say in one sentence that Stitch cannot read the code and will redraw the page its own way, and draw it with OpenPencil unless the user asks for Stitch again.
+
+- **OpenPencil**: the `op` command line drives the OpenPencil editor. Boards are drawn node by node from the code, headless, and checked as exported images; the same script always draws the same boards. It is also the tool the component pictures in code comments are exported from (`writing-code-comments`).
+- **Stitch**: [Google Stitch](https://stitch.withgoogle.com) generates whole screens from a prompt, fast and polished, and keeps the look as a design system that later screens reuse. The prompts and designs go to Google.
+
+Then read only that tool's reference:
 
 | Tool | Reference |
 | --- | --- |
@@ -34,7 +44,7 @@ Put the recommended option first: Stitch for a new page, a redesign, or a visual
 ### 2. Shared steps, before drawing
 
 1. **Pin the decision.** One sentence: what this board set should let the user decide or confirm. If there are competing options, draw each as its own board side by side. The prototype answers a question; it is not a redraw of the app.
-2. **Read the product's tokens.** Colours, radii, and type sizes come from the app's theme file (`globals.css`, a theme module). OpenPencil puts them in constants as hex; Stitch puts them in `docs/prototype/DESIGN.md`. Never invent a palette. A visual spec is the one case where the tokens are new: they come from the reference the user named (section 3).
+2. **Read the product's tokens.** Colours, radii, and type sizes come from the app's theme file (`globals.css`, a theme module). OpenPencil puts them in constants as hex; Stitch puts them in `docs/prototype/DESIGN.md`. Never invent a palette. Two cases have new tokens: a new project settles them in Stitch and keeps them in `DESIGN.md`, and a visual spec takes them from the reference the user named (section 3). Once `DESIGN.md` holds a look the code does not have yet, OpenPencil takes its tokens from there.
 3. **List the data first.** Tier tables, sample balances, states, copy, each with the file it came from. OpenPencil keeps them in constants at the top of the drawing source, which the drawing code reads; Stitch writes them out literally in each screen's prompt.
 4. **Boards in reading order.** Screens top to bottom or left to right, then edge cases (narrow width, long titles). No overview board, no notes board.
 5. **Group boards into pages.** A large module (a marketplace, an admin console) keeps one drawing file (one Stitch project) and splits it into pages: one page per screen group or design round, named so a reader finds it in the page list (`首版 · 买家`, `LXF-116 · 市场改版`). Work for a new issue goes on its own new page, named after the issue and topic; never add boards to a page that predates the task, or the user cannot tell what this round added. A small prototype (one screen and its states) can stay on one page. A Stitch project has no pages; `references/stitch.md` puts the issue in each screen's title instead.
@@ -42,12 +52,13 @@ Put the recommended option first: Stitch for a new page, a redesign, or a visual
 
 ### 3. A visual spec, and products that are not web pages
 
-A visual spec is a prototype whose decision is the look every later screen follows. Draw it in Stitch unless the user named OpenPencil: Stitch keeps the look as a design system, so later screens reuse it.
+A visual spec is the look every later screen follows. Stitch settles the look; OpenPencil draws the screens in it, because only OpenPencil follows the code.
 
-1. **The look in words.** When the user names a reference ("参考原版 hoi4 的 ui"), read 2 to 4 screenshots of it (ask for them when the repo has none) and write `docs/prototype/DESIGN.md` in the sections `stitch-extract-design-md` produces: palette in hex, type scale, frame and bevel style, spacing, button states. When the product already has a theme, start from it and say what the spec changes. Take the reference's direction, never its artwork, logos, or textures; the screenshots stay local and only the words go to Stitch.
-2. **Boards that prove it.** One component sheet: real components with product text, each in its states (panel and title bar; primary, secondary, and icon buttons as default, hover, pressed, and disabled; tabs, input, progress bar, tooltip, list row). A component sheet is product UI, not a legend, so section 4 allows it. Then one or two real screens that stress the spec, such as the densest management panel and the main HUD. A spec that only works on the component sheet is not done.
-3. **Hand-off when the product is not a web page.** Stitch screens are HTML and Tailwind. For a game drawn by an engine (Bevy and egui, Unity, Godot) or a native app (Qt, SwiftUI), never convert that HTML into UI code. The deliverables are the approved screenshots and `DESIGN.md`. The engine theme is written by hand from the `DESIGN.md` tokens into the product's theme module, one constant per token, as its own implementation task after the spec is approved (`spec`, then `writing-plans`).
-4. **What Stitch cannot draw.** Stitch approximates textures (brushed metal, worn paper, bevelled nine-slice frames) with gradients and borders, and its fonts come from a fixed Google Fonts list with no CJK face. List each texture in `DESIGN.md` as a slot with its size and nine-slice margins, made separately (`gpt-image`, or by hand), and name the product's real fonts next to the Stitch stand-ins. Say both in the reply, so the user does not judge the textures from the boards.
+1. **The look in words.** When the user names a reference ("参考原版 hoi4 的 ui"), read 2 to 4 screenshots of it (ask for them when the repo has none) and write `docs/prototype/DESIGN.md` in the sections `stitch-design-md` writes: palette in hex, type scale, frame and bevel style, spacing, button states. When the product already has a theme, start from it and say what the spec changes. Take the reference's direction, never its artwork, logos, or textures; the screenshots stay local and only the words go to Stitch.
+2. **The component sheet, in Stitch.** One board: real components with product text, each in its states (panel and title bar; primary, secondary, and icon buttons as default, hover, pressed, and disabled; tabs, input, progress bar, tooltip, list row). A component sheet is product UI, not a legend, so section 4 allows it. Draw nothing else in Stitch: a real screen drawn there invents its own structure and data.
+3. **The screens, in OpenPencil.** Once the user approves the sheet, draw the screens that test the spec, such as the densest management panel and the main HUD, with OpenPencil: structure, fields, and data from the code; colours, type, and frames from `DESIGN.md`. A spec that only works on the component sheet is not done.
+4. **Hand-off when the product is not a web page.** Stitch screens are HTML and Tailwind. For a game drawn by an engine (Bevy and egui, Unity, Godot) or a native app (Qt, SwiftUI), never convert that HTML into UI code. The deliverables are `DESIGN.md`, the approved component sheet, and the OpenPencil screens. The engine theme is written by hand from the `DESIGN.md` tokens into the product's theme module, one constant per token, as its own implementation task after the spec is approved (`spec`, then `writing-plans`).
+5. **What Stitch cannot draw.** Stitch approximates textures (brushed metal, worn paper, bevelled nine-slice frames) with gradients and borders, and its fonts come from a fixed Google Fonts list with no CJK face. List each texture in `DESIGN.md` as a slot with its size and nine-slice margins, made separately (`gpt-image`, or by hand), and name the product's real fonts next to the Stitch stand-ins. Say both in the reply, so the user does not judge the textures from the boards.
 
 ### 4. Boards show the result only
 
@@ -101,12 +112,14 @@ The superwork kanban shows each issue's 原型路径 and opens it in the tool th
 
 ## Examples
 
-**Tool not named.** User: "会员中心要加个额度进度条，会员 / 非会员 / 扣款失败三种，画个原型看看。" This changes an existing page, so ask with OpenPencil first. On OpenPencil, follow `references/openpencil.md`: `build.js` draws three boards, each exported to PNG and checked, then open `membership.op` in OpenPencil. On Stitch, follow `references/stitch.md`: three prompts, three screens generated with the product's design system, each downloaded and checked, then open the project page.
+**Existing page.** User: "会员中心要加个额度进度条，会员 / 非会员 / 扣款失败三种，画个原型看看。" The page has UI code, so OpenPencil without asking: follow `references/openpencil.md`, `build.js` draws three boards, each exported to PNG and checked, then open `membership.op` in OpenPencil.
 
-**New page.** User: "用 stitch 给应用市场画个新首页，出两三个方案。" Skip the question and follow `references/stitch.md`: generate the first option, then `generate_variants` on it for the others, each its own board.
+**Stitch named for an existing page.** User: "用 stitch 画一下报名页的已截止状态。" The page has UI code: say that Stitch cannot read the code and will redraw the page its own way, then draw it with OpenPencil. Use Stitch only if the user asks for it again.
 
-**Tool named.** User: "用 openpencil 画一下报名页的报名中和已截止两个状态。" Skip the question and follow `references/openpencil.md`.
+**New project.** User: "新项目还没写前端，用 stitch 出首页的两三个方案。" No UI code yet, so Stitch: follow `references/stitch.md`, generate the first option, then `generate_variants` on it for the others, each its own board. Once the user picks one, `stitch-design-md` writes `docs/prototype/DESIGN.md` from the project.
 
-**Visual spec for a game.** User: "给这个游戏定一套视觉规范，参考原版 hoi4 的 ui，包括面板、按钮，后续用这个风格做 hoi3 那样的内阁面板。" The game draws its UI with Bevy and egui. Ask the tool question with Stitch first. On Stitch, write `DESIGN.md` from the reference screenshots (section 3), then generate the component sheet and a cabinet panel with that design system, download and check both, and open the project. The reply lists the texture slots and the tokens to port into the egui theme module; writing that module is a separate task.
+**Tool named.** User: "用 openpencil 画一下报名页的报名中和已截止两个状态。" Follow `references/openpencil.md`.
 
-**Issue known.** The session prompt says "给 521 号工单画原型" and the user picks OpenPencil. After the boards are saved and opened, run `spx issue marker --issue 521 --type prototype --value docs/prototype/desktop-settings/openpencil/desktop-settings.op` and report the issue number and path.
+**Visual spec for a game.** User: "给这个游戏定一套视觉规范，参考原版 hoi4 的 ui，包括面板、按钮，后续用这个风格做 hoi3 那样的内阁面板。" The game draws its UI with Bevy and egui. Write `DESIGN.md` from the reference screenshots, generate the component sheet in Stitch with that design system, download and check it, and open the project. After the user approves it, draw the cabinet panel with OpenPencil from the game's politics code, in the new tokens. The reply lists the texture slots and the tokens to port into the egui theme module; writing that module is a separate task.
+
+**Issue known.** The session prompt says "给 521 号工单画原型" for a page that has UI code, so OpenPencil. After the boards are saved and opened, run `spx issue marker --issue 521 --type prototype --value docs/prototype/desktop-settings/openpencil/desktop-settings.op` and report the issue number and path.

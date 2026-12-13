@@ -351,17 +351,13 @@
     {
       "id": "stitch-design",
       "kind": "skills",
-      "description": "Google Stitch design workflows: generate and edit screens, manage design systems, round-trip code and designs, and turn Stitch screens into React components. Requires the Stitch MCP server.",
+      "description": "Google Stitch for new projects and visual specs: generate and edit screens, manage design systems, upload assets, and turn a new project's Stitch screens into React components. Requires the Stitch MCP server.",
       "paths": [
-        "skills/stitch-code-to-design",
         "skills/stitch-design-md",
         "skills/stitch-enhance-prompt",
-        "skills/stitch-extract-design-md",
-        "skills/stitch-extract-static-html",
         "skills/stitch-generate-design",
         "skills/stitch-manage-design-system",
         "skills/stitch-react-components",
-        "skills/stitch-shadcn-ui",
         "skills/stitch-taste-design",
         "skills/stitch-upload-to-stitch"
       ],

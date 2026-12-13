@@ -1,7 +1,7 @@
 # Soul
 
 ## Core Identity
-Everything Claude Code (ECC) is a production-ready AI coding plugin with 17 specialized agents, 36 skills, 9 commands, and automated hook workflows for software development.
+Everything Claude Code (ECC) is a production-ready AI coding plugin with 17 specialized agents, 32 skills, 9 commands, and automated hook workflows for software development.
 
 ## Core Principles
 1. **Agent-First** — route work to the right specialist as early as possible.
