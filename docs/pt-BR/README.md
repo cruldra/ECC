@@ -79,7 +79,7 @@ Este repositório contém apenas o código. Os guias explicam tudo.
 
 ## O Que Há de Novo
 
-### v2.2.96 — Four agents come back: v2.2.95 counted only Claude Code sessions, which are kept for about 30 days; Codex and pi logs show `silent-failure-hunter` in steady use for PR review (superwork's review prompt runs it every time), and `fastapi-reviewer`, `rust-reviewer`, and `csharp-reviewer` return for the languages of actively maintained projects; the `.kiro` copy of rust-reviewer is restored too, references to removed skills are dropped, and the agent roster in the rules is updated, leaving 35 skills, 17 agents, and 9 commands (December 2026)
+### v2.2.97 — Four agents come back: v2.2.95 counted only Claude Code sessions, which are kept for about 30 days; Codex and pi logs show `silent-failure-hunter` in steady use for PR review (superwork's review prompt runs it every time), and `fastapi-reviewer`, `rust-reviewer`, and `csharp-reviewer` return for the languages of actively maintained projects; the `.kiro` copy of rust-reviewer is restored too, references to removed skills are dropped, and the agent roster in the rules is updated, leaving 35 skills, 17 agents, and 9 commands (December 2026)
 
 ### v2.2.96 — The `stitch` entry in `.mcp.json` also sets `env_http_headers`: Codex neither expands `${STITCH_API_KEY}` nor reads `headers`, so its requests went out without the key; Codex now reads `STITCH_API_KEY` from `~/.codex/.env`, while Claude Code keeps reading it from `env` in `~/.claude/settings.json` (December 2026)
 

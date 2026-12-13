@@ -80,7 +80,7 @@
 
 ## 最新动态
 
-### v2.2.96 — 补回 4 个子代理：v2.2.95 只按 CC 会话统计，而 CC 只保留约 30 天的会话；补扫 Codex 和 pi 的记录后发现 `silent-failure-hunter` 一直在 PR 审查里用（superwork 的审查提示词把它列为必跑），另按在维护项目的语言补回 `fastapi-reviewer`、`rust-reviewer`、`csharp-reviewer`；`.kiro` 里的 rust-reviewer 副本一并恢复，删掉指向已删技能的引用，规则里的子代理名册同步更新，现为 35 个技能、17 个子代理、9 个命令（2026年12月）
+### v2.2.97 — 补回 4 个子代理：v2.2.95 只按 CC 会话统计，而 CC 只保留约 30 天的会话；补扫 Codex 和 pi 的记录后发现 `silent-failure-hunter` 一直在 PR 审查里用（superwork 的审查提示词把它列为必跑），另按在维护项目的语言补回 `fastapi-reviewer`、`rust-reviewer`、`csharp-reviewer`；`.kiro` 里的 rust-reviewer 副本一并恢复，删掉指向已删技能的引用，规则里的子代理名册同步更新，现为 35 个技能、17 个子代理、9 个命令（2026年12月）
 
 ### v2.2.96 — `.mcp.json` 的 stitch 再写一份 `env_http_headers`：Codex 不展开 `${STITCH_API_KEY}`、也不读 `headers`，原先在 Codex 里请求不带 key；现在 Codex 从 `~/.codex/.env` 的 `STITCH_API_KEY` 读取，CC 仍从 `~/.claude/settings.json` 的 `env` 读取（2026年12月）
 
