@@ -37,7 +37,33 @@ test("asks which tool to use unless the user named one", () => {
   assert.ok(skill.includes("`AskUserQuestion`"));
   assert.ok(skill.includes("**Stitch**"));
   assert.ok(skill.includes("**OpenPencil**"));
-  assert.ok(skill.includes("Stitch for a new page or a redesign, OpenPencil for a change to an existing page"));
+  assert.ok(skill.includes("Stitch for a new page, a redesign, or a visual spec, OpenPencil for a change to an existing page"));
+});
+
+test("description triggers on visual-spec requests and covers game and native UIs", () => {
+  const description = skill.match(/^description: '([^\n]+)'$/m)[1];
+  assert.ok(description.length <= 1024, `description is ${description.length} characters`);
+  for (const word of ["视觉规范", "设计规范", "设计系统", "UI 风格", "面板和按钮的样式"]) {
+    assert.ok(description.includes(word), `description misses ${word}`);
+  }
+  assert.ok(description.includes("game or native UI"));
+  assert.ok(description.includes("never converted from Stitch''s HTML"));
+});
+
+test("a visual spec is written from the reference and handed to non-web code by hand", () => {
+  assert.ok(skill.includes("### 3. A visual spec, and products that are not web pages"));
+  assert.ok(skill.includes("never its artwork, logos, or textures"));
+  assert.ok(skill.includes("only the words go to Stitch"));
+  assert.ok(skill.includes("A component sheet is product UI, not a legend"));
+  assert.ok(skill.includes("never convert that HTML into UI code"));
+  assert.ok(skill.includes("one constant per token"));
+  assert.ok(skill.includes("as a slot with its size and nine-slice margins"));
+  assert.ok(stitch.includes("writes it from the reference screenshots instead, as `SKILL.md` section 3 describes"));
+});
+
+test("board copy rules are cited by their section number", () => {
+  assert.ok(skill.includes("### 4. Boards show the result only"));
+  assert.strictEqual((stitch.match(/`SKILL\.md` section 4/g) || []).length, 2);
 });
 
 test("routes each tool to a reference that exists", () => {
@@ -75,7 +101,7 @@ test("OpenPencil editor is closed while drawing and opened without asking when d
 });
 
 test("attaches the finished prototype to its issue with spx, only when the number is known", () => {
-  assert.ok(skill.includes("### 4. Attach the prototype to its issue"));
+  assert.ok(skill.includes("### 5. Attach the prototype to its issue"));
   assert.ok(skill.includes("spx issue marker --issue <N> --type prototype --value"));
   assert.ok(skill.includes("superwork/local-issue-state.json"), "finds the issue from the worktree record");
   assert.ok(skill.includes("Never guess the number from a branch name"));
