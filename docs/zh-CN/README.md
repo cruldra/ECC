@@ -81,6 +81,8 @@
 
 ## 最新动态
 
+### v2.2.95 — `.mcp.json` 的 stitch 再写一份 `env_http_headers`：Codex 不展开 `${STITCH_API_KEY}`、也不读 `headers`，原先在 Codex 里请求不带 key；现在 Codex 从 `~/.codex/.env` 的 `STITCH_API_KEY` 读取，CC 仍从 `~/.claude/settings.json` 的 `env` 读取（2026年12月）
+
 ### v2.2.95 — 精简 ECC：按最近 3 个月 CC 会话的实际调用记录，删掉没用过的 306 个技能、57 个子代理、89 个命令，连同 `.agents`、`.kiro`、`.cursor`、`.opencode` 里的副本、各语言译文和专属测试；只留用过的、fork 自有的和 Stitch 技能，共 35 个技能、13 个子代理、9 个命令（continuous-learning 两个技能因为 hook 还在调用而保留）；规则里指向已删技能的引用和子代理名册、安装模块与组件、pi 清单、OpenCode 配置、context profile 与触发词清单、Codex 全局状态检查同步更新（2026年12月）
 
 ### v2.2.94 — 引入 Google Stitch：新增 11 个 `stitch-*` 技能（从 google-labs-code/stitch-skills 同步，统一改名为 `stitch-` 前缀并改好互相引用，React Native、Web3 仪表盘、多页建站循环、Remotion 视频 5 个用不上的不收），以后跑 `node scripts/sync-stitch-skills.js` 一条命令同步上游，每个技能的 `UPSTREAM.json` 记录来源提交；`.mcp.json` 默认带上 `stitch` MCP，key 从环境变量 `STITCH_API_KEY` 读取；ui-prototyping 去掉 Figma 插件路线，改成先问用 Stitch 还是 OpenPencil，新页面和改版推荐 Stitch（产品外观从代码提取成 `docs/prototype/DESIGN.md`，截图和 HTML 下载到 `docs/prototype/<feature>/stitch/`，用评论附截图挂到工单），改已有页面和组件配图继续用 OpenPencil；同时删掉仓库里残留的 Figma 原型和 fake-figma 脚本（2026年12月）

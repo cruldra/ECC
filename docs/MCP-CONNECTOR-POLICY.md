@@ -2,7 +2,7 @@
 
 This fork ships four default MCP connectors in `.mcp.json`: `context7`, `searxng`, `firecrawl`, `stitch`. Browser automation is the `agent-browser` CLI, not chrome-devtools.
 
-Secrets stay out of the repo. The host environment must provide `CONTEXT7_API_KEY`, `SEARXNG_URL`, `FIRECRAWL_API_URL` / `FIRECRAWL_API_KEY`, and `STITCH_API_KEY`. In Claude Code, put them under `env` in `~/.claude/settings.json`; `.mcp.json` sends `STITCH_API_KEY` through `${STITCH_API_KEY}` in the request header.
+Secrets stay out of the repo. The host environment must provide `CONTEXT7_API_KEY`, `SEARXNG_URL`, `FIRECRAWL_API_URL` / `FIRECRAWL_API_KEY`, and `STITCH_API_KEY`. In Claude Code, put them under `env` in `~/.claude/settings.json`; in Codex, put them in `~/.codex/.env`, which Codex loads at startup. The `stitch` entry carries its header twice because the two hosts read different fields: Claude Code expands `${STITCH_API_KEY}` in `headers`, and Codex, which never expands `${...}`, reads the variable named in `env_http_headers`.
 
 ## The rule
 

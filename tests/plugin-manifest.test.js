@@ -528,6 +528,13 @@ test('.mcp.json default set follows the connector policy', () => {
   assert.deepStrictEqual(servers, ['context7', 'firecrawl', 'searxng', 'stitch']);
 });
 
+test('.mcp.json stitch sends its key from STITCH_API_KEY in both the Claude Code and Codex header fields', () => {
+  const stitch = mcpConfig.mcpServers.stitch;
+  assert.strictEqual(stitch.url, 'https://stitch.googleapis.com/mcp');
+  assert.deepStrictEqual(stitch.headers, { 'X-Goog-Api-Key': '${STITCH_API_KEY}' }, 'Claude Code expands ${VAR} in headers');
+  assert.deepStrictEqual(stitch.env_http_headers, { 'X-Goog-Api-Key': 'STITCH_API_KEY' }, 'Codex drops headers and reads env_http_headers instead');
+});
+
 test('.mcp.json does not reintroduce retired default connectors', () => {
   const retired = ['chrome-devtools', 'github', 'exa', 'memory', 'playwright', 'sequential-thinking'];
   const servers = Object.keys(mcpConfig.mcpServers);
