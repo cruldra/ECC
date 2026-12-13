@@ -703,7 +703,7 @@ Suggested payload:
     "skippedModules": []
   },
   "source": {
-    "repoVersion": "2.2.95",
+    "repoVersion": "2.2.96",
     "repoCommit": "git-sha",
     "manifestVersion": 1
   },

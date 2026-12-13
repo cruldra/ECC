@@ -79,7 +79,7 @@ Este repositório contém apenas o código. Os guias explicam tudo.
 
 ## O Que Há de Novo
 
-### v2.2.95 — The `stitch` entry in `.mcp.json` also sets `env_http_headers`: Codex neither expands `${STITCH_API_KEY}` nor reads `headers`, so its requests went out without the key; Codex now reads `STITCH_API_KEY` from `~/.codex/.env`, while Claude Code keeps reading it from `env` in `~/.claude/settings.json` (December 2026)
+### v2.2.96 — The `stitch` entry in `.mcp.json` also sets `env_http_headers`: Codex neither expands `${STITCH_API_KEY}` nor reads `headers`, so its requests went out without the key; Codex now reads `STITCH_API_KEY` from `~/.codex/.env`, while Claude Code keeps reading it from `env` in `~/.claude/settings.json` (December 2026)
 
 ### v2.2.95 — ECC is pruned to what is actually used: going by three months of Claude Code session logs, 306 skills, 57 agents, and 89 commands that were never invoked are removed together with their `.agents`, `.kiro`, `.cursor`, and `.opencode` copies, translations, and dedicated tests; 35 skills, 13 agents, and 9 commands remain (used, fork-local, and Stitch; the two continuous-learning skills stay because hooks still call them); rule references and the agent roster, install modules and components, the pi manifest, OpenCode config, context profiles and the trigger manifest, and the Codex global-state check follow (December 2026)
 
