@@ -1,8 +1,8 @@
 # MCP Connector Policy
 
-This fork ships three default MCP connectors in `.mcp.json`: `context7`, `searxng`, `firecrawl`. Browser automation is the `agent-browser` CLI, not chrome-devtools.
+This fork ships four default MCP connectors in `.mcp.json`: `context7`, `searxng`, `firecrawl`, `stitch`. Browser automation is the `agent-browser` CLI, not chrome-devtools.
 
-Secrets stay out of the repo. The host environment must provide `CONTEXT7_API_KEY`, `SEARXNG_URL`, and `FIRECRAWL_API_URL` / `FIRECRAWL_API_KEY`.
+Secrets stay out of the repo. The host environment must provide `CONTEXT7_API_KEY`, `SEARXNG_URL`, `FIRECRAWL_API_URL` / `FIRECRAWL_API_KEY`, and `STITCH_API_KEY`. In Claude Code, put them under `env` in `~/.claude/settings.json`; `.mcp.json` sends `STITCH_API_KEY` through `${STITCH_API_KEY}` in the request header.
 
 ## The rule
 
@@ -20,6 +20,7 @@ Do not add GitHub / Figma / Playwright / chrome-devtools back as defaults.
 | `context7` | Library docs lookup this operator uses every session. |
 | `searxng` | Self-hosted search. |
 | `firecrawl` | Page scrape / crawl. |
+| `stitch` | Google Stitch UI design, used by the `stitch-*` skills and the Stitch route of `ui-prototyping`. Remote HTTP server; no CLI covers it. |
 
 ## Not default
 

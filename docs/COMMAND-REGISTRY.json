@@ -705,7 +705,7 @@
     },
     {
       "command": "pr-sync",
-      "description": "Check whether the current PR branch conflicts with main; if it does, merge the latest main and resolve the conflicts. Then bring the code the PR changed up to the latest comment and structure conventions, and push.",
+      "description": "Check whether the current PR branch conflicts with main; if it does, merge the latest main and resolve the conflicts. Then bring the code the PR changed up to the latest comment, structure, and UI copy conventions, and push.",
       "type": "testing",
       "primaryAgents": [],
       "allAgents": [],

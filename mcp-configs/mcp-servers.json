@@ -41,6 +41,14 @@
       },
       "description": "Web scraping and crawling"
     },
+    "stitch": {
+      "type": "http",
+      "url": "https://stitch.googleapis.com/mcp",
+      "headers": {
+        "X-Goog-Api-Key": "YOUR_STITCH_API_KEY_HERE"
+      },
+      "description": "Google Stitch UI design: generate and edit screens, manage design systems. Used by the stitch-* skills and the Stitch route of ui-prototyping. Create the key at stitch.withgoogle.com (Settings, API Keys)."
+    },
     "supabase": {
       "command": "npx",
       "args": ["-y", "@supabase/mcp-server-supabase@latest", "--project-ref=YOUR_PROJECT_REF"],

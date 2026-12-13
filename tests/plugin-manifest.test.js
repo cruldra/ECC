@@ -525,7 +525,7 @@ test('.mcp.json has mcpServers object', () => {
 
 test('.mcp.json default set follows the connector policy', () => {
   const servers = Object.keys(mcpConfig.mcpServers).sort();
-  assert.deepStrictEqual(servers, ['context7', 'firecrawl', 'searxng']);
+  assert.deepStrictEqual(servers, ['context7', 'firecrawl', 'searxng', 'stitch']);
 });
 
 test('.mcp.json does not reintroduce retired default connectors', () => {

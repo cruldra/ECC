@@ -15,6 +15,11 @@
 //     [--model gpt-5.6-sol] [--executable /path/to/codex] [--batch 25] [--dry-run]
 //   node scripts/dev/generate-skill-triggers.js --provider claude \
 //     [--model claude-sonnet-5] [--executable /path/to/claude] [--batch 40] [--dry-run]
+//   node scripts/dev/generate-skill-triggers.js --sync-registry
+//
+// `--sync-registry` calls no provider: after skills are added or removed it
+// drops the triggers of removed skills and points the manifest at the current
+// registry, so validation passes; new skills get triggers on the next full run.
 //
 // Codex requires an isolated executable and a dedicated subscription login
 // home (the same lease rules as the outcome evaluator: never the user's own
@@ -39,6 +44,7 @@ function parseFlags(argv) {
   for (let index = 2; index < argv.length; index += 1) {
     const arg = argv[index];
     if (arg === '--dry-run') flags.dryRun = true;
+    else if (arg === '--sync-registry') flags.syncRegistry = true;
     else if (['--auth-home', '--model', '--executable', '--batch', '--provider'].includes(arg)) {
       flags[arg.slice(2).replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = argv[index += 1];
     } else throw new Error(`Unknown flag: ${arg}`);
@@ -74,11 +80,33 @@ function cleanTriggers(value) {
   }).slice(0, MAX_TRIGGERS_PER_SKILL);
 }
 
+/**
+ * Returns `manifest` re-pointed at `registry` without calling a provider: triggers of skills the registry no longer has are dropped, and both digests and the coverage count are recomputed.
+ *
+ * `model` and `generatedAt` stay as they were, because they describe the run that wrote the triggers that remain.
+ */
+function syncTriggerManifest(manifest, registry) {
+  const skillIds = registry.entries.filter(entry => entry.id.startsWith('skill:')).map(entry => entry.id);
+  const known = new Set(skillIds);
+  const triggers = Object.fromEntries(Object.entries(manifest.triggers || {}).filter(([id]) => known.has(id)));
+  return { ...manifest, registryDigest: registry.registryDigest,
+    coverage: { skills: skillIds.length, withTriggers: Object.keys(triggers).length },
+    triggers, triggersDigest: digestObject(triggers) };
+}
+
 function main() {
   const flags = parseFlags(process.argv);
   const repoRoot = path.join(__dirname, '..', '..');
   const registry = loadContextRegistry({ repoRoot });
   const entries = registry.entries.filter(entry => entry.id.startsWith('skill:'));
+  if (flags.syncRegistry) {
+    const target = path.join(repoRoot, MANIFEST_PATH);
+    const manifest = syncTriggerManifest(JSON.parse(fs.readFileSync(target, 'utf8')), registry);
+    // Sorted keys, two-space indent: the checked-in layout, so a sync only diffs what changed.
+    fs.writeFileSync(target, `${JSON.stringify(JSON.parse(stableStringify(manifest)), null, 2)}\n`);
+    console.log(`synced ${MANIFEST_PATH} to the registry: ${manifest.coverage.withTriggers}/${manifest.coverage.skills} skills have triggers`);
+    return;
+  }
   const executable = flags.executable || (flags.provider === 'claude' ? 'claude' : `${process.env.HOME}/.ecc-eval/codex/node_modules/.bin/codex`);
   const family = flags.provider || providerFamily(executable);
   const model = flags.model || DEFAULT_MODEL[family];
@@ -153,4 +181,6 @@ function main() {
   if (failed.length) { console.error(`skills with no usable triggers: ${failed.join(', ')}`); process.exitCode = 1; }
 }
 
-main();
+if (require.main === module) main();
+
+module.exports = { syncTriggerManifest };

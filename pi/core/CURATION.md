@@ -1,6 +1,6 @@
 # Curation
 
-pi/core includes 131 of 330 skills and 18 of 98 commands from the root of ECC.
+pi/core includes 131 of 341 skills and 18 of 98 commands from the root of ECC.
 Everything excluded is listed here with its reason.
 
 ## Rules
@@ -218,6 +218,17 @@ Exclude anything that:
 | `transcribing-audio` | fork-local audio transcription; downloads Whisper models at runtime |
 | `using-spx-cli` | fork-local superwork workflow; requires the spx CLI |
 | `writing-requirements-spec` | fork-local requirements spec |
+| `stitch-code-to-design` | needs the Stitch MCP server, which pi does not load |
+| `stitch-design-md` | needs the Stitch MCP server, which pi does not load |
+| `stitch-enhance-prompt` | needs the Stitch MCP server, which pi does not load |
+| `stitch-extract-design-md` | needs the Stitch MCP server, which pi does not load |
+| `stitch-extract-static-html` | needs the Stitch MCP server, which pi does not load |
+| `stitch-generate-design` | needs the Stitch MCP server, which pi does not load |
+| `stitch-manage-design-system` | needs the Stitch MCP server, which pi does not load |
+| `stitch-react-components` | needs the Stitch MCP server, which pi does not load |
+| `stitch-shadcn-ui` | needs the Stitch MCP server, which pi does not load |
+| `stitch-taste-design` | needs the Stitch MCP server, which pi does not load |
+| `stitch-upload-to-stitch` | needs the Stitch MCP server, which pi does not load |
 
 ## Excluded commands
 

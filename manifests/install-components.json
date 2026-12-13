@@ -243,6 +243,14 @@
       ]
     },
     {
+      "id": "capability:stitch-design",
+      "family": "capability",
+      "description": "Google Stitch design workflows backed by the Stitch MCP server.",
+      "modules": [
+        "stitch-design"
+      ]
+    },
+    {
       "id": "capability:orchestration",
       "family": "capability",
       "description": "Worktree and tmux orchestration runtime and workflow docs.",

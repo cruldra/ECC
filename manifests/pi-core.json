@@ -366,7 +366,18 @@
       "gpt-image": "calls the OpenAI Images API and needs OPENAI_API_KEY",
       "transcribing-audio": "fork-local audio transcription; downloads Whisper models at runtime",
       "using-spx-cli": "fork-local superwork workflow; requires the spx CLI",
-      "writing-requirements-spec": "fork-local requirements spec"
+      "writing-requirements-spec": "fork-local requirements spec",
+      "stitch-code-to-design": "needs the Stitch MCP server, which pi does not load",
+      "stitch-design-md": "needs the Stitch MCP server, which pi does not load",
+      "stitch-enhance-prompt": "needs the Stitch MCP server, which pi does not load",
+      "stitch-extract-design-md": "needs the Stitch MCP server, which pi does not load",
+      "stitch-extract-static-html": "needs the Stitch MCP server, which pi does not load",
+      "stitch-generate-design": "needs the Stitch MCP server, which pi does not load",
+      "stitch-manage-design-system": "needs the Stitch MCP server, which pi does not load",
+      "stitch-react-components": "needs the Stitch MCP server, which pi does not load",
+      "stitch-shadcn-ui": "needs the Stitch MCP server, which pi does not load",
+      "stitch-taste-design": "needs the Stitch MCP server, which pi does not load",
+      "stitch-upload-to-stitch": "needs the Stitch MCP server, which pi does not load"
     }
   },
   "commands": {

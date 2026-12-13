@@ -9,6 +9,7 @@ const skillDir = path.join(path.resolve(__dirname, "..", ".."), "skills", "ui-pr
 const read = (...parts) => fs.readFileSync(path.join(skillDir, ...parts), "utf8");
 const skill = read("SKILL.md");
 const openpencil = read("references", "openpencil.md");
+const stitch = read("references", "stitch.md");
 
 let passed = 0;
 let failed = 0;
@@ -34,13 +35,14 @@ test("frontmatter names the skill and quotes the description", () => {
 test("asks which tool to use unless the user named one", () => {
   assert.ok(skill.includes("If the user already named the tool, use it."));
   assert.ok(skill.includes("`AskUserQuestion`"));
-  assert.ok(skill.includes("**Figma 插件**"));
+  assert.ok(skill.includes("**Stitch**"));
   assert.ok(skill.includes("**OpenPencil**"));
+  assert.ok(skill.includes("Stitch for a new page or a redesign, OpenPencil for a change to an existing page"));
 });
 
 test("routes each tool to a reference that exists", () => {
   const refs = [...skill.matchAll(/`references\/([\w-]+\.md)`/g)].map((m) => m[1]);
-  assert.deepStrictEqual([...new Set(refs)].sort(), ["figma-plugin.md", "openpencil.md"]);
+  assert.deepStrictEqual([...new Set(refs)].sort(), ["openpencil.md", "stitch.md"]);
   for (const ref of refs) {
     assert.ok(fs.existsSync(path.join(skillDir, "references", ref)), `missing ${ref}`);
   }
@@ -68,7 +70,8 @@ test("OpenPencil editor is closed while drawing and opened without asking when d
   assert.ok(openpencil.includes("Close a running editor"));
   assert.ok(openpencil.includes("Open OpenPencil, no question"));
   assert.ok(!openpencil.includes("Ask before opening OpenPencil"));
-  assert.ok(skill.includes("open the `.op` in OpenPencil without asking"));
+  assert.ok(skill.includes("When the boards are done, open them without asking: OpenPencil opens the saved `.op`"));
+  assert.ok(stitch.includes("open \"https://stitch.withgoogle.com/projects/<projectId>\"` without asking"));
 });
 
 test("attaches the finished prototype to its issue with spx, only when the number is known", () => {
@@ -76,7 +79,9 @@ test("attaches the finished prototype to its issue with spx, only when the numbe
   assert.ok(skill.includes("spx issue marker --issue <N> --type prototype --value"));
   assert.ok(skill.includes("superwork/local-issue-state.json"), "finds the issue from the worktree record");
   assert.ok(skill.includes("Never guess the number from a branch name"));
-  assert.ok(skill.includes("the plugin's `manifest.json`") && skill.includes("the `.op` file"));
+  assert.ok(skill.includes("set the issue's prototype marker to the `.op` file"));
+  assert.ok(skill.includes("spx issue comment --issue <N>"), "Stitch prototypes go on the issue as a comment");
+  assert.ok(skill.includes("--attach docs/prototype/<feature>/stitch/designs/<slug>.png"));
 });
 
 test("large modules group boards into pages and each issue gets its own page", () => {
@@ -99,10 +104,46 @@ test("board copy follows the repo's UI copy guide instead of copying colloquial 
   assert.ok(skill.includes("a colloquial string in the code is rewritten on the board"));
 });
 
-test("no path points at the old skill directory", () => {
-  for (const file of ["SKILL.md", "references/figma-plugin.md", "references/openpencil.md"]) {
-    assert.ok(!read(file).includes("figma-plugin-prototyping"), `${file} still names figma-plugin-prototyping`);
+test("Stitch route checks the server and keeps the key out of the repo", () => {
+  assert.ok(stitch.includes("Call `list_projects`."));
+  assert.ok(stitch.includes("`STITCH_API_KEY` under `env` in `~/.claude/settings.json`"));
+  assert.ok(stitch.includes("Never write a key into a repo file or a command line."));
+});
+
+test("Stitch route keeps the product's look and every screen in the repo", () => {
+  assert.ok(stitch.includes("docs/prototype/\n  DESIGN.md"));
+  assert.ok(stitch.includes("<feature>/stitch/"));
+  assert.ok(stitch.includes("designs/<slug>.png"));
+  assert.ok(stitch.includes("Never use `stitch-taste-design` for an existing product"));
+  assert.ok(stitch.includes("Every generation passes it as `designSystem`"));
+});
+
+test("Stitch route names only V1 tools the configured server serves", () => {
+  for (const tool of ["create_project", "generate_screen_from_text", "edit_screens", "generate_variants", "download_file", "upload_design_md", "create_design_system_from_design_md"]) {
+    assert.ok(stitch.includes(`\`${tool}\``), `missing ${tool}`);
   }
+  assert.ok(!/conversation_send_message|canvas_list|file_get/.test(stitch), "V2 tool names do not exist on /mcp");
+});
+
+test("Stitch route downloads screens with the bundled fetch script that exists", () => {
+  assert.ok(stitch.includes('FETCH="<skill dir>/../stitch-react-components/scripts/fetch-stitch.sh"'));
+  assert.ok(fs.existsSync(path.join(skillDir, "..", "stitch-react-components", "scripts", "fetch-stitch.sh")));
+});
+
+test("every Stitch skill the route names is bundled", () => {
+  const named = new Set([...stitch.matchAll(/`(stitch-[a-z-]+)`/g)].map((m) => m[1]));
+  for (const name of named) {
+    assert.ok(fs.existsSync(path.join(skillDir, "..", name, "SKILL.md")), `missing skill ${name}`);
+  }
+});
+
+test("Figma is gone from the skill", () => {
+  for (const file of ["SKILL.md", "references/openpencil.md", "references/stitch.md"]) {
+    assert.ok(!/figma/i.test(read(file)), `${file} still mentions Figma`);
+  }
+  assert.ok(!fs.existsSync(path.join(skillDir, "references", "figma-plugin.md")));
+  assert.ok(!fs.existsSync(path.join(skillDir, "scripts")));
+  assert.ok(!fs.existsSync(path.join(skillDir, "templates")));
 });
 
 console.log(`\nResults: Passed: ${passed}, Failed: ${failed}`);

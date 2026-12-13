@@ -1,0 +1,2 @@
+# Upstream Google Stitch skills, copied verbatim by scripts/sync-stitch-skills.js; a fix here is overwritten on the next sync.
+skills/stitch-*/
