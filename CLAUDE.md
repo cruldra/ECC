@@ -37,9 +37,9 @@ node tests/hooks/hooks.test.js
 
 The project is organized into several core components:
 
-- **agents/** - Specialized subagents for delegation (planner, code-reviewer, tdd-guide, etc.)
+- **agents/** - Specialized subagents for delegation (code-reviewer, tdd-guide, security-reviewer, etc.)
 - **skills/** - Workflow definitions and domain knowledge (coding standards, patterns, testing)
-- **commands/** - Slash commands invoked by users (/tdd, /plan, /e2e, etc.)
+- **commands/** - Slash commands invoked by users (/tdd, /plan, /code-review, etc.)
 - **hooks/** - Trigger-based automations (session persistence, pre/post-tool hooks)
 - **rules/** - Always-follow guidelines (security, coding style, testing requirements)
 - **mcp-configs/** - MCP server configurations for external integrations
@@ -50,11 +50,7 @@ The project is organized into several core components:
 
 - `/tdd` - Test-driven development workflow
 - `/plan` - Implementation planning
-- `/e2e` - Generate and run E2E tests
 - `/code-review` - Quality review
-- `/build-fix` - Fix build errors
-- `/learn` - Extract patterns from sessions
-- `/skill-create` - Generate skills from git history
 
 ## Development Notes
 
@@ -67,7 +63,7 @@ The project is organized into several core components:
 
 ## 发版
 
-- 先提交功能改动（技能改了就同步 `i18n/zh-CN.md` 和 `source_hash`、补测试、在四份 README 写更新说明），暂存无关改动后运行 `./scripts/release.sh <版本>` 自动改版本号、提交、打 tag 并推送，再用 `claude plugin update ecc@ecc` 更新 CC（来源保持 GitHub `cruldra/ECC`）、`codex plugin add ecc@ecc` 重装 Codex（来源保持本仓库）、`pi update git:github.com/cruldra/ECC` 更新 pi（pi 自带的包机制，克隆在 `~/.pi/agent/git/`），不把来源改成临时目录。
+- 先提交功能改动（技能改了就同步 `i18n/zh-CN.md` 和 `source_hash`、补测试、在四份 README 写更新说明），暂存无关改动后运行 `./scripts/release.sh <版本>` 自动改版本号、提交、打 tag 并推送，再用 `claude plugin update ecc@ecc` 更新 CC（来源保持 GitHub `cruldra/ECC`）、`codex plugin add ecc@ecc` 重装 Codex（来源保持本仓库）、`pi update git:github.com/cruldra/ECC` 更新 pi（pi 自带的包机制，克隆在 `~/.pi/agent/git/`），不把来源改成临时目录；最后运行 `~/Sources/cruldra-profile/agy-config/sync-from-claude.py` 更新 agy（它从 CC 已装的版本导入，所以排在 `claude plugin update` 之后）。
 
 ## Contributing
 
@@ -78,15 +74,3 @@ Follow the formats in CONTRIBUTING.md:
 - Hooks: JSON with matcher and hooks array
 
 File naming: lowercase with hyphens (e.g., `python-reviewer.md`, `tdd-workflow.md`)
-
-## Skills
-
-Use the following skills when working on related files:
-
-| File(s) | Skill |
-|---------|-------|
-| `README.md` | `/readme` |
-| `.github/workflows/*.yml` | `/ci-workflow` |
-| `*.tsx`, `*.jsx`, `components/**` | `react-patterns`, `react-testing` — for React-specific work invoke `/react-review`, `/react-build`, `/react-test` |
-
-When spawning subagents, always pass conventions from the respective skill into the agent's prompt.
