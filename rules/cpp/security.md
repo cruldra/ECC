@@ -46,6 +46,3 @@ paths:
   cppcheck --enable=all src/
   ```
 
-## Reference
-
-See skill: `cpp-coding-standards` for detailed security guidelines.

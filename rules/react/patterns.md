@@ -189,6 +189,4 @@ Older codebases on React 18 still need `forwardRef`.
 - Treated as a separate track — `rules/react-native/` is not yet present
 - React core hooks/patterns from this file still apply
 
-## Skill Reference
-
 For React-specific deep dives see `skills/react-patterns/SKILL.md`. For cross-framework frontend concerns see `skills/frontend-patterns/SKILL.md`. For accessibility see `skills/accessibility/SKILL.md`.

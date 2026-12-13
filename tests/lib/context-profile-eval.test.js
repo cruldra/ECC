@@ -495,12 +495,12 @@ test('scored checks parse the partial-credit line and fall back to exit status',
 }));
 
 test('an explicit selector decline injects nothing, even when a tier-2 fallback exists', () => {
-  // The rbac-middleware query exposes a tier-2 fallback candidate on the real
+  // The rename-column-expand query exposes a tier-2 fallback candidate on the real
   // registry (pinned in context-selection.test.js). A selector that explicitly
   // returns [] has DECLINED: neither the selection probe nor the auto-lean
   // task launch may admit the fallback anyway.
   const { tasks } = require('../../docker/context-profiles/ai-corpus.json');
-  const query = tasks.find(item => item.id === 'rbac-middleware').query;
+  const query = tasks.find(item => item.id === 'rename-column-expand').query;
   const corpus = { schemaVersion: 'ecc.context-eval-corpus.v2', id: 'decline@1', sampling: 'test',
     minimumDistinctTasks: 30, nonInferiorityMargin: 0.05,
     selection: [{ id: 'decline-probe', category: 'decline', query, expectedIds: [] }],

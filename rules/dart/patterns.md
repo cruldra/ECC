@@ -255,7 +255,3 @@ final router = GoRouter(
 );
 ```
 
-## References
-
-See skill: `flutter-dart-code-review` for the comprehensive review checklist.
-See skill: `compose-multiplatform-patterns` for Kotlin Multiplatform/Flutter interop patterns.

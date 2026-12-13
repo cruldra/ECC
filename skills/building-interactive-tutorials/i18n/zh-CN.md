@@ -2,7 +2,7 @@
 name: building-interactive-tutorials
 description: '在用户要求制作讲解仓库代码的交互式 3D 页面时使用（3D 交互教程、笔记本式教程、可视化讲解、梳理现有机制、现状和方案、做一份像 tokenizer.html 这样的教程），或要求向此类页面添加章节或演示时使用。先问要做两种页面里的哪一种：学习页，讲清开源项目某一块的内部逻辑，像 MiniMind 的 viz/tokenizer.html 一样从上到下阅读（文字格子、输出为真实运行结果的代码格子、结构图、卡片、每个机制一段分步 three.js 演示）；或改造页，用于修复或优化现有代码：现状和解决方案各一段简短说明加一段组件图演示，现状录自一次真实运行，方案取自设计文档。产出一个用 esbuild 和 Shiki 构建的离线 HTML 文件。涵盖 assets/viz 中的脚手架、两种大纲、用 scripts/check_links.py 检查的官方链接、录制真实运行、两种 3D 画面（数据流转、组件图）动画所用的步骤数据，以及在 agent-browser 中逐步点击检查。'
 locale: zh-CN
-source_hash: ecb0891a493312fd8aa6b515aa466e6ccf6db42f3c3d02fd29ee1fd3f4c48612
+source_hash: 7f1a15ff2fd271b495ef35c91d0d96e287aae27831826eb388964f1d5611ea4a
 translated_at: 2026-11-26T12:21:32Z
 translation_model: claude-opus-5-5
 ---
@@ -24,7 +24,7 @@ translation_model: claude-opus-5-5
 - 修复或优化之前：先讲清现有代码怎么运作、哪里出问题，再给方案，做成改造页（梳理现有机制再给方案、现状和方案）。
 - 为两种 3D 画面（数据流转、组件图）都无法展示的概念构建新的 3D 画面。
 
-不适用于幻灯片（`frontend-slides`）、视频（`manim-video`、`remotion-video-creation`）或独立图表（`diagram-design`）。
+不适用于幻灯片、视频或独立图表（`diagram-design`）。
 
 ## 工作原理
 

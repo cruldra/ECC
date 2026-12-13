@@ -17,6 +17,15 @@ const { CLAUDE_TO_PI_TOOLS, mapToolToPi } = require("../../scripts/lib/agent-too
 
 const VALID_PI_TOOLS = new Set(Object.values(CLAUDE_TO_PI_TOOLS))
 
+/** An agent whose tools mix Pi built-ins with tools Pi lacks, so the warning checks never run empty. */
+const MIXED_TOOLS_IR = {
+  id: "mixed-tools",
+  name: "mixed-tools",
+  description: "x",
+  tools: ["Read", "WebSearch", "WebFetch", "mcp__context7__query-docs"],
+  body: "hi",
+}
+
 function runTest(name, fn) {
   try {
     fn()
@@ -48,10 +57,9 @@ function main() {
 
   let irs
   let results
-  let warnings
   try {
     irs = parseAllAgents()
-    ;({ results, warnings } = emitAllPiAgents(irs))
+    ;({ results } = emitAllPiAgents(irs))
   } catch (error) {
     console.log(`  ✗ setup failed: ${error.message}`)
     console.log("\nPassed: 0")
@@ -106,14 +114,18 @@ function main() {
 
     ["mcp__* tools are never mapped to a tool", () => {
       assert.ok(!results.some(r => r.tools.includes("mcp")), "no 'mcp' tool should be emitted")
-      assert.ok(warnings.some(w => w.includes("docs-lookup") && w.includes("MCP tool")), "docs-lookup MCP must warn")
+      const { tools, warnings: w } = emitPiAgent(MIXED_TOOLS_IR)
+      assert.ok(!tools.some(t => t.startsWith("mcp")), "an mcp__* source tool must not be emitted")
+      assert.ok(w.some(x => x.includes("mixed-tools") && x.includes("MCP tool")), "an mcp__* source tool must warn")
     }],
 
     ["every unsupported source tool is warned, never silently dropped", () => {
-      const unsupportedCount = irs.flatMap(ir => ir.tools).filter(t => mapToolToPi(t).unsupported).length
-      const warnedCount = warnings.filter(w => /not a Pi built-in|unmapped tool/.test(w)).length
+      const withMixed = [...irs, MIXED_TOOLS_IR]
+      const { warnings: mixedWarnings } = emitAllPiAgents(withMixed)
+      const unsupportedCount = withMixed.flatMap(ir => ir.tools).filter(t => mapToolToPi(t).unsupported).length
+      const warnedCount = mixedWarnings.filter(w => /not a Pi built-in|unmapped tool/.test(w)).length
       assert.strictEqual(warnedCount, unsupportedCount, "each unsupported source tool must warn exactly once")
-      assert.ok(unsupportedCount > 0, "expected WebSearch/WebFetch/mcp__* to be unsupported")
+      assert.ok(unsupportedCount >= 3, "expected WebSearch/WebFetch/mcp__* to be unsupported")
     }],
 
     ["empty allowlist is emitted as tools: none (never blank, never escalates)", () => {
@@ -138,9 +150,9 @@ function main() {
       }
     }],
 
-    ["planner maps to read, grep, find", () => {
-      const planner = results.find(r => r.id === "planner")
-      assert.deepStrictEqual(planner.tools, ["read", "grep", "find"])
+    ["code-explorer maps to read, grep, find", () => {
+      const explorer = results.find(r => r.id === "code-explorer")
+      assert.deepStrictEqual(explorer.tools, ["read", "grep", "find"])
     }],
 
     ["emission is deterministic", () => {

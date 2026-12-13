@@ -1,6 +1,7 @@
 'use strict';
 
 const assert = require('assert');
+const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '../..');
@@ -17,7 +18,9 @@ const tests = [
     assert.strictEqual(output.profileCount, 2);
     assert.ok(output.targetCount >= 15);
     assert.strictEqual(output.projectionCount, output.profileCount * output.targetCount);
-    assert.ok(output.skillCount >= 286);
+    const skillDirectories = fs.readdirSync(path.join(ROOT, 'skills'))
+      .filter(name => fs.existsSync(path.join(ROOT, 'skills', name, 'SKILL.md')));
+    assert.strictEqual(output.skillCount, skillDirectories.length);
     assert.strictEqual(output.nativeCertification, 'unobserved');
   }],
   ['rejects unknown validator flags', () => {

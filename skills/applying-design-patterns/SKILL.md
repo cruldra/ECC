@@ -14,7 +14,7 @@ A design pattern is a named shape for a design problem that keeps coming back. I
 - Someone asks "which pattern fits here", "is this overkill", or "optimize this with design patterns".
 - Taking out a pattern that no longer pays for itself.
 
-It does not decide where new files go or what they are called (see `organizing-code`), application-wide architecture (see `hexagonal-architecture`), or framework idioms (the `*-patterns` skills).
+It does not decide where new files go or what they are called (see `organizing-code`), application-wide architecture, or framework idioms.
 
 ## How It Works
 

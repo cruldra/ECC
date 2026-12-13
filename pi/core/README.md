@@ -1,7 +1,7 @@
 # ecc-pi-core
 
-A curated, Pi-native profile of ECC: 131 portable
-engineering skills and 18 pure prompt-workflow commands, with no extensions,
+A curated, Pi-native profile of ECC: 2 portable
+engineering skills and 2 pure prompt-workflow commands, with no extensions,
 no hooks, no runtime downloads, and no network or SaaS dependencies.
 
 ## Contents

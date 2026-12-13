@@ -203,6 +203,4 @@ For those, use Playwright Component Testing or end-to-end Playwright/Cypress run
 - Mocking child components by default — tests the integration, not the parent in isolation
 - Manual `act()` warnings ignored — they indicate real bugs
 
-## Skill Reference
-
 See `skills/react-testing/SKILL.md` for end-to-end test examples, MSW patterns, and accessibility test scaffolding.

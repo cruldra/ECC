@@ -61,13 +61,5 @@ test("opencli-browser is gone and nothing ships or installs it", () => {
   }
 });
 
-test("browser-qa and e2e-runner drive pages with agent-browser, not opencli browser", () => {
-  for (const file of ["skills/browser-qa/SKILL.md", "agents/e2e-runner.md"]) {
-    const text = read(file);
-    assert.ok(text.includes("agent-browser"), `${file} does not name agent-browser`);
-    assert.ok(!text.includes("opencli browser"), `${file} still uses opencli browser`);
-  }
-});
-
 console.log(`\nResults: Passed: ${passed}, Failed: ${failed}`);
 process.exit(failed > 0 ? 1 : 0);

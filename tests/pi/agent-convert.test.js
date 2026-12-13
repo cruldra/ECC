@@ -60,18 +60,18 @@ function main() {
       runCli(["--from", "claude", "--to", "pi", "--out", dir])
       const files = fs.readdirSync(dir).filter(f => f.endsWith(".md"))
       assert.strictEqual(files.length, AGENT_COUNT, "expected AGENT_COUNT emitted files")
-      const planner = fs.readFileSync(path.join(dir, "planner.md"), "utf8")
-      assert.match(planner, /name: planner\n/);
-      assert.match(planner, /prompt_mode: replace/);
+      const explorer = fs.readFileSync(path.join(dir, "code-explorer.md"), "utf8")
+      assert.match(explorer, /name: code-explorer\n/);
+      assert.match(explorer, /prompt_mode: replace/);
     }],
 
     ["--out preserves user-owned agents before writing any output", () => {
       const dir = tmpdir();
-      const target = path.join(dir, "planner.md");
+      const target = path.join(dir, "code-explorer.md");
       fs.writeFileSync(target, "USER_OWNED_AGENT\n");
       assert.throws(() => runCli(["--out", dir]), /refusing to overwrite existing agent/);
       assert.strictEqual(fs.readFileSync(target, "utf8"), "USER_OWNED_AGENT\n");
-      assert.deepStrictEqual(fs.readdirSync(dir), ["planner.md"]);
+      assert.deepStrictEqual(fs.readdirSync(dir), ["code-explorer.md"]);
     }],
 
     ["--out rejects a file created at exclusive-open time without overwriting bytes", () => {
@@ -124,7 +124,7 @@ function main() {
     ["--out repeats identical output without changing bytes", () => {
       const dir = tmpdir();
       runCli(["--out", dir]);
-      const target = path.join(dir, "planner.md");
+      const target = path.join(dir, "code-explorer.md");
       const before = fs.readFileSync(target, "utf8");
       runCli(["--out", dir]);
       assert.strictEqual(fs.readFileSync(target, "utf8"), before);

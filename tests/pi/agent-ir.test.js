@@ -16,6 +16,20 @@ const { parseAgentFile, parseAllAgents, IR_SCHEMA_CONST } = require("../../scrip
 const REPO_ROOT = path.join(__dirname, "..", "..")
 const AGENTS_DIR = path.join(REPO_ROOT, "agents")
 
+/**
+ * Reads one top-level frontmatter field straight from `agents/<id>.md`, so
+ * the parser can be checked against the source text instead of a hard-coded
+ * count.
+ *
+ * @return the field's value, or `undefined` when the agent does not set it.
+ */
+function sourceField(id, key) {
+  const source = fs.readFileSync(path.join(AGENTS_DIR, `${id}.md`), "utf8")
+  const frontmatter = source.match(/^---\r?\n([\s\S]*?)\r?\n---/)[1]
+  const line = frontmatter.match(new RegExp(`^${key}:\\s*(.+?)\\s*$`, "m"))
+  return line ? line[1] : undefined
+}
+
 function runTest(name, fn) {
   try {
     fn()
@@ -52,38 +66,42 @@ function main() {
       assert.strictEqual(a, b, "parseAllAgents must be deterministic")
     }],
 
-    ["retains current model tier distribution (60 sonnet / 6 haiku / 4 opus)", () => {
+    ["retains every agent's model tier from its source frontmatter", () => {
       const agents = parseAllAgents()
       for (const ir of agents) {
         assert.ok(ir.model, `${ir.id}: missing model tier`)
+        assert.strictEqual(ir.model, sourceField(ir.id, "model"), `${ir.id}: model tier changed`)
       }
-      const tally = agents.reduce(
-        (acc, ir) => ({ ...acc, [ir.model]: (acc[ir.model] || 0) + 1 }),
-        {}
-      )
-      assert.strictEqual(tally.sonnet, 60, "sonnet count")
-      assert.strictEqual(tally.haiku, 6, "haiku count")
-      assert.strictEqual(tally.opus, 4, "opus count")
     }],
 
     ["retains source-only color metadata", () => {
       const agents = parseAllAgents()
       const withColor = agents.filter(ir => ir.color)
-      assert.strictEqual(withColor.length, 5, "exactly 5 agents carry color")
+      const sourceWithColor = agents.filter(ir => sourceField(ir.id, "color"))
+      assert.strictEqual(withColor.length, sourceWithColor.length, "color count must match the source agents")
       for (const ir of withColor) {
-        assert.ok(typeof ir.color === "string" && ir.color.length > 0, `${ir.id}: bad color`)
+        assert.strictEqual(ir.color, sourceField(ir.id, "color"), `${ir.id}: bad color`)
+      }
+
+      const colorPath = path.join(__dirname, "..", "fixtures", "agent-with-color.md")
+      fs.mkdirSync(path.dirname(colorPath), { recursive: true })
+      fs.writeFileSync(colorPath, "---\nname: tinted\ndescription: x\ntools: Read\nmodel: haiku\ncolor: teal\n---\n\nbody\n")
+      try {
+        assert.strictEqual(parseAgentFile(colorPath).color, "teal", "color must survive the parse")
+      } finally {
+        fs.rmSync(colorPath, { force: true })
       }
     }],
 
     ["parses a known agent losslessly", () => {
-      const ir = parseAgentFile(path.join(AGENTS_DIR, "planner.md"))
-      assert.strictEqual(ir.id, "planner")
-      assert.strictEqual(ir.name, "planner")
-      assert.strictEqual(ir.model, "opus")
+      const ir = parseAgentFile(path.join(AGENTS_DIR, "code-explorer.md"))
+      assert.strictEqual(ir.id, "code-explorer")
+      assert.strictEqual(ir.name, "code-explorer")
+      assert.strictEqual(ir.model, "sonnet")
       assert.deepStrictEqual(ir.tools, ["Read", "Grep", "Glob"])
       assert.ok(ir.frontmatter, "raw frontmatter must be retained")
-      assert.strictEqual(ir.frontmatter.name, "planner", "frontmatter.name lossless")
-      assert.ok(ir.body.includes("You are an expert planning specialist"), "body preserved")
+      assert.strictEqual(ir.frontmatter.name, "code-explorer", "frontmatter.name lossless")
+      assert.ok(ir.body.includes("You deeply analyze codebases"), "body preserved")
     }],
 
     ["throws on a missing frontmatter block", () => {

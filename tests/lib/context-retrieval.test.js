@@ -60,13 +60,13 @@ const registry = loadContextRegistry({ repoRoot: DEFAULT_REPO_ROOT });
 const registryIndex = buildRetrievalIndex(registry.entries);
 
 const TOP1_PROBES = [
-  ['security review this code', 'skill:security-review'],
-  ['make keyboard navigation work in our React settings form', 'skill:frontend-a11y'],
-  ['add a column to a huge table without downtime', 'skill:database-migrations'],
-  ['set up CI/CD and docker deployment with health checks', 'skill:deployment-patterns'],
-  ['monitor production URL after deploy for errors', 'skill:canary-watch'],
+  ['verify my work with build, lint and tests before creating a PR', 'skill:verification-loop'],
+  ['which design pattern fits this long switch on order status', 'skill:applying-design-patterns'],
+  ['where should this new module go and what should the file be called', 'skill:organizing-code'],
+  ['route domestic traffic direct and send the rest through a home broadband SOCKS5 exit', 'skill:clash-best-practices'],
+  ['click through the login page and take a screenshot', 'skill:agent-browser'],
   ['write failing test first then implement the feature', 'skill:tdd-workflow'],
-  ['keep my git history tidy before merging', 'skill:git-workflow'],
+  ['post a review comment on the pull request and update the issue state JSON', 'skill:using-spx-cli'],
 ];
 
 for (const [query, expected] of TOP1_PROBES) {
@@ -78,10 +78,10 @@ for (const [query, expected] of TOP1_PROBES) {
 }
 
 const TOP3_PROBES = [
-  ['Review a PostgreSQL migration that adds an indexed nullable column without downtime', 'skill:database-migrations'],
-  ['Diagnose a memory leak in a Rust background worker service', 'skill:rust-patterns'],
-  ['Use Python patterns for this change.', 'skill:python-patterns'],
-  ['speed up my slow web pages', 'skill:benchmark'],
+  ['Turn the notes from our client meeting into a requirements specification the client can confirm', 'skill:writing-requirements-spec'],
+  ['Diagnose why the WeChat share card signature fails on our H5 page', 'skill:wechat-developing'],
+  ['Use writing plans for this change.', 'skill:writing-plans'],
+  ['transcribe this meeting recording into subtitles', 'skill:transcribing-audio'],
 ];
 
 for (const [query, expected] of TOP3_PROBES) {
@@ -97,7 +97,7 @@ test('actual registry: irrelevant factual questions return no candidates', () =>
 });
 
 test('actual registry: every candidate carries matched terms and a fused score', () => {
-  const ranked = searchRetrieval(registryIndex, 'security review this code', { limit: 3 });
+  const ranked = searchRetrieval(registryIndex, 'verify my work with build, lint and tests before creating a PR', { limit: 3 });
   assert.ok(ranked.length > 0);
   for (const candidate of ranked) {
     assert.equal(typeof candidate.score, 'number');

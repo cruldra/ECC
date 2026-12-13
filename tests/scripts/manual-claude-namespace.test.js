@@ -9,6 +9,8 @@ const { createHash } = require('crypto');
 const { readInstallState, writeInstallState } = require('../../scripts/lib/install-state');
 
 const cli = path.resolve(__dirname, '../../scripts/ecc.js');
+const sourceRule = fs.readFileSync(path.resolve(__dirname, '../../rules/common/agents.md'), 'utf8');
+assert.match(sourceRule, /ecc:tdd-guide/, 'The source rule must carry a plugin-namespaced agent reference');
 let passed = 0;
 let failed = 0;
 
@@ -40,14 +42,14 @@ for (const target of ['claude', 'claude-project']) {
     return result;
   };
   const assertNativeNames = () => {
-    assert.match(fs.readFileSync(rule, 'utf8'), /Agent\(subagent_type: "planner"/);
-    assert.doesNotMatch(fs.readFileSync(rule, 'utf8'), /Agent\(subagent_type: "ecc:planner"/);
-    assert.ok(fs.existsSync(path.join(installRoot, 'agents/planner.md')));
+    assert.match(fs.readFileSync(rule, 'utf8'), /(^|[^:\w-])tdd-guide\b/m);
+    assert.doesNotMatch(fs.readFileSync(rule, 'utf8'), /ecc:tdd-guide/);
+    assert.ok(fs.existsSync(path.join(installRoot, 'agents/tdd-guide.md')));
     assert.ok(fs.existsSync(path.join(installRoot, 'skills/tdd-workflow/SKILL.md')));
   };
   try {
     const installArgs = ['install', '--target', target, '--modules', 'rules-core',
-      '--with', 'agent:planner', '--with', 'skill:tdd-workflow', '--no-hooks'];
+      '--with', 'agent:tdd-guide', '--with', 'skill:tdd-workflow', '--no-hooks'];
     run(installArgs);
     assertNativeNames();
     const report = JSON.parse(run(['doctor', '--target', target, '--json']).stdout);

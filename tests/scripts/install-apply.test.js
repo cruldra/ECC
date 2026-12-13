@@ -172,7 +172,7 @@ function runTests() {
       assert.ok(fs.existsSync(path.join(claudeRoot, 'scripts', 'hooks', 'hookify-runtime.js')));
       assert.ok(fs.existsSync(path.join(claudeRoot, 'scripts', 'lib', 'utils.js')));
       assert.ok(fs.existsSync(path.join(claudeRoot, 'skills', 'tdd-workflow', 'SKILL.md')));
-      assert.ok(fs.existsSync(path.join(claudeRoot, 'skills', 'coding-standards', 'SKILL.md')));
+      assert.ok(fs.existsSync(path.join(claudeRoot, 'skills', 'organizing-code', 'SKILL.md')));
       assert.ok(fs.existsSync(path.join(claudeRoot, 'plugin.json')));
 
       const statePath = path.join(homeDir, '.claude', 'ecc', 'install-state.json');
@@ -196,17 +196,62 @@ function runTests() {
   })) passed++; else failed++;
 
   if (test('rewrites namespaced skill links to the ecc/ rules path (#2340)', () => {
-    const homeDir = createTempDir('install-apply-home-');
-    const projectDir = createTempDir('install-apply-project-');
+    const tempDir = createTempDir('install-apply-links-');
+    const sourceRoot = path.join(tempDir, 'source');
+    const claudeRoot = path.join(tempDir, 'home', '.claude');
+    const installStatePath = path.join(claudeRoot, 'ecc', 'install-state.json');
 
     try {
-      const result = run(['typescript', '--enable-hooks'], { cwd: projectDir, homeDir });
-      assert.strictEqual(result.code, 0, result.stderr);
+      const skillSource = path.join(sourceRoot, 'skills', 'demo-skill', 'SKILL.md');
+      const ruleSource = path.join(sourceRoot, 'rules', 'react', 'hooks.md');
+      fs.mkdirSync(path.dirname(skillSource), { recursive: true });
+      fs.mkdirSync(path.dirname(ruleSource), { recursive: true });
+      fs.writeFileSync(skillSource, 'See [hooks](../../rules/react/hooks.md) and [react](../../rules/react/).\n');
+      fs.writeFileSync(ruleSource, '# React hooks\n');
 
-      const claudeRoot = path.join(homeDir, '.claude');
-      const skillPath = path.join(claudeRoot, 'skills', 'react-patterns', 'SKILL.md');
-      assert.ok(fs.existsSync(skillPath), 'react-patterns SKILL.md should be installed');
+      const skillPath = path.join(claudeRoot, 'skills', 'demo-skill', 'SKILL.md');
+      const copyOperation = (moduleId, sourcePath, sourceRelativePath, destinationPath) => ({
+        kind: 'copy-file',
+        moduleId,
+        sourcePath,
+        sourceRelativePath,
+        destinationPath,
+        strategy: 'preserve-relative-path',
+        ownership: 'managed',
+        scaffoldOnly: false,
+      });
+      applyInstallPlan({
+        targetRoot: claudeRoot,
+        adapter: { id: 'claude-home', target: 'claude' },
+        installStatePath,
+        statePreview: {
+          schemaVersion: 'ecc.install.v1',
+          installedAt: new Date().toISOString(),
+          target: { id: 'claude-home', kind: 'home', root: claudeRoot, installStatePath },
+          request: {
+            profile: null,
+            modules: ['framework-language', 'rules-core'],
+            includeComponents: [],
+            excludeComponents: [],
+            legacyLanguages: [],
+            legacyMode: false,
+          },
+          resolution: { selectedModules: ['framework-language', 'rules-core'], skippedModules: [] },
+          source: { repoVersion: null, repoCommit: null, manifestVersion: 1 },
+          operations: [],
+        },
+        operations: [
+          copyOperation('framework-language', skillSource, 'skills/demo-skill/SKILL.md', skillPath),
+          copyOperation(
+            'rules-core',
+            ruleSource,
+            'rules/react/hooks.md',
+            path.join(claudeRoot, 'rules', 'ecc', 'react', 'hooks.md')
+          ),
+        ],
+      });
 
+      assert.ok(fs.existsSync(skillPath), 'demo-skill SKILL.md should be installed');
       const content = fs.readFileSync(skillPath, 'utf8');
       assert.ok(
         content.includes('../../rules/ecc/react/'),
@@ -224,8 +269,7 @@ function runTests() {
       );
       assert.ok(fs.existsSync(linkTarget), 'rewritten link target should exist');
     } finally {
-      cleanup(homeDir);
-      cleanup(projectDir);
+      cleanup(tempDir);
     }
   })) passed++; else failed++;
 
@@ -242,15 +286,15 @@ function runTests() {
       assert.ok(fs.existsSync(path.join(projectDir, '.cursor', 'rules', 'common-agents.mdc')));
       assert.ok(!fs.existsSync(path.join(projectDir, '.cursor', 'rules', 'common-agents.md')));
       assert.ok(!fs.existsSync(path.join(projectDir, '.cursor', 'rules', 'README.mdc')));
-      assert.ok(fs.existsSync(path.join(projectDir, '.cursor', 'agents', 'ecc-architect.md')));
-      assert.ok(!fs.existsSync(path.join(projectDir, '.cursor', 'agents', 'architect.md')));
+      assert.ok(fs.existsSync(path.join(projectDir, '.cursor', 'agents', 'ecc-code-architect.md')));
+      assert.ok(!fs.existsSync(path.join(projectDir, '.cursor', 'agents', 'code-architect.md')));
       assert.ok(fs.existsSync(path.join(projectDir, '.cursor', 'commands', 'plan.md')));
       assert.ok(fs.existsSync(path.join(projectDir, '.cursor', 'hooks.json')));
       assert.ok(fs.existsSync(path.join(projectDir, '.cursor', 'mcp.json')));
       assert.ok(fs.existsSync(path.join(projectDir, '.cursor', 'hooks', 'session-start.js')));
       assert.ok(fs.existsSync(path.join(projectDir, '.cursor', 'scripts', 'lib', 'utils.js')));
       assert.ok(fs.existsSync(path.join(projectDir, '.cursor', 'skills', 'tdd-workflow', 'SKILL.md')));
-      assert.ok(fs.existsSync(path.join(projectDir, '.cursor', 'skills', 'coding-standards', 'SKILL.md')));
+      assert.ok(fs.existsSync(path.join(projectDir, '.cursor', 'skills', 'organizing-code', 'SKILL.md')));
 
       const hooksConfig = readJson(path.join(projectDir, '.cursor', 'hooks.json'));
       const mcpConfig = readJson(path.join(projectDir, '.cursor', 'mcp.json'));
@@ -322,7 +366,7 @@ function runTests() {
       assert.ok(!fs.existsSync(path.join(projectDir, '.agents', 'rules', 'python-testing.md')));
       assert.ok(fs.existsSync(path.join(projectDir, '.agents', 'workflows', 'plan.md')));
       assert.ok(fs.existsSync(path.join(projectDir, '.agents', 'skills', 'tdd-workflow', 'SKILL.md')));
-      assert.ok(fs.existsSync(path.join(projectDir, '.agents', 'agents', 'architect.md')));
+      assert.ok(fs.existsSync(path.join(projectDir, '.agents', 'agents', 'code-architect.md')));
       const tddGuide = readMarkdownFrontmatter(
         path.join(projectDir, '.agents', 'agents', 'tdd-guide.md')
       );
@@ -331,14 +375,10 @@ function runTests() {
         ['view_file', 'write_to_file', 'replace_file_content', 'run_command', 'grep_search']
       );
       assert.strictEqual(tddGuide.model, 'pro');
-      const docsLookup = readMarkdownFrontmatter(
-        path.join(projectDir, '.agents', 'agents', 'docs-lookup.md')
+      const codeExplorer = readMarkdownFrontmatter(
+        path.join(projectDir, '.agents', 'agents', 'code-explorer.md')
       );
-      assert.deepStrictEqual(docsLookup.tools, ['view_file', 'grep_search']);
-      const harnessOptimizer = readMarkdownFrontmatter(
-        path.join(projectDir, '.agents', 'agents', 'harness-optimizer.md')
-      );
-      assert.ok(!Object.hasOwn(harnessOptimizer, 'color'), 'Should omit Claude-only color metadata');
+      assert.deepStrictEqual(codeExplorer.tools, ['view_file', 'grep_search', 'find_by_name']);
 
       const statePath = path.join(projectDir, '.agents', 'ecc-install-state.json');
       const state = readJson(statePath);
@@ -352,7 +392,6 @@ function runTests() {
           'agents-core',
           'commands-core',
           'platform-configs',
-          'skill-unified-memory',
           'workflow-quality',
           'shared-script-utils',
         ]
@@ -408,7 +447,7 @@ function runTests() {
 
       assert.ok(fs.existsSync(path.join(projectDir, '.joycode', 'rules', 'common-coding-style.md')));
       assert.ok(!fs.existsSync(path.join(projectDir, '.joycode', 'rules', 'common', 'coding-style.md')));
-      assert.ok(fs.existsSync(path.join(projectDir, '.joycode', 'agents', 'architect.md')));
+      assert.ok(fs.existsSync(path.join(projectDir, '.joycode', 'agents', 'code-architect.md')));
       assert.ok(fs.existsSync(path.join(projectDir, '.joycode', 'commands', 'plan.md')));
       assert.ok(fs.existsSync(path.join(projectDir, '.joycode', 'skills', 'tdd-workflow', 'SKILL.md')));
       assert.ok(fs.existsSync(path.join(projectDir, '.joycode', 'mcp-configs', 'mcp-servers.json')));
@@ -442,7 +481,7 @@ function runTests() {
 
       assert.ok(fs.existsSync(path.join(homeDir, '.qwen', 'QWEN.md')));
       assert.ok(fs.existsSync(path.join(homeDir, '.qwen', 'rules', 'common', 'coding-style.md')));
-      assert.ok(fs.existsSync(path.join(homeDir, '.qwen', 'agents', 'architect.md')));
+      assert.ok(fs.existsSync(path.join(homeDir, '.qwen', 'agents', 'code-architect.md')));
       assert.ok(fs.existsSync(path.join(homeDir, '.qwen', 'commands', 'plan.md')));
       assert.ok(fs.existsSync(path.join(homeDir, '.qwen', 'skills', 'tdd-workflow', 'SKILL.md')));
       assert.ok(fs.existsSync(path.join(homeDir, '.qwen', 'mcp-configs', 'mcp-servers.json')));
@@ -499,7 +538,7 @@ function runTests() {
       assert.ok(result.stdout.includes('Included components: (none)'));
       assert.ok(result.stdout.includes(
         'Selected modules: rules-core, agents-core, commands-core, hooks-runtime, '
-        + 'platform-configs, skill-unified-memory, workflow-quality'
+        + 'platform-configs, workflow-quality'
       ));
       assert.ok(!fs.existsSync(path.join(homeDir, '.claude', 'ecc', 'install-state.json')));
     } finally {
@@ -508,7 +547,7 @@ function runTests() {
     }
   })) passed++; else failed++;
 
-  if (test('full profile dry-runs include delivery-gate in the install plan', () => {
+  if (test('full profile dry-runs include full-only skills in the install plan', () => {
     const homeDir = createTempDir('install-apply-home-');
     const projectDir = createTempDir('install-apply-project-');
 
@@ -533,9 +572,9 @@ function runTests() {
       )));
       assert.ok(
         parsed.plan.operations.some(operation => (
-          String(operation.sourceRelativePath || '').replace(/\\/g, '/').startsWith('skills/delivery-gate/')
+          String(operation.sourceRelativePath || '').replace(/\\/g, '/').startsWith('skills/stitch-design-md/')
         )),
-        'Full profile dry-run should include the delivery-gate skill'
+        'Full profile dry-run should include the stitch-design-md skill'
       );
     } finally {
       cleanup(homeDir);
@@ -554,7 +593,7 @@ function runTests() {
       assert.ok(result.stdout.includes('Profile: minimal'));
       assert.ok(result.stdout.includes(
         'Selected modules: rules-core, agents-core, commands-core, platform-configs, '
-        + 'skill-unified-memory, workflow-quality'
+        + 'workflow-quality'
       ));
       assert.ok(!result.stdout.includes('hooks-runtime'));
       assert.ok(!fs.existsSync(path.join(homeDir, '.claude', 'ecc', 'install-state.json')));
@@ -574,7 +613,7 @@ function runTests() {
 
       const claudeRoot = path.join(homeDir, '.claude');
       assert.ok(fs.existsSync(path.join(claudeRoot, 'rules', 'ecc', 'common', 'coding-style.md')));
-      assert.ok(fs.existsSync(path.join(claudeRoot, 'agents', 'architect.md')));
+      assert.ok(fs.existsSync(path.join(claudeRoot, 'agents', 'code-architect.md')));
       assert.ok(fs.existsSync(path.join(claudeRoot, 'commands', 'plan.md')));
       assert.ok(!fs.existsSync(path.join(claudeRoot, 'hooks', 'hooks.json')));
       assert.ok(readJson(path.join(claudeRoot, 'settings.json')).hooks.SessionStart);
@@ -608,7 +647,7 @@ function runTests() {
       assert.strictEqual(claudeResult.code, 0, claudeResult.stderr);
 
       const claudeRoot = path.join(homeDir, '.claude');
-      assert.ok(fs.existsSync(path.join(claudeRoot, 'agents', 'architect.md')));
+      assert.ok(fs.existsSync(path.join(claudeRoot, 'agents', 'code-architect.md')));
       assert.ok(fs.existsSync(path.join(claudeRoot, 'skills', 'tdd-workflow', 'SKILL.md')));
       assert.ok(
         !fs.existsSync(path.join(claudeRoot, '.agents')),
@@ -627,7 +666,7 @@ function runTests() {
       assert.strictEqual(codexResult.code, 0, codexResult.stderr);
 
       const codexRoot = path.join(homeDir, '.codex');
-      assert.ok(fs.existsSync(path.join(codexRoot, 'agents', 'architect.md')));
+      assert.ok(fs.existsSync(path.join(codexRoot, 'agents', 'code-architect.md')));
       assert.ok(fs.existsSync(path.join(codexRoot, 'skills', 'tdd-workflow', 'SKILL.md')));
       assert.ok(
         !fs.existsSync(path.join(codexRoot, '.agents')),
@@ -735,7 +774,7 @@ function runTests() {
         )),
         'Claude install-state must drop the excluded .agents operations'
       );
-      assert.ok(fs.existsSync(path.join(claudeRoot, 'agents', 'architect.md')));
+      assert.ok(fs.existsSync(path.join(claudeRoot, 'agents', 'code-architect.md')));
       assert.ok(fs.existsSync(path.join(claudeRoot, 'skills', 'tdd-workflow', 'SKILL.md')));
 
       // Codex home seeded the same way; both recorded files are unchanged.
@@ -767,7 +806,7 @@ function runTests() {
         )),
         'Codex install-state must drop the excluded .agents operations'
       );
-      assert.ok(fs.existsSync(path.join(codexRoot, 'agents', 'architect.md')));
+      assert.ok(fs.existsSync(path.join(codexRoot, 'agents', 'code-architect.md')));
       assert.ok(fs.existsSync(path.join(codexRoot, 'skills', 'tdd-workflow', 'SKILL.md')));
     } finally {
       cleanup(homeDir);
@@ -929,7 +968,7 @@ function runTests() {
         fs.existsSync(path.join(projectDir, '.agents', 'rules', 'python-testing.md')),
         'Manifest profiles should retain broad rule coverage'
       );
-      assert.ok(fs.existsSync(path.join(projectDir, '.agents', 'agents', 'architect.md')));
+      assert.ok(fs.existsSync(path.join(projectDir, '.agents', 'agents', 'code-architect.md')));
       assert.ok(fs.existsSync(path.join(projectDir, '.agents', 'workflows', 'plan.md')));
       assert.ok(fs.existsSync(path.join(projectDir, '.agents', 'skills', 'tdd-workflow', 'SKILL.md')));
 
@@ -943,7 +982,6 @@ function runTests() {
           'agents-core',
           'commands-core',
           'platform-configs',
-          'skill-unified-memory',
           'workflow-quality',
           'shared-script-utils'
         ]
@@ -1480,8 +1518,8 @@ function runTests() {
       const result = run(['--config', configPath, '--enable-hooks'], { cwd: projectDir, homeDir });
       assert.strictEqual(result.code, 0, result.stderr);
 
-      assert.ok(fs.existsSync(path.join(homeDir, '.claude', 'skills', 'security-review', 'SKILL.md')));
-      assert.ok(!fs.existsSync(path.join(homeDir, '.claude', 'skills', 'dmux-workflows', 'SKILL.md')));
+      assert.ok(fs.existsSync(path.join(homeDir, '.claude', 'the-security-guide.md')));
+      assert.ok(!fs.existsSync(path.join(homeDir, '.claude', 'scripts', 'orchestrate-worktrees.js')));
 
       const state = readJson(path.join(homeDir, '.claude', 'ecc', 'install-state.json'));
       assert.strictEqual(state.request.profile, 'developer');
@@ -1512,8 +1550,8 @@ function runTests() {
       const result = run(['--enable-hooks'], { cwd: projectDir, homeDir });
       assert.strictEqual(result.code, 0, result.stderr);
 
-      assert.ok(fs.existsSync(path.join(homeDir, '.claude', 'skills', 'security-review', 'SKILL.md')));
-      assert.ok(!fs.existsSync(path.join(homeDir, '.claude', 'skills', 'dmux-workflows', 'SKILL.md')));
+      assert.ok(fs.existsSync(path.join(homeDir, '.claude', 'the-security-guide.md')));
+      assert.ok(!fs.existsSync(path.join(homeDir, '.claude', 'scripts', 'orchestrate-worktrees.js')));
 
       const state = readJson(path.join(homeDir, '.claude', 'ecc', 'install-state.json'));
       assert.strictEqual(state.request.profile, 'developer');

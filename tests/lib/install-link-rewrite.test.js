@@ -20,9 +20,9 @@ const REPO_ROOT = path.resolve(__dirname, '..', '..');
 // rules/<x> -> rules/ecc/<x>. Mirrors what the real adapter emits.
 function claudeNamespaceMappings() {
   return [
-    { sourceRel: 'skills/react-patterns/SKILL.md', destRel: 'skills/react-patterns/SKILL.md' },
-    { sourceRel: 'skills/react-patterns/other.md', destRel: 'skills/react-patterns/other.md' },
-    { sourceRel: 'skills/react-patterns/sub/NOTE.md', destRel: 'skills/react-patterns/sub/NOTE.md' },
+    { sourceRel: 'skills/organizing-code/SKILL.md', destRel: 'skills/organizing-code/SKILL.md' },
+    { sourceRel: 'skills/organizing-code/other.md', destRel: 'skills/organizing-code/other.md' },
+    { sourceRel: 'skills/organizing-code/sub/NOTE.md', destRel: 'skills/organizing-code/sub/NOTE.md' },
     { sourceRel: 'rules/react/hooks.md', destRel: 'rules/ecc/react/hooks.md' },
     { sourceRel: 'rules/react/testing.md', destRel: 'rules/ecc/react/testing.md' },
     { sourceRel: 'rules/react/coding-style.md', destRel: 'rules/ecc/react/coding-style.md' },
@@ -32,7 +32,7 @@ function claudeNamespaceMappings() {
 // An identity placement (non-namespacing adapter): source == dest.
 function identityMappings() {
   return [
-    { sourceRel: 'skills/react-patterns/SKILL.md', destRel: 'skills/react-patterns/SKILL.md' },
+    { sourceRel: 'skills/organizing-code/SKILL.md', destRel: 'skills/organizing-code/SKILL.md' },
     { sourceRel: 'rules/react/hooks.md', destRel: 'rules/react/hooks.md' },
   ];
 }
@@ -58,9 +58,9 @@ function runTests() {
 
   const index = buildInstallIndex(claudeNamespaceMappings());
 
-  // Parametrize the canonical file-link case over all three affected skills so
-  // a regression in any one is caught (not just the first).
-  for (const skill of ['react-patterns', 'react-performance', 'react-testing']) {
+  // Parametrize the canonical file-link case over several skills so a
+  // regression in any one is caught (not just the first).
+  for (const skill of ['organizing-code', 'writing-code-comments', 'applying-design-patterns']) {
     if (test(`rewrites ../../rules file link for ${skill}`, () => {
       const idx = buildInstallIndex([
         { sourceRel: `skills/${skill}/SKILL.md`, destRel: `skills/${skill}/SKILL.md` },
@@ -79,20 +79,20 @@ function runTests() {
 
   if (test('rewrites a directory link and preserves the trailing slash', () => {
     const before = '- Rules: [rules/react/](../../rules/react/)';
-    const after = rewriteRelativeLinks(before, { sourceRel: 'skills/react-patterns/SKILL.md', index });
+    const after = rewriteRelativeLinks(before, { sourceRel: 'skills/organizing-code/SKILL.md', index });
     assert.notStrictEqual(after, before);
     assert.ok(after.includes('](../../rules/ecc/react/)'), `got: ${after}`);
   })) passed++; else failed++;
 
   if (test('leaves an intra-skill sibling link unchanged', () => {
     const before = 'Look at [other](./other.md) nearby.';
-    const after = rewriteRelativeLinks(before, { sourceRel: 'skills/react-patterns/SKILL.md', index });
+    const after = rewriteRelativeLinks(before, { sourceRel: 'skills/organizing-code/SKILL.md', index });
     assert.strictEqual(after, before, 'same-prefix relative path must be preserved');
   })) passed++; else failed++;
 
   if (test('leaves links to non-installed targets unchanged', () => {
     const before = 'See [pkg](../../package.json) at the root.';
-    const after = rewriteRelativeLinks(before, { sourceRel: 'skills/react-patterns/SKILL.md', index });
+    const after = rewriteRelativeLinks(before, { sourceRel: 'skills/organizing-code/SKILL.md', index });
     assert.strictEqual(after, before, 'never invent a path to a file the plan does not install');
   })) passed++; else failed++;
 
@@ -103,13 +103,13 @@ function runTests() {
       '[mail](mailto:x@example.com)',
       '[anchor](#a-section)',
     ].join('\n');
-    const after = rewriteRelativeLinks(before, { sourceRel: 'skills/react-patterns/SKILL.md', index });
+    const after = rewriteRelativeLinks(before, { sourceRel: 'skills/organizing-code/SKILL.md', index });
     assert.strictEqual(after, before);
   })) passed++; else failed++;
 
   if (test('preserves a #fragment on a rewritten link', () => {
     const before = '[hooks](../../rules/react/hooks.md#use-effect)';
-    const after = rewriteRelativeLinks(before, { sourceRel: 'skills/react-patterns/SKILL.md', index });
+    const after = rewriteRelativeLinks(before, { sourceRel: 'skills/organizing-code/SKILL.md', index });
     assert.ok(after.includes('](../../rules/ecc/react/hooks.md#use-effect)'), `got: ${after}`);
   })) passed++; else failed++;
 
@@ -120,16 +120,16 @@ function runTests() {
       '```',
       '[prose](../../rules/react/hooks.md)',
     ].join('\n');
-    const after = rewriteRelativeLinks(before, { sourceRel: 'skills/react-patterns/SKILL.md', index });
+    const after = rewriteRelativeLinks(before, { sourceRel: 'skills/organizing-code/SKILL.md', index });
     assert.ok(after.includes('[code](../../rules/react/hooks.md)'), 'code-fence link must be untouched');
     assert.ok(after.includes('[prose](../../rules/ecc/react/hooks.md)'), 'prose link must be rewritten');
   })) passed++; else failed++;
 
   if (test('computes depth from path math for a nested skill file', () => {
-    // skills/react-patterns/sub/NOTE.md -> skills/react-patterns/sub/NOTE.md
+    // skills/organizing-code/sub/NOTE.md -> skills/organizing-code/sub/NOTE.md
     // Source link is ../../../rules/react/hooks.md (3 up from sub/).
     const before = '[r](../../../rules/react/hooks.md)';
-    const after = rewriteRelativeLinks(before, { sourceRel: 'skills/react-patterns/sub/NOTE.md', index });
+    const after = rewriteRelativeLinks(before, { sourceRel: 'skills/organizing-code/sub/NOTE.md', index });
     assert.notStrictEqual(after, before, 'nested depth must be recomputed, not hardcoded');
     assert.ok(after.includes('](../../../rules/ecc/react/hooks.md)'), `got: ${after}`);
   })) passed++; else failed++;
@@ -137,7 +137,7 @@ function runTests() {
   if (test('is a no-op for a non-namespacing (identity) placement', () => {
     const idx = buildInstallIndex(identityMappings());
     const before = '[r](../../rules/react/hooks.md)';
-    const after = rewriteRelativeLinks(before, { sourceRel: 'skills/react-patterns/SKILL.md', index: idx });
+    const after = rewriteRelativeLinks(before, { sourceRel: 'skills/organizing-code/SKILL.md', index: idx });
     assert.strictEqual(after, before, 'identity placement must not touch any link');
   })) passed++; else failed++;
 
@@ -147,10 +147,9 @@ function runTests() {
     assert.strictEqual(after, before);
   })) passed++; else failed++;
 
-  // Integration: real repo content + real claude plan. Every rewritten link in
-  // the three React skills must resolve to a destination the SAME plan installs.
-  if (test('real React skills: rewritten rules links resolve to installed targets', () => {
-    const fs = require('fs');
+  // Integration: real claude plan. Every rules link a framework-language skill
+  // carries must be rewritten to a destination the SAME plan installs.
+  if (test('real install plan: rewritten rules links resolve to installed targets', () => {
     const plan = createManifestInstallPlan({
       sourceRoot: REPO_ROOT,
       homeDir: '/tmp/ecc-link-rewrite-it',
@@ -176,36 +175,39 @@ function runTests() {
       return out;
     };
 
-    let changedLinks = 0;
-    for (const skill of ['react-patterns', 'react-performance', 'react-testing']) {
-      const sourceRel = `skills/${skill}/SKILL.md`;
-      const content = fs.readFileSync(path.join(REPO_ROOT, sourceRel), 'utf8');
-      assert.ok(content.includes('](../../rules/'), `${sourceRel} should have a broken link pre-fix`);
-      const rewritten = rewriteRelativeLinks(content, { sourceRel, index: realIndex });
-      assert.ok(
-        !rewritten.includes('](../../rules/react/'),
-        `${sourceRel} still links to un-namespaced rules`
-      );
+    const sourceRel = 'skills/organizing-code/SKILL.md';
+    assert.ok(
+      mappings.some(mapping => mapping.sourceRel === sourceRel),
+      `${sourceRel} should be installed by framework-language`
+    );
+    const content = [
+      'See [hooks](../../rules/react/hooks.md) and [testing](../../rules/react/testing.md).',
+      'Style: [common](../../rules/common/coding-style.md).',
+      'Browse [react rules](../../rules/react/).',
+    ].join('\n');
+    const rewritten = rewriteRelativeLinks(content, { sourceRel, index: realIndex });
+    assert.ok(
+      !rewritten.includes('](../../rules/react/'),
+      `${sourceRel} still links to un-namespaced rules`
+    );
 
-      // Only links we actually changed are validated here; cross-skill links to
-      // skills outside this module subset are legitimately left untouched.
-      const before = extractLinks(content);
-      const after = extractLinks(rewritten);
-      const installedSkillDir = path.posix.dirname(`skills/${skill}/SKILL.md`);
-      for (let i = 0; i < after.length; i += 1) {
-        if (after[i] === before[i]) {
-          continue;
-        }
-        const resolved = path.posix
-          .normalize(path.posix.join(installedSkillDir, after[i]))
-          .replace(/\/+$/, '');
-        const isFile = installedDestRels.has(resolved);
-        const isDir = [...installedDestRels].some(d => d.startsWith(`${resolved}/`));
-        assert.ok(isFile || isDir, `rewritten link ${after[i]} -> ${resolved} is not installed`);
-        changedLinks += 1;
+    const before = extractLinks(content);
+    const after = extractLinks(rewritten);
+    const installedSkillDir = path.posix.dirname(sourceRel);
+    let changedLinks = 0;
+    for (let i = 0; i < after.length; i += 1) {
+      if (after[i] === before[i]) {
+        continue;
       }
+      const resolved = path.posix
+        .normalize(path.posix.join(installedSkillDir, after[i]))
+        .replace(/\/+$/, '');
+      const isFile = installedDestRels.has(resolved);
+      const isDir = [...installedDestRels].some(d => d.startsWith(`${resolved}/`));
+      assert.ok(isFile || isDir, `rewritten link ${after[i]} -> ${resolved} is not installed`);
+      changedLinks += 1;
     }
-    assert.ok(changedLinks >= 3, `expected to verify rewritten links, changed ${changedLinks}`);
+    assert.strictEqual(changedLinks, before.length, `expected every rules link to be rewritten, changed ${changedLinks}`);
   })) passed++; else failed++;
 
   console.log(`\nResults: Passed: ${passed}, Failed: ${failed}`);

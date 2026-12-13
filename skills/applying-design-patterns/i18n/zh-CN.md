@@ -2,7 +2,7 @@
 name: applying-design-patterns
 description: '用于重构或审查总在同一处反复修改的代码，或有人问该用哪个设计模式、某个模式是否过度设计、怎么用设计模式优化代码时。先从代码里的痛点出发，不从模式出发：按类型或状态分支的长 if/switch、带一堆可选参数的构造函数、散落在各调用方的对象创建、每种组合一个子类、不兼容的第三方接口、写死要通知谁的源头、复制后只差一点的同一套算法。把每种信号对应到 refactoring.guru 介绍的 22 个经典模式之一，优先用语言自带的写法（函数、闭包、生成器、模块）而不是类层次，只有一个变体时拒绝上模式，并在测试保护下小步重构。每个模式的信号、步骤、代价和易混模式放在 references/creational.md、structural.md 和 behavioral.md。'
 locale: zh-CN
-source_hash: 05cad24cd9bafc06561a55fbdc77be0a91cd581df0758f8fb51daa362dfd6ecc
+source_hash: 9873267d56a67ce446783b9145fa5380c9d67246e45408ce049c6e30e7c3f342
 translated_at: 2026-11-02T09:30:00Z
 translation_model: claude-opus-5-5
 ---
@@ -18,7 +18,7 @@ translation_model: claude-opus-5-5
 - 有人问"这里该用哪个模式""这是不是过度设计""用设计模式优化一下这段代码"。
 - 拿掉一个已经不划算的模式。
 
-它不决定新文件放哪、叫什么（见 `organizing-code`），不管整个应用的架构（见 `hexagonal-architecture`），也不管框架惯用法（见各个 `*-patterns` 技能）。
+它不决定新文件放哪、叫什么（见 `organizing-code`），不管整个应用的架构，也不管框架惯用法。
 
 ## 工作方式
 

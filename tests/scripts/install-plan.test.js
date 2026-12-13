@@ -94,16 +94,16 @@ function runTests() {
   if (test('emits JSON for explicit module resolution', () => {
     const result = run([
       '--modules', 'security',
-      '--with', 'capability:research',
+      '--with', 'capability:content',
       '--target', 'cursor',
       '--json'
     ]);
     assert.strictEqual(result.code, 0);
     const parsed = JSON.parse(result.stdout);
     assert.ok(parsed.selectedModuleIds.includes('security'));
-    assert.ok(parsed.selectedModuleIds.includes('research-apis'));
+    assert.ok(parsed.selectedModuleIds.includes('business-content'));
     assert.ok(parsed.selectedModuleIds.includes('workflow-quality'));
-    assert.deepStrictEqual(parsed.includedComponentIds, ['capability:research']);
+    assert.deepStrictEqual(parsed.includedComponentIds, ['capability:content']);
     assert.strictEqual(parsed.targetAdapterId, 'cursor-project');
     assert.ok(Array.isArray(parsed.operations));
     assert.ok(parsed.operations.length > 0);

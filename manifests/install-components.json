@@ -139,14 +139,6 @@
       ]
     },
     {
-      "id": "capability:database",
-      "family": "capability",
-      "description": "Database and persistence-oriented skills.",
-      "modules": [
-        "database"
-      ]
-    },
-    {
       "id": "capability:security",
       "family": "capability",
       "description": "Security review and security-focused framework guidance.",
@@ -155,83 +147,11 @@
       ]
     },
     {
-      "id": "capability:research",
-      "family": "capability",
-      "description": "Research and API-integration skills for deep investigations and external tooling.",
-      "modules": [
-        "research-apis"
-      ]
-    },
-    {
       "id": "capability:content",
       "family": "capability",
       "description": "Business, writing, market, investor communication, and reusable voice-system skills.",
       "modules": [
         "business-content"
-      ]
-    },
-    {
-      "id": "capability:operators",
-      "family": "capability",
-      "description": "Connected-app operator workflows for setup audits, billing operations, program tracking, Google Workspace, and network optimization.",
-      "modules": [
-        "operator-workflows"
-      ]
-    },
-    {
-      "id": "capability:optimization",
-      "family": "capability",
-      "description": "Parallel execution, benchmarking, throughput, latency, and recursive decision-ledger skills.",
-      "modules": [
-        "optimization-workflows"
-      ]
-    },
-    {
-      "id": "capability:documentation-governance",
-      "family": "capability",
-      "description": "Optional documentation routing and deterministic read-only integrity audits.",
-      "modules": [
-        "documentation-governance"
-      ]
-    },
-    {
-      "id": "capability:prediction-markets",
-      "family": "capability",
-      "description": "Public, non-advisory prediction-market and Ito basket research workflows with gated Ito API access.",
-      "modules": [
-        "prediction-market-skills"
-      ]
-    },
-    {
-      "id": "capability:operator-desk-patterns",
-      "family": "capability",
-      "description": "Operator desk patterns for agents that draft, gate, and paper external counterparty interactions.",
-      "modules": [
-        "operator-desk-patterns"
-      ]
-    },
-    {
-      "id": "capability:ito-compute",
-      "family": "capability",
-      "description": "Authenticated It\u00f4 GPU inventory, RFQ, status, device revocation, and explicitly gated node-qualification workflows through the separately installed canonical CLI.",
-      "modules": [
-        "ito-compute"
-      ]
-    },
-    {
-      "id": "capability:nasiko-control-plane",
-      "family": "capability",
-      "description": "Experimental Nasiko CLI lifecycle bridge guidance for pinned installation, read-only status, qualified uninstall, and opt-in telemetry boundaries.",
-      "modules": [
-        "nasiko-control-plane"
-      ]
-    },
-    {
-      "id": "capability:social",
-      "family": "capability",
-      "description": "Social publishing and distribution skills.",
-      "modules": [
-        "social-distribution"
       ]
     },
     {
@@ -256,14 +176,6 @@
       "description": "Worktree and tmux orchestration runtime and workflow docs.",
       "modules": [
         "orchestration"
-      ]
-    },
-    {
-      "id": "lang:swift",
-      "family": "language",
-      "description": "Swift, SwiftUI, and Apple platform engineering guidance.",
-      "modules": [
-        "swift-apple"
       ]
     },
     {
@@ -375,46 +287,6 @@
       ]
     },
     {
-      "id": "capability:machine-learning",
-      "family": "capability",
-      "description": "Production machine-learning engineering workflows for data contracts, reproducible training, evaluation, deployment, monitoring, and rollback.",
-      "modules": [
-        "machine-learning"
-      ]
-    },
-    {
-      "id": "capability:supply-chain",
-      "family": "capability",
-      "description": "Supply chain, logistics, procurement, and manufacturing domain skills.",
-      "modules": [
-        "supply-chain-domain"
-      ]
-    },
-    {
-      "id": "capability:documentation-context",
-      "family": "capability",
-      "description": "Optional durable domain-context and ADR handoff workflow.",
-      "modules": [
-        "documentation-context"
-      ]
-    },
-    {
-      "id": "capability:documents",
-      "family": "capability",
-      "description": "Document processing, conversion, and translation skills.",
-      "modules": [
-        "document-processing"
-      ]
-    },
-    {
-      "id": "agent:architect",
-      "family": "agent",
-      "description": "System design and architecture agent.",
-      "modules": [
-        "agents-core"
-      ]
-    },
-    {
       "id": "agent:code-reviewer",
       "family": "agent",
       "description": "Code review agent for quality and security checks.",
@@ -439,86 +311,6 @@
       ]
     },
     {
-      "id": "agent:planner",
-      "family": "agent",
-      "description": "Feature implementation planning agent.",
-      "modules": [
-        "agents-core"
-      ]
-    },
-    {
-      "id": "agent:build-error-resolver",
-      "family": "agent",
-      "description": "Build error resolution agent.",
-      "modules": [
-        "agents-core"
-      ]
-    },
-    {
-      "id": "agent:e2e-runner",
-      "family": "agent",
-      "description": "Playwright E2E testing agent.",
-      "modules": [
-        "agents-core"
-      ]
-    },
-    {
-      "id": "agent:harmonyos-app-resolver",
-      "family": "agent",
-      "description": "HarmonyOS application development expert agent.",
-      "modules": [
-        "agents-core"
-      ]
-    },
-    {
-      "id": "agent:fsharp-reviewer",
-      "family": "agent",
-      "description": "F# code review agent for functional idioms, type safety, and .NET testing.",
-      "modules": [
-        "agents-core"
-      ]
-    },
-    {
-      "id": "agent:refactor-cleaner",
-      "family": "agent",
-      "description": "Dead code cleanup and refactoring agent.",
-      "modules": [
-        "agents-core"
-      ]
-    },
-    {
-      "id": "agent:doc-updater",
-      "family": "agent",
-      "description": "Documentation update agent.",
-      "modules": [
-        "agents-core"
-      ]
-    },
-    {
-      "id": "agent:mle-reviewer",
-      "family": "agent",
-      "description": "Production machine-learning engineering reviewer for ML pipelines, evals, serving, monitoring, and rollback.",
-      "modules": [
-        "agents-core"
-      ]
-    },
-    {
-      "id": "skill:plan-canvas",
-      "family": "skill",
-      "description": "Browser review canvas for plan artifacts: annotate, chat, approve or request changes.",
-      "modules": [
-        "workflow-quality"
-      ]
-    },
-    {
-      "id": "skill:unified-memory",
-      "family": "skill",
-      "description": "Cross-harness memory guidance that requires the separately installed ecc-universal CLI runtime.",
-      "modules": [
-        "skill-unified-memory"
-      ]
-    },
-    {
       "id": "skill:tdd-workflow",
       "family": "skill",
       "description": "Test-driven development workflow skill.",
@@ -535,99 +327,11 @@
       ]
     },
     {
-      "id": "skill:eval-harness",
-      "family": "skill",
-      "description": "Evaluation harness for AI regression testing.",
-      "modules": [
-        "workflow-quality"
-      ]
-    },
-    {
       "id": "skill:verification-loop",
       "family": "skill",
       "description": "Verification loop for code quality assurance.",
       "modules": [
         "workflow-quality"
-      ]
-    },
-    {
-      "id": "skill:windows-desktop-e2e",
-      "family": "skill",
-      "description": "E2E testing for Windows native desktop apps with pywinauto and Windows UI Automation.",
-      "modules": [
-        "workflow-quality"
-      ]
-    },
-    {
-      "id": "skill:strategic-compact",
-      "family": "skill",
-      "description": "Strategic context compaction for long sessions.",
-      "modules": [
-        "workflow-quality"
-      ]
-    },
-    {
-      "id": "skill:coding-standards",
-      "family": "skill",
-      "description": "Language-agnostic coding standards and best practices.",
-      "modules": [
-        "framework-language"
-      ]
-    },
-    {
-      "id": "skill:frontend-patterns",
-      "family": "skill",
-      "description": "React and frontend engineering patterns.",
-      "modules": [
-        "framework-language"
-      ]
-    },
-    {
-      "id": "skill:vue-patterns",
-      "family": "skill",
-      "description": "Vue.js 3 Composition API, reactivity, Pinia, Vue Router, and Nuxt SSR patterns.",
-      "modules": [
-        "framework-language"
-      ]
-    },
-    {
-      "id": "skill:backend-patterns",
-      "family": "skill",
-      "description": "API design, database, and backend engineering patterns.",
-      "modules": [
-        "framework-language"
-      ]
-    },
-    {
-      "id": "skill:security-review",
-      "family": "skill",
-      "description": "Security review checklist and vulnerability analysis.",
-      "modules": [
-        "security"
-      ]
-    },
-    {
-      "id": "skill:osint-investigation",
-      "family": "skill",
-      "description": "Adaptive public-source investigation with tool selection, evidence tracking, visual verification, and falsification.",
-      "modules": [
-        "research-apis"
-      ]
-    },
-    {
-      "id": "skill:deep-research",
-      "family": "skill",
-      "description": "Deep research and investigation workflows.",
-      "modules": [
-        "research-apis"
-      ]
-    },
-    {
-      "id": "skill:mle-workflow",
-      "family": "skill",
-      "description": "Production machine-learning engineering workflow for data contracts, reproducible training, evaluation, deployment, monitoring, and rollback.",
-      "modules": [
-        "machine-learning"
       ]
     },
     {
@@ -724,22 +428,6 @@
       "description": "Arabic (ar) translated reference docs installed to ~/.claude/docs/ar/.",
       "modules": [
         "docs-ar"
-      ]
-    },
-    {
-      "id": "capability:documentation-change-impact",
-      "family": "capability",
-      "description": "Optional read-only change-impact analysis workflow.",
-      "modules": [
-        "documentation-change-impact"
-      ]
-    },
-    {
-      "id": "capability:documentation-test-regression",
-      "family": "capability",
-      "description": "Optional test-collaboration and module-regression workflow.",
-      "modules": [
-        "documentation-test-regression"
       ]
     }
   ]

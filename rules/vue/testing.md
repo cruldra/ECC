@@ -47,7 +47,4 @@ await wrapper.find('button').trigger('click')
 expect(wrapper.emitted('bid')).toBeTruthy()
 ```
 
-## Reference
-
-- ECC skills: `frontend-patterns`, `vite-patterns`.
 - Docs: <https://test-utils.vuejs.org/api/> · <https://pinia.vuejs.org/cookbook/testing.html> · <https://vitest.dev/>

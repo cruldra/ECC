@@ -72,9 +72,9 @@ for (const adapter of listInstallTargetAdapters()) {
 test('Antigravity transforms preserve a conflicting agent and still update managed files', context => {
   const plan = createManifestInstallPlan({ ...context, target: 'antigravity', moduleIds: ['agents-core'] });
   const userOperation = plan.operations.find(item => (
-    item.sourceRelativePath.replace(/\\/g, '/') === 'agents/architect.md'
+    item.sourceRelativePath.replace(/\\/g, '/') === 'agents/code-architect.md'
   ));
-  assert.ok(userOperation, 'agent plan must include the architect source on every platform');
+  assert.ok(userOperation, 'agent plan must include the code-architect source on every platform');
   fs.mkdirSync(path.dirname(userOperation.destinationPath), { recursive: true });
   fs.writeFileSync(userOperation.destinationPath, 'My architect\n');
   applyInstallPlan(plan);

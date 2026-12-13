@@ -71,6 +71,3 @@ carton install
 carton exec prove -lr t/
 ```
 
-## Reference
-
-See skill: `perl-patterns` for comprehensive modern Perl patterns and idioms.

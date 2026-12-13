@@ -40,7 +40,6 @@
         "platform-configs",
         "workflow-quality",
         "framework-language",
-        "database",
         "orchestration"
       ]
     },
@@ -65,9 +64,7 @@
         "hooks-runtime",
         "platform-configs",
         "workflow-quality",
-        "research-apis",
-        "business-content",
-        "social-distribution"
+        "business-content"
       ]
     },
     "full": {
@@ -80,33 +77,15 @@
         "hooks-runtime",
         "platform-configs",
         "framework-language",
-        "database",
         "workflow-quality",
-        "documentation-governance",
-        "skill-unified-memory",
         "security",
-        "research-apis",
         "business-content",
-        "operator-workflows",
-        "optimization-workflows",
-        "prediction-market-skills",
-        "operator-desk-patterns",
-        "ito-compute",
-        "nasiko-control-plane",
-        "social-distribution",
         "media-generation",
         "stitch-design",
         "orchestration",
-        "swift-apple",
         "agentic-patterns",
         "devops-infra",
-        "machine-learning",
-        "supply-chain-domain",
-        "document-processing",
-        "documentation-context",
-        "hermes-hooks",
-        "documentation-change-impact",
-        "documentation-test-regression"
+        "hermes-hooks"
       ]
     }
   }

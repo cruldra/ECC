@@ -6,32 +6,30 @@ ECC agents come either from the `ecc@ecc` plugin (plugin-scoped names, `ecc:<nam
 They are invoked through the Agent tool with that `subagent_type`:
 
 ```text
-Agent(subagent_type: "ecc:planner", prompt: "...")
+Agent(subagent_type: "ecc:code-reviewer", prompt: "...")
 ```
 
 | Agent | Purpose | When to Use |
 |-------|---------|-------------|
-| ecc:planner | Implementation planning | Complex features, refactoring |
-| ecc:architect | System design | Architectural decisions |
+| ecc:code-architect | Feature architecture from existing patterns | Before building a feature |
+| ecc:code-explorer | Trace how existing code works | Understanding a feature or module |
 | ecc:tdd-guide | Test-driven development | New features, bug fixes |
 | ecc:code-reviewer | Code review | After writing code |
 | ecc:security-reviewer | Security analysis | Before commits |
-| ecc:build-error-resolver | Fix build errors | When build fails |
-| ecc:e2e-runner | E2E testing | Critical user flows |
-| ecc:refactor-cleaner | Dead code cleanup | Code maintenance |
-| ecc:doc-updater | Documentation | Updating docs |
-| ecc:rust-reviewer | Rust code review | Rust projects |
-| ecc:harmonyos-app-resolver | HarmonyOS app development | HarmonyOS/ArkTS projects |
+| ecc:python-reviewer / ecc:typescript-reviewer / ecc:react-reviewer / ecc:go-reviewer | Language-specific review | Code in that language |
+| ecc:database-reviewer | SQL, schema and migration review | Database changes |
+| ecc:a11y-architect | Accessibility | UI work |
+| ecc:commit-reviewer | Commit message review | Before committing |
+| ecc:pr-test-analyzer | Test coverage of a PR | Reviewing a PR |
 
-For the full roster of 69 agents, see `/ecc:ecc-guide`.
+The full roster is the `agents/` directory.
 
 ## Immediate Agent Usage
 
 No user prompt needed:
-1. Complex feature requests - Use **ecc:planner** agent
-2. Code just written/modified - Use **ecc:code-reviewer** agent
-3. Bug fix or new feature - Use **ecc:tdd-guide** agent
-4. Architectural decision - Use **ecc:architect** agent
+1. Code just written/modified - Use **ecc:code-reviewer** agent
+2. Bug fix or new feature - Use **ecc:tdd-guide** agent
+3. Architectural decision for a feature - Use **ecc:code-architect** agent
 
 ## Parallel Task Execution
 

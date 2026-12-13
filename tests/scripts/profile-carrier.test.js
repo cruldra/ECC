@@ -68,10 +68,10 @@ test('default carrier preview is a deterministic Lean Codex proposal', () => wit
 
 test('Full carrier keeps explicit exclusions and manual intent', () => withReadOnlyCli(run => {
   const { carrier } = payload(run(['carrier', 'full@1', '--selection', 'manual',
-    '--exclude', 'skill:python-patterns', '--json']));
+    '--exclude', 'skill:tdd-workflow', '--json']));
   assert.equal(carrier.selectionMode, 'manual');
-  assert.ok(carrier.excludedIds.includes('skill:python-patterns'));
-  assert.ok(carrier.files.every(file => file.skillId !== 'skill:python-patterns'));
+  assert.ok(carrier.excludedIds.includes('skill:tdd-workflow'));
+  assert.ok(carrier.files.every(file => file.skillId !== 'skill:tdd-workflow'));
 }));
 
 test('every implemented layout remains explicitly native-unobserved', () => withReadOnlyCli(run => {

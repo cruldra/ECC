@@ -81,6 +81,8 @@
 
 ## 最新动态
 
+### v2.2.94 — 精简 ECC：按最近 3 个月 CC 会话的实际调用记录，删掉没用过的 306 个技能、57 个子代理、89 个命令，连同 `.agents`、`.kiro`、`.cursor`、`.opencode` 里的副本、各语言译文和专属测试；只留用过的、fork 自有的和 Stitch 技能，共 35 个技能、13 个子代理、9 个命令（continuous-learning 两个技能因为 hook 还在调用而保留）；规则里指向已删技能的引用和子代理名册、安装模块与组件、pi 清单、OpenCode 配置、context profile 与触发词清单、Codex 全局状态检查同步更新（2026年12月）
+
 ### v2.2.94 — 引入 Google Stitch：新增 11 个 `stitch-*` 技能（从 google-labs-code/stitch-skills 同步，统一改名为 `stitch-` 前缀并改好互相引用，React Native、Web3 仪表盘、多页建站循环、Remotion 视频 5 个用不上的不收），以后跑 `node scripts/sync-stitch-skills.js` 一条命令同步上游，每个技能的 `UPSTREAM.json` 记录来源提交；`.mcp.json` 默认带上 `stitch` MCP，key 从环境变量 `STITCH_API_KEY` 读取；ui-prototyping 去掉 Figma 插件路线，改成先问用 Stitch 还是 OpenPencil，新页面和改版推荐 Stitch（产品外观从代码提取成 `docs/prototype/DESIGN.md`，截图和 HTML 下载到 `docs/prototype/<feature>/stitch/`，用评论附截图挂到工单），改已有页面和组件配图继续用 OpenPencil；同时删掉仓库里残留的 Figma 原型和 fake-figma 脚本（2026年12月）
 
 ### v2.2.93 — closing-custom-dev-deals 移除 `prototype-starter` 三段式网页原型脚手架、配套测试与 `SKILL.md` 的「原型怎么做」章节，保留接单四道闸门、报价模板、合同条款与加密保险箱（2026年12月）
@@ -433,7 +435,7 @@ Copy-Item -Recurse rules/typescript "$HOME/.claude/rules/"
 /plugin list ecc@ecc
 ```
 
-**搞定！** 你现在可以使用 70 个智能体、341 项技能和 98 个命令了。
+**搞定！** 你现在可以使用 13 个智能体、35 项技能和 9 个命令了。
 
 ***
 
@@ -1345,9 +1347,9 @@ opencode
 
 | 功能特性 | Claude Code   | OpenCode | 状态 |
 |---------|---------------|----------|--------|
-| 智能体 | PASS: 70 个    | PASS: 12 个 | **Claude Code 领先** |
-| 命令 | PASS: 98 个    | PASS: 35 个 | **Claude Code 领先** |
-| 技能 | PASS: 341 项   | PASS: 37 项 | **Claude Code 领先** |
+| 智能体 | PASS: 13 个    | PASS: 12 个 | **Claude Code 领先** |
+| 命令 | PASS: 9 个    | PASS: 35 个 | **Claude Code 领先** |
+| 技能 | PASS: 35 项   | PASS: 37 项 | **Claude Code 领先** |
 | 钩子 | PASS: 8 种事件类型 | PASS: 11 种事件 | **OpenCode 更多！** |
 | 规则 | PASS: 29 条    | PASS: 13 条指令 | **Claude Code 领先** |
 | MCP 服务器 | PASS: 14 个    | PASS: 完整 | **完全对等** |
@@ -1453,9 +1455,9 @@ ECC 是**第一个最大化利用每个主要 AI 编码工具的插件**。以�
 
 | 功能特性 | Claude Code           | Cursor IDE | Codex CLI | OpenCode |
 |---------|-----------------------|------------|-----------|----------|
-| **智能体** | 70                    | 共享 (AGENTS.md) | 共享 (AGENTS.md) | 12 |
-| **命令** | 98                    | 共享 | 基于指令 | 35 |
-| **技能** | 341                   | 共享 | 10 (原生格式) | 37 |
+| **智能体** | 13                    | 共享 (AGENTS.md) | 共享 (AGENTS.md) | 12 |
+| **命令** | 9                    | 共享 | 基于指令 | 35 |
+| **技能** | 35                   | 共享 | 10 (原生格式) | 37 |
 | **钩子事件** | 8 种类型                 | 15 种类型 | SessionStart（1 种类型） | 11 种类型 |
 | **钩子脚本** | 20+ 个脚本               | 16 个脚本 (DRY 适配器) | 1 个 SessionStart 引导脚本 | 插件钩子 |
 | **规则** | 34 (通用 + 语言)          | 34 (YAML 前页) | 基于指令 | 13 条指令 |

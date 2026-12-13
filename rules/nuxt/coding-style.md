@@ -40,8 +40,5 @@ Three distinct files, do not conflate.
 - `app.head` in `nuxt.config.ts` takes static values only.
 - Reactive meta goes through `useHead` / `useSeoMeta` in component setup, never via `app.head`.
 
-## Reference
-
-- ECC skills: `nuxt4-patterns`, `vite-patterns`, `frontend-patterns`.
 - [Nuxt directory structure](https://nuxt.com/docs/guide/directory-structure/app)
 - [Nuxt configuration](https://nuxt.com/docs/api/nuxt-config)

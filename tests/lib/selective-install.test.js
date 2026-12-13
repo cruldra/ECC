@@ -76,23 +76,23 @@ function runTests() {
       'node', 'install-apply.js',
       '--with', 'lang:typescript',
       '--with', 'framework:nextjs',
-      '--with', 'capability:database',
+      '--with', 'capability:stitch-design',
     ]);
     assert.deepStrictEqual(parsed.includeComponentIds, [
       'lang:typescript',
       'framework:nextjs',
-      'capability:database',
+      'capability:stitch-design',
     ]);
   })) passed++; else failed++;
 
   if (test('parses --skills as skill component selections', () => {
     const parsed = parseInstallArgs([
       'node', 'install-apply.js',
-      '--skills', 'continuous-learning-v2,security-review',
+      '--skills', 'continuous-learning-v2,grilling',
     ]);
     assert.deepStrictEqual(parsed.includeComponentIds, [
       'skill:continuous-learning-v2',
-      'skill:security-review',
+      'skill:grilling',
     ]);
   })) passed++; else failed++;
 
@@ -109,11 +109,11 @@ function runTests() {
       'node', 'install-apply.js',
       '--profile', 'full',
       '--without', 'capability:media',
-      '--without', 'capability:social',
+      '--without', 'capability:content',
     ]);
     assert.deepStrictEqual(parsed.excludeComponentIds, [
       'capability:media',
-      'capability:social',
+      'capability:content',
     ]);
   })) passed++; else failed++;
 
@@ -226,10 +226,10 @@ function runTests() {
       profileId: 'full',
       moduleIds: [],
       includeComponentIds: [],
-      excludeComponentIds: ['capability:media', 'capability:media', 'capability:social'],
+      excludeComponentIds: ['capability:media', 'capability:media', 'capability:content'],
       languages: [],
     });
-    assert.deepStrictEqual(request.excludeComponentIds, ['capability:media', 'capability:social']);
+    assert.deepStrictEqual(request.excludeComponentIds, ['capability:media', 'capability:content']);
   })) passed++; else failed++;
 
   // ─── Component Catalog Validation ───
@@ -254,7 +254,7 @@ function runTests() {
 
   if (test('component catalog includes capability: family entries', () => {
     const components = listInstallComponents({ family: 'capability' });
-    assert.ok(components.some(c => c.id === 'capability:database'), 'Should have capability:database');
+    assert.ok(components.some(c => c.id === 'capability:stitch-design'), 'Should have capability:stitch-design');
     assert.ok(components.some(c => c.id === 'capability:security'), 'Should have capability:security');
     assert.ok(components.some(c => c.id === 'capability:orchestration'), 'Should have capability:orchestration');
   })) passed++; else failed++;
@@ -303,13 +303,13 @@ function runTests() {
 
   if (test('multiple --with flags union their modules', () => {
     const plan = resolveInstallPlan({
-      includeComponentIds: ['lang:typescript', 'capability:database'],
+      includeComponentIds: ['lang:typescript', 'capability:stitch-design'],
       target: 'claude',
     });
     assert.ok(plan.selectedModuleIds.includes('framework-language'),
       'Should include framework-language from lang:typescript');
-    assert.ok(plan.selectedModuleIds.includes('database'),
-      'Should include database from capability:database');
+    assert.ok(plan.selectedModuleIds.includes('stitch-design'),
+      'Should include stitch-design from capability:stitch-design');
   })) passed++; else failed++;
 
   // ─── Install Plan Resolution with --without ───
@@ -327,21 +327,21 @@ function runTests() {
     // rest of developer profile should remain
     assert.ok(plan.selectedModuleIds.includes('rules-core'));
     assert.ok(plan.selectedModuleIds.includes('framework-language'));
-    assert.ok(plan.selectedModuleIds.includes('database'));
+    assert.ok(plan.selectedModuleIds.includes('workflow-quality'));
   })) passed++; else failed++;
 
   if (test('multiple --without flags exclude multiple modules', () => {
     const plan = resolveInstallPlan({
       profileId: 'full',
-      excludeComponentIds: ['capability:media', 'capability:social', 'capability:supply-chain'],
+      excludeComponentIds: ['capability:media', 'capability:content', 'capability:stitch-design'],
       target: 'claude',
     });
     assert.ok(!plan.selectedModuleIds.includes('media-generation'));
-    assert.ok(!plan.selectedModuleIds.includes('social-distribution'));
-    assert.ok(!plan.selectedModuleIds.includes('supply-chain-domain'));
+    assert.ok(!plan.selectedModuleIds.includes('business-content'));
+    assert.ok(!plan.selectedModuleIds.includes('stitch-design'));
     assert.ok(plan.excludedModuleIds.includes('media-generation'));
-    assert.ok(plan.excludedModuleIds.includes('social-distribution'));
-    assert.ok(plan.excludedModuleIds.includes('supply-chain-domain'));
+    assert.ok(plan.excludedModuleIds.includes('business-content'));
+    assert.ok(plan.excludedModuleIds.includes('stitch-design'));
   })) passed++; else failed++;
 
   // ─── Combined --with + --without ───
@@ -364,8 +364,8 @@ function runTests() {
   if (test('--without on a dependency of --with raises an error', () => {
     assert.throws(
       () => resolveInstallPlan({
-        includeComponentIds: ['capability:social'],
-        excludeComponentIds: ['capability:content'],
+        includeComponentIds: ['capability:security'],
+        excludeComponentIds: ['baseline:workflow'],
       }),
       /depends on excluded module/
     );
@@ -658,9 +658,9 @@ function runTests() {
       });
 
       const claudeRoot = path.join(homeDir, '.claude');
-      // Security skill should be installed (from --with)
-      assert.ok(fs.existsSync(path.join(claudeRoot, 'skills', 'security-review', 'SKILL.md')),
-        'Should install security-review skill from --with');
+      // Security guide should be installed (from --with)
+      assert.ok(fs.existsSync(path.join(claudeRoot, 'the-security-guide.md')),
+        'Should install the security guide from --with');
       // Core profile modules should be installed
       assert.ok(fs.existsSync(path.join(claudeRoot, 'rules', 'ecc', 'common', 'coding-style.md')),
         'Should install core rules');
@@ -699,9 +699,9 @@ function runTests() {
       });
 
       const claudeRoot = path.join(homeDir, '.claude');
-      // Orchestration skills should NOT be installed (from --without)
-      assert.ok(!fs.existsSync(path.join(claudeRoot, 'skills', 'dmux-workflows', 'SKILL.md')),
-        'Should not install orchestration skills');
+      // Orchestration scripts should NOT be installed (from --without)
+      assert.ok(!fs.existsSync(path.join(claudeRoot, 'scripts', 'orchestrate-worktrees.js')),
+        'Should not install orchestration scripts');
       // Developer profile base modules should be installed
       assert.ok(fs.existsSync(path.join(claudeRoot, 'rules', 'ecc', 'common', 'coding-style.md')),
         'Should install core rules');
@@ -739,7 +739,7 @@ function runTests() {
 
       const claudeRoot = path.join(homeDir, '.claude');
       // framework-language skill (from lang:typescript) should be installed
-      assert.ok(fs.existsSync(path.join(claudeRoot, 'skills', 'coding-standards', 'SKILL.md')),
+      assert.ok(fs.existsSync(path.join(claudeRoot, 'skills', 'organizing-code', 'SKILL.md')),
         'Should install framework-language skills');
       // Its dependencies should be installed
       assert.ok(fs.existsSync(path.join(claudeRoot, 'rules', 'ecc', 'common', 'coding-style.md')),
@@ -805,7 +805,7 @@ function runTests() {
       const output = execFileSync('node', [
         scriptPath,
         '--profile', 'core',
-        '--with', 'capability:database',
+        '--with', 'capability:stitch-design',
         '--without', 'baseline:hooks',
         '--dry-run',
         '--json',
@@ -820,8 +820,8 @@ function runTests() {
       assert.strictEqual(json.dryRun, true);
       assert.ok(json.plan, 'Should include plan object');
       assert.ok(
-        json.plan.includedComponentIds.includes('capability:database'),
-        'JSON output should include capability:database in included components'
+        json.plan.includedComponentIds.includes('capability:stitch-design'),
+        'JSON output should include capability:stitch-design in included components'
       );
       assert.ok(
         json.plan.excludedComponentIds.includes('baseline:hooks'),

@@ -348,14 +348,14 @@ function runTests() {
 
     assert.ok(
       plan.operations.some(operation => (
-        normalizedRelativePath(operation.sourceRelativePath) === 'agents/architect.md'
-        && operation.destinationPath === path.join(projectRoot, '.cursor', 'agents', 'ecc-architect.md')
+        normalizedRelativePath(operation.sourceRelativePath) === 'agents/code-architect.md'
+        && operation.destinationPath === path.join(projectRoot, '.cursor', 'agents', 'ecc-code-architect.md')
       )),
       'Should prefix Cursor agent files with ecc-'
     );
     assert.ok(
       !plan.operations.some(operation => (
-        operation.destinationPath === path.join(projectRoot, '.cursor', 'agents', 'architect.md')
+        operation.destinationPath === path.join(projectRoot, '.cursor', 'agents', 'code-architect.md')
       )),
       'Should not write bare Cursor agent filenames'
     );

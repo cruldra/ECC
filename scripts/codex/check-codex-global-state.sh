@@ -127,20 +127,6 @@ if [[ -f "$CONFIG_FILE" ]]; then
 fi
 
 declare -a required_skills=(
-  api-design
-  article-writing
-  backend-patterns
-  coding-standards
-  content-engine
-  e2e-testing
-  eval-harness
-  frontend-patterns
-  frontend-slides
-  investor-materials
-  investor-outreach
-  market-research
-  security-review
-  strategic-compact
   tdd-workflow
   verification-loop
 )
@@ -157,7 +143,7 @@ if [[ -d "$SKILLS_DIR" ]]; then
   done
 
   if [[ "$missing_skills" -eq 0 ]]; then
-    ok "All 16 ECC skills are present in $SKILLS_DIR"
+    ok "All ${#required_skills[@]} ECC skills are present in $SKILLS_DIR"
   else
     warn "$missing_skills ECC skills missing from $SKILLS_DIR (install via ECC installer or npx skills)"
   fi
@@ -177,11 +163,27 @@ else
   fail "Extension prompts manifest missing"
 fi
 
-command_prompts_count="$(find "$PROMPTS_DIR" -maxdepth 1 -type f -name 'ecc-*.md' 2>/dev/null | wc -l | tr -d ' ')"
-if [[ "$command_prompts_count" -ge 43 ]]; then
-  ok "ECC prompts count is $command_prompts_count (expected >= 43)"
+# The sync writes one manifest line per generated prompt, so the manifests,
+# not a fixed number, say how many prompts must exist.
+expected_prompts=0
+missing_prompts=0
+for prompt_manifest in "$PROMPTS_DIR/ecc-prompts-manifest.txt" "$PROMPTS_DIR/ecc-extension-prompts-manifest.txt"; do
+  [[ -f "$prompt_manifest" ]] || continue
+  while IFS= read -r prompt_name || [[ -n "$prompt_name" ]]; do
+    [[ -n "$prompt_name" ]] || continue
+    expected_prompts=$((expected_prompts + 1))
+    if [[ ! -f "$PROMPTS_DIR/$prompt_name" ]]; then
+      printf '  - missing prompt: %s\n' "$prompt_name"
+      missing_prompts=$((missing_prompts + 1))
+    fi
+  done < "$prompt_manifest"
+done
+if [[ "$expected_prompts" -eq 0 ]]; then
+  fail "No ECC prompts are listed in the prompt manifests"
+elif [[ "$missing_prompts" -eq 0 ]]; then
+  ok "All $expected_prompts ECC prompts listed in the prompt manifests are present"
 else
-  fail "ECC prompts count is $command_prompts_count (expected >= 43)"
+  fail "$missing_prompts of $expected_prompts ECC prompts listed in the prompt manifests are missing"
 fi
 
 hooks_path="$(git config --global --get core.hooksPath || true)"

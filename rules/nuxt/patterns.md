@@ -46,9 +46,6 @@ Load-bearing. Pick by render timing, not habit.
 - `useAsyncData` payload uses `devalue` (Date/Map/Set/refs survive). A `server/api` response is `JSON.stringify`-only, so define `toJSON()` for non-JSON types.
 - Shrink payload with `pick` / `transform`. This reduces serialized size, it does not skip the fetch.
 
-## Reference
-
-- ECC skills: `nuxt4-patterns`, `vite-patterns`, `frontend-patterns`.
 - [Nuxt data fetching](https://nuxt.com/docs/getting-started/data-fetching)
 - [Nuxt state management](https://nuxt.com/docs/getting-started/state-management)
 - [Nuxt server engine (Nitro)](https://nuxt.com/docs/guide/directory-structure/server)

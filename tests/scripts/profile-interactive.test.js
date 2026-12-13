@@ -7,7 +7,7 @@ const { spawnSync } = require('node:child_process');
 const test = require('node:test');
 const CLI = path.resolve(__dirname, '../../scripts/ecc.js');
 const task = { sessionId: 'stdin-session', taskId: 'stdin-task', revision: 1,
-  phase: 'implement', explicitIds: ['skill:python-patterns'] };
+  phase: 'implement', explicitIds: ['skill:verification-loop'] };
 function invoke(args, input) {
   return spawnSync(process.execPath, [CLI, 'profile', ...args, '--json'], {
     input, encoding: 'utf8', timeout: 30000, maxBuffer: 1024 * 1024 });
@@ -16,7 +16,7 @@ function invoke(args, input) {
 test('resolve accepts bounded task JSON on stdin without creating task files', () => {
   const result = invoke(['resolve', '--task-input', '-', '--load'], JSON.stringify(task));
   assert.equal(result.status, 0, result.stdout);
-  assert.deepEqual(JSON.parse(result.stdout).selection.loadedIds, ['skill:python-patterns']);
+  assert.deepEqual(JSON.parse(result.stdout).selection.loadedIds, ['skill:verification-loop']);
 });
 
 test('stdin task JSON rejects overflow, malformed UTF-8, NUL, and invalid JSON', () => {

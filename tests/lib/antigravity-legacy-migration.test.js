@@ -600,15 +600,15 @@ function runTests() {
     const homeDir = fs.mkdtempSync(path.join(os.tmpdir(), 'antigravity-home-'));
     const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'antigravity-transform-health-'));
     try {
-      const sourcePath = path.join(REPO_ROOT, 'agents', 'architect.md');
+      const sourcePath = path.join(REPO_ROOT, 'agents', 'code-architect.md');
       const targetRoot = path.join(projectRoot, '.agents');
       const installStatePath = path.join(targetRoot, 'ecc-install-state.json');
       const operation = {
         kind: 'copy-file',
         moduleId: 'agents-core',
         sourcePath,
-        sourceRelativePath: 'agents/architect.md',
-        destinationPath: path.join(targetRoot, 'agents', 'architect.md'),
+        sourceRelativePath: 'agents/code-architect.md',
+        destinationPath: path.join(targetRoot, 'agents', 'code-architect.md'),
         strategy: 'copy-file',
         ownership: 'managed',
         scaffoldOnly: false,
@@ -655,7 +655,12 @@ function runTests() {
   if (test('applies a declared Antigravity transform without link-index metadata', () => {
     const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'antigravity-transform-only-'));
     try {
-      const sourcePath = path.join(REPO_ROOT, 'agents', 'architect.md');
+      // A real agent plus the Claude-only `color` key, which the transform must drop.
+      const sourcePath = path.join(projectRoot, 'source', 'agents', 'code-architect.md');
+      const realAgent = fs.readFileSync(path.join(REPO_ROOT, 'agents', 'code-architect.md'), 'utf8');
+      fs.mkdirSync(path.dirname(sourcePath), { recursive: true });
+      fs.writeFileSync(sourcePath, realAgent.replace(/^---\n/, '---\ncolor: teal\n'));
+      assert.ok(fs.readFileSync(sourcePath, 'utf8').includes('color: teal'));
       const targetRoot = path.join(projectRoot, '.agents');
       const installStatePath = path.join(targetRoot, 'ecc-install-state.json');
       const operation = {
@@ -663,7 +668,7 @@ function runTests() {
         moduleId: 'agents-core',
         sourcePath,
         sourceRelativePath: null,
-        destinationPath: path.join(targetRoot, 'agents', 'architect.md'),
+        destinationPath: path.join(targetRoot, 'agents', 'code-architect.md'),
         strategy: 'copy-file',
         ownership: 'managed',
         scaffoldOnly: false,

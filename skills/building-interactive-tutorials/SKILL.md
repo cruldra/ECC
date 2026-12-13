@@ -20,7 +20,7 @@ Two rules hold both together: every number on the page comes from running the re
 - Before a fix or an optimization: lay out how the current code works and where it breaks, then the solution, as a change page (梳理现有机制再给方案, 现状和方案).
 - Building a new 3D view for a concept neither 3D view (data flow, component graph) can show.
 
-Not for slide decks (`frontend-slides`), videos (`manim-video`, `remotion-video-creation`), or a standalone diagram (`diagram-design`).
+Not for slide decks, videos, or a standalone diagram (`diagram-design`).
 
 ## How It Works
 

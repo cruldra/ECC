@@ -91,61 +91,18 @@ function runTests() {
     assert.match(result.stdout, /npx ecc-universal plan --profile minimal --target claude --with capability:security/);
   })) passed++; else failed++;
 
-  if (test('recommends machine-learning component and reviewer agent', () => {
-    const result = run(['mlops', 'training', 'model', 'deployment', '--json']);
+  if (test('does not make review a fuzzy alias for reviewer agents', () => {
+    const result = run(['security', 'review', '--json', '--limit', '10']);
 
     assert.strictEqual(result.status, 0, result.stderr);
     const payload = parseJson(result.stdout);
-    const capabilityIndex = findMatchIndex(payload, 'capability:machine-learning');
-    const reviewerIndex = findMatchIndex(payload, 'agent:mle-reviewer');
-    assert.ok(capabilityIndex >= 0, 'Should include capability:machine-learning');
-    assert.ok(reviewerIndex >= 0, 'Should include agent:mle-reviewer');
-    assert.ok(capabilityIndex < reviewerIndex,
-      'The workflow capability should rank ahead of the reviewer agent for broad MLE setup queries');
-    assert.ok(findMatch(payload, 'capability:machine-learning').installCommand.includes('--with capability:machine-learning'));
-    assert.ok(!payload.profiles.some(profile => profile.id === 'mle'));
-  })) passed++; else failed++;
-
-  if (test('matches tokenized model review queries without making review a generic alias', () => {
-    const result = run(['model', 'review', '--json']);
-
-    assert.strictEqual(result.status, 0, result.stderr);
-    const payload = parseJson(result.stdout);
-    const capabilityIndex = findMatchIndex(payload, 'capability:machine-learning');
-    const securityIndex = findMatchIndex(payload, 'capability:security');
-    const reviewerIndex = findMatchIndex(payload, 'agent:mle-reviewer');
-    const codeReviewerIndex = findMatchIndex(payload, 'agent:code-reviewer');
-    const reviewer = findMatch(payload, 'agent:mle-reviewer');
-    assert.ok(reviewer, 'Should include agent:mle-reviewer');
-    assert.ok(reviewer.reasons.includes('matched "model"'));
+    const reviewer = findMatch(payload, 'agent:security-reviewer');
+    assert.ok(reviewer, 'Should include agent:security-reviewer');
+    assert.ok(reviewer.reasons.includes('matched "security"'));
     assert.ok(!reviewer.reasons.includes('matched "review"'));
     assert.ok(!reviewer.reasons.includes('fuzzy matched "review"'));
-    assert.ok(capabilityIndex >= 0, 'Should include capability:machine-learning');
-    assert.ok(securityIndex < 0 || capabilityIndex < securityIndex,
-      'Model review queries should prefer the MLE capability over generic security review');
-    assert.ok(codeReviewerIndex < 0 || reviewerIndex < codeReviewerIndex,
-      'Model review queries should prefer the MLE reviewer over generic code review');
-  })) passed++; else failed++;
-
-  if (test('surfaces MLE reviewer for PyTorch model review queries', () => {
-    const result = run(['pytorch', 'model', 'review', '--json']);
-
-    assert.strictEqual(result.status, 0, result.stderr);
-    const payload = parseJson(result.stdout);
-    const reviewer = findMatch(payload, 'agent:mle-reviewer');
-    assert.ok(findMatch(payload, 'capability:machine-learning'), 'Should include capability:machine-learning');
-    assert.ok(reviewer, 'Should include agent:mle-reviewer');
-    assert.ok(reviewer.reasons.includes('matched "pytorch"'));
-  })) passed++; else failed++;
-
-  if (test('does not route generic review queries to MLE components', () => {
-    const result = run(['review', '--json']);
-
-    assert.strictEqual(result.status, 0, result.stderr);
-    const payload = parseJson(result.stdout);
-    assert.ok(!findMatch(payload, 'capability:machine-learning'));
-    assert.ok(!findMatch(payload, 'agent:mle-reviewer'));
-    assert.ok(!payload.profiles.some(profile => profile.id === 'mle'));
+    assert.ok(findMatchIndex(payload, 'capability:security') < findMatchIndex(payload, 'agent:security-reviewer'),
+      'The security capability should rank ahead of the reviewer agent for broad security review queries');
   })) passed++; else failed++;
 
   if (test('works from outside the ECC repository', () => {

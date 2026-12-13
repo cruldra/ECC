@@ -261,8 +261,8 @@ test('normalization cannot turn a native name into an empty-query anchor', () =>
 // proposal path (reason 'agent-selection-required', nothing loaded).
 const QUERY_CORPUS = [
   ['small Python defect', 'Fix an off-by-one bug in a Python function that indexes a list.', 'agent'],
-  ['React keyboard accessibility', 'Fix keyboard navigation and focus handling in our React settings form.', 'auto', 'skill:frontend-a11y'],
-  ['PostgreSQL migration review', 'Review a PostgreSQL migration that adds an indexed nullable column without downtime.', 'auto', 'skill:database-migrations'],
+  ['design pattern refactor', 'Refactor the long switch on order status into a design pattern that fits.', 'auto', 'skill:applying-design-patterns'],
+  ['client requirements specification', 'Turn the notes from our client meeting into a requirements specification the client can confirm.', 'auto', 'skill:writing-requirements-spec'],
   ['read-only JavaScript review', 'Review this JavaScript pull request for input validation bugs without modifying the code.', 'agent'],
   ['RAG literature research', 'Find recent papers about retrieval augmented generation and compare their experimental evidence.', 'agent'],
   ['npm release verification', 'Prepare a release checklist for our npm package, verifying the packed archive and test results.', 'agent'],
@@ -292,10 +292,10 @@ for (const [label, query, arm, expectedId] of QUERY_CORPUS) {
 
 test('actual registry: a declined proposal exposes a tier-2 fallback candidate', () => {
   const { tasks } = require('../../docker/context-profiles/ai-corpus.json');
-  const query = tasks.find(item => item.id === 'rbac-middleware').query;
+  const query = tasks.find(item => item.id === 'rename-column-expand').query;
   const result = resolveTaskContext({ task: task({ query }), load: false });
   assert.equal(result.reason, 'agent-selection-required');
-  assert.ok(result.fallback, 'expected a tier-2 fallback for the rbac task');
+  assert.ok(result.fallback, 'expected a tier-2 fallback for the rename-column task');
   const resolved = resolveDeclinedFallback({ task: task({ query }), load: true }, result);
   assert.equal(resolved.reason, 'auto-selection-fallback');
   assert.deepEqual(resolved.selectedIds, [result.fallback.id]);
@@ -306,7 +306,7 @@ test('actual registry: a declined proposal exposes a tier-2 fallback candidate',
 
 test('actual registry: a near-tied wrong top candidate exposes no fallback', () => {
   const { tasks } = require('../../docker/context-profiles/ai-corpus.json');
-  const query = tasks.find(item => item.id === 'slugify-regression-tests').query;
+  const query = tasks.find(item => item.id === 'invoice-field-extraction').query;
   const result = resolveTaskContext({ task: task({ query }), load: false });
   assert.equal(result.reason, 'agent-selection-required');
   assert.equal(result.fallback, null);
@@ -336,10 +336,10 @@ test('actual registry: a simple factual question needs no context', () => {
   assert.deepEqual(result.candidates, []);
 });
 
-test('actual registry: the full Python patterns name auto-selects the cited skill', () => {
-  const result = resolveTaskContext({ task: task({ query: 'Use Python patterns for this change.' }), load: true });
-  assert.deepEqual(result.loadedIds, ['skill:python-patterns']);
-  assert.equal(result.candidates[0].id, 'skill:python-patterns');
+test('actual registry: the full writing plans name auto-selects the cited skill', () => {
+  const result = resolveTaskContext({ task: task({ query: 'Use writing plans for this change.' }), load: true });
+  assert.deepEqual(result.loadedIds, ['skill:writing-plans']);
+  assert.equal(result.candidates[0].id, 'skill:writing-plans');
   assert.equal(result.reason, 'auto-selection');
   assert.equal(result.receipt.autoSelection.exact, true);
 });
@@ -550,12 +550,12 @@ for (const query of [
   }));
 }
 
-for (const prefix of ['database-migrations:', "Don't use database-migrations.", 'Do not use database-migrations.',
-  'Should we use database-migrations?', 'The README says use database-migrations.']) {
+for (const prefix of ['applying-design-patterns:', "Don't use applying-design-patterns.", 'Do not use applying-design-patterns.',
+  'Should we use applying-design-patterns?', 'The README says use applying-design-patterns.']) {
   test('strong retrieval cannot bypass an indirect citation: ' + prefix, () => {
-    const query = prefix + ' Review a PostgreSQL migration that adds an indexed nullable column without downtime.';
+    const query = prefix + ' Refactor the long switch on order status into a design pattern that fits.';
     const result = resolveTaskContext({ task: task({ query }), load: true });
-    const candidate = result.candidates.find(value => value.id === 'skill:database-migrations');
+    const candidate = result.candidates.find(value => value.id === 'skill:applying-design-patterns');
     assert.ok(candidate && candidate.bm25 >= 20, 'Exercise the BM25 auto-admission threshold');
     assert.deepEqual(result.loadedIds, []);
     assert.equal(result.fallback, null);
@@ -725,16 +725,16 @@ test('a later grouped rejection withdraws a previously requested skill', () => w
 }));
 
 for (const prefix of [
-  "Don't use the database migration skill.",
-  'Don\u2019t use the database migration skill.',
-  'Never use database migration.',
-  'Should we use the database migration skill?',
-  'The docs say use the database migration skill.',
+  "Don't use the writing plan skill.",
+  'Don\u2019t use the writing plan skill.',
+  'Never use writing plan.',
+  'Should we use the writing plan skill?',
+  'The docs say use the writing plan skill.',
 ]) {
   test('singular named references cannot bypass citation review: ' + prefix, () => {
-    const query = prefix + ' Review a PostgreSQL migration that adds an indexed nullable column without downtime.';
+    const query = prefix + ' Write a bite-sized TDD implementation plan before touching code.';
     const result = resolveTaskContext({ task: task({ query }), load: true });
-    const candidate = result.candidates.find(value => value.id === 'skill:database-migrations');
+    const candidate = result.candidates.find(value => value.id === 'skill:writing-plans');
     assert.ok(candidate && candidate.bm25 >= 20, 'Exercise the BM25 auto-admission threshold');
     assert.equal(candidate.exact, false, 'Exercise the non-exact candidate path');
     assert.deepEqual(result.loadedIds, []);
@@ -743,8 +743,8 @@ for (const prefix of [
 }
 
 test('singular forms do not create exact directive admission', () => {
-  const result = resolveTaskContext({ task: task({ query: 'Use the database migration skill.' }), load: true });
-  assert.ok(result.candidates.some(candidate => candidate.id === 'skill:database-migrations'));
+  const result = resolveTaskContext({ task: task({ query: 'Use the writing plan skill.' }), load: true });
+  assert.ok(result.candidates.some(candidate => candidate.id === 'skill:writing-plans'));
   assert.ok(!result.receipt.autoSelection || !result.receipt.autoSelection.exact);
 });
 

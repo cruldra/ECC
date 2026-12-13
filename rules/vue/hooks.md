@@ -39,7 +39,4 @@ vue-tsc --noEmit
 
 - Run lint and format per-file first, then the project-wide typecheck last so type errors reflect the formatted source.
 
-## Reference
-
-- ECC skills: `frontend-patterns`, `vite-patterns`.
 - Docs: <https://github.com/vuejs/language-tools> (vue-tsc) · <https://eslint.vuejs.org/> · <https://github.com/feature-sliced/steiger>

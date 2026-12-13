@@ -97,12 +97,12 @@ const tests = [
     assert.ok(success(run(['preview', 'full@1', '--target', 'claude', '--selection', 'manual', '--json'])).plan);
   })],
   ['explicit includes and exclusions remain inspection only', () => withFixture(run => {
-    success(run(['preview', '--target', 'codex', '--include', 'skill:security-review',
-      '--exclude', 'skill:python-patterns', '--json']));
+    success(run(['preview', '--target', 'codex', '--include', 'skill:tdd-workflow',
+      '--exclude', 'skill:verification-loop', '--json']));
   })],
   ['exact-ID explanation includes an entry and never invokes the skill', () => withFixture(run => {
-    const payload = success(run(['explain', 'skill:security-review', '--target', 'codex', '--json']));
-    assert.strictEqual(payload.entry.id, 'skill:security-review');
+    const payload = success(run(['explain', 'skill:tdd-workflow', '--target', 'codex', '--json']));
+    assert.strictEqual(payload.entry.id, 'skill:tdd-workflow');
     assert.strictEqual(payload.activation, 'unobserved');
   })],
   ['text output identifies estimates and unobserved runtime state', () => withFixture(run => {
@@ -126,8 +126,8 @@ const tests = [
     for (const args of [
       ['show', 'lean@1', '--json'],
       ['preview', 'lean@1', '--target', 'codex', '--selection', 'auto',
-        '--include', 'skill:security-review', '--exclude', 'skill:python-patterns', '--json'],
-      ['explain', 'skill:ecc-guide', '--target', 'codex', '--json'],
+        '--include', 'skill:tdd-workflow', '--exclude', 'skill:verification-loop', '--json'],
+      ['explain', 'skill:grilling', '--target', 'codex', '--json'],
     ]) {
       const expected = parseArgs(args);
       for (let index = 0; index <= args.length; index++) {
@@ -150,7 +150,7 @@ const tests = [
 for (const args of [
   ['show', 'lean@1', '--json'],
   ['preview', 'lean@1', '--target', 'codex', '--selection', 'auto', '--json'],
-  ['explain', 'skill:ecc-guide', '--target', 'codex', '--json'],
+  ['explain', 'skill:grilling', '--target', 'codex', '--json'],
 ]) {
   tests.push([`leading global dry-run preserves ${args[0]} through both CLI entrypoints`, () => withFixture(run => {
     const expected = success(run(args));
@@ -175,10 +175,10 @@ for (const args of [
   ['preview', '--include', '../../outside'],
   ['preview', '--hooks', 'strict'],
   ['--dry-run', 'preview', '--hooks', 'strict'],
-  ['show', '--include', 'skill:security-review'],
+  ['show', '--include', 'skill:tdd-workflow'],
   ['explain'],
   ['explain', 'skill:missing-workflow'],
-  ['explain', 'skill:ecc-guide', 'extra'],
+  ['explain', 'skill:grilling', 'extra'],
 ]) {
   tests.push([`rejects unsupported or malformed input: ${args.join(' ')}`, () => withFixture(run => {
     const result = run([...args, '--json']);

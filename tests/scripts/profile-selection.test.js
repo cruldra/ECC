@@ -15,7 +15,7 @@ function cliFixture(run) {
   const input = path.join(root, 'task.json');
   const setTask = values => fs.writeFileSync(input, JSON.stringify({ sessionId: 'test', taskId: 'test',
     revision: 1, phase: 'implement', query: 'Explain Python lists', ...values }));
-  setTask({ proposedIds: ['skill:python-patterns'] });
+  setTask({ proposedIds: ['skill:verification-loop'] });
   const invoke = (args, { preload, env = {} } = {}) => {
     const entry = preload ? ['--require', preload, PROFILE_CLI] : [CLI, 'profile'];
     const child = spawnSync(process.execPath, [...entry, ...args, '--json'], {
@@ -52,7 +52,7 @@ test('CLI resolves and loads explicit task context with JSON output', () => {
   try {
     const input = path.join(root, 'task.json');
     fs.writeFileSync(input, JSON.stringify({ sessionId: 'test', taskId: 'test', revision: 1, phase: 'implement',
-      explicitIds: ['skill:python-patterns'] }));
+      explicitIds: ['skill:verification-loop'] }));
     const args = ['profile', 'resolve', '--task-input', input, '--load', '--json'];
     const run = extra => spawnSync(process.execPath, [CLI, ...extra, ...args], {
       cwd: root, encoding: 'utf8', timeout: 30000, maxBuffer: 1024 * 1024,
@@ -61,7 +61,7 @@ test('CLI resolves and loads explicit task context with JSON output', () => {
     });
     const result = run([]);
     assert.equal(result.status, 0, result.stderr || result.stdout);
-    assert.deepEqual(JSON.parse(result.stdout).selection.loadedIds, ['skill:python-patterns']);
+    assert.deepEqual(JSON.parse(result.stdout).selection.loadedIds, ['skill:verification-loop']);
     const preview = run(['--dry-run']);
     assert.equal(preview.status, 0, preview.stderr || preview.stdout);
     assert.deepEqual(JSON.parse(preview.stdout).selection.loadedIds, []);
@@ -77,13 +77,13 @@ test('resolver rejects unknown flags before reading task input', () => {
 
 test('saved mode and exclusions govern resolution and survive mode changes', () => cliFixture(({ stateRoot, input, setTask, invoke }) => {
   const setup = invoke(['set', 'lean', '--state-root', stateRoot, '--selection', 'suggest',
-    '--include', 'skill:python-patterns', '--exclude', 'skill:python-testing']);
+    '--include', 'skill:verification-loop', '--exclude', 'skill:tdd-workflow']);
   assert.equal(setup.code, 0, setup.response.summary);
   const resolveArgs = ['resolve', '--state-root', stateRoot, '--task-input', input, '--load'];
   const suggestion = invoke(resolveArgs);
   assert.equal(suggestion.code, 0, suggestion.response.summary);
   assert.equal(suggestion.response.selection.selectionMode, 'suggest');
-  assert.deepEqual(suggestion.response.selection.selectedIds, ['skill:python-patterns']);
+  assert.deepEqual(suggestion.response.selection.selectedIds, ['skill:verification-loop']);
   assert.deepEqual(suggestion.response.selection.loadedIds, []);
 
   const preview = invoke(['mode', 'manual', '--state-root', stateRoot, '--dry-run']);
@@ -92,28 +92,28 @@ test('saved mode and exclusions govern resolution and survive mode changes', () 
   assert.equal(invoke(['status', '--state-root', stateRoot]).response.store.selectionMode, 'suggest');
   const changed = invoke(['mode', 'manual', '--state-root', stateRoot, '--expected-revision', '1']);
   assert.equal(changed.code, 0, changed.response.summary);
-  assert.deepEqual(changed.response.store.include, ['skill:python-patterns']);
-  assert.deepEqual(changed.response.store.exclude, ['skill:python-testing']);
+  assert.deepEqual(changed.response.store.include, ['skill:verification-loop']);
+  assert.deepEqual(changed.response.store.exclude, ['skill:tdd-workflow']);
   const manual = invoke(resolveArgs);
   assert.equal(manual.code, 0, manual.response.summary);
   assert.deepEqual(manual.response.selection.selectedIds, []);
   assert.equal(manual.response.selection.selectionMode, 'manual');
 
-  setTask({ explicitIds: ['skill:python-testing'] });
+  setTask({ explicitIds: ['skill:tdd-workflow'] });
   const excluded = invoke(resolveArgs);
   assert.equal(excluded.code, 1);
   assert.match(excluded.response.summary, /excluded/);
-  setTask({ proposedIds: ['skill:python-patterns'] });
+  setTask({ proposedIds: ['skill:verification-loop'] });
   assert.equal(invoke(['mode', 'auto', '--state-root', stateRoot]).code, 0);
   const automatic = invoke(resolveArgs);
   assert.equal(automatic.code, 0, automatic.response.summary);
-  assert.deepEqual(automatic.response.selection.loadedIds, ['skill:python-patterns']);
+  assert.deepEqual(automatic.response.selection.loadedIds, ['skill:verification-loop']);
 }));
 
 test('stored resolution and launch reject every configuration override before reading input', () => cliFixture(({ stateRoot, invoke }) => {
   for (const command of ['resolve', 'run']) {
     for (const override of [['full'], ['--target', 'claude'], ['--selection', 'manual'],
-      ['--include', 'skill:python-patterns'], ['--exclude', 'skill:python-testing']]) {
+      ['--include', 'skill:verification-loop'], ['--exclude', 'skill:tdd-workflow']]) {
       const result = invoke([command, '--state-root', stateRoot, '--task-input', 'missing', ...override]);
       assert.equal(result.code, 1);
       assert.match(result.response.summary, /cannot override/);

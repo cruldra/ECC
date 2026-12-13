@@ -94,7 +94,10 @@ test('the profile CLI writes and inspects the index for a stored profile', () =>
     assert.equal(preview.routing.status, 'missing');
     const written = JSON.parse(cli('routing-index', '--state-root', stateRoot).stdout);
     assert.equal(written.routing.status, 'written');
-    assert.ok(written.routing.entries > 100);
+    const { routingEntries } = require('../../scripts/lib/context-selection');
+    const routable = routingEntries({ profileId: 'lean@1', target: 'claude' }).entries.length;
+    assert.ok(routable > 0);
+    assert.equal(written.routing.entries, routable);
     assert.equal(JSON.parse(cli('routing-index', '--state-root', stateRoot, '--dry-run').stdout).routing.status, 'current');
   } finally { fs.rmSync(parent, { recursive: true, force: true }); }
 });
@@ -113,7 +116,8 @@ test('actual registry: suggestions need a name or trigger anchor like implicit a
     routing.writeRoutingIndex({ stateRoot });
     const index = routing.readRoutingIndex(stateRoot);
     assert.deepEqual(routing.suggestContext(index, 'two services both think they own the same record'), []);
-    assert.equal(routing.suggestContext(index, 'add keyboard focus handling to our react settings form')[0].id, 'skill:frontend-a11y');
+    assert.equal(routing.suggestContext(index, 'refactor the long switch on order status into a design pattern')[0].id,
+      'skill:applying-design-patterns');
   } finally { fs.rmSync(parent, { recursive: true, force: true }); }
 });
 

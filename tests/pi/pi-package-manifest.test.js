@@ -222,21 +222,22 @@ function main() {
       const commandsDir = path.join(repoRoot, "commands")
       const commandFiles = fs.readdirSync(commandsDir).filter((name) => name.endsWith(".md"))
       assert.ok(
-        commandFiles.length >= 50,
-        `commands/ must contain at least 50 .md files for Pi's prompt-template format — found ${commandFiles.length}`
+        commandFiles.includes("plan.md"),
+        `commands/ must contain plan.md for Pi's prompt-template format — found ${commandFiles.length} .md files`
       )
 
-      const planCommandPath = path.join(commandsDir, "plan.md")
-      const planCommand = fs.readFileSync(planCommandPath, "utf8")
-      const planFrontmatter = extractFrontmatter(planCommand)
-      assert.ok(
-        planFrontmatter !== null,
-        `${planCommandPath} must start with a --- YAML frontmatter block for Pi to parse it as a prompt template`
-      )
-      assert.ok(
-        /^description:/m.test(planFrontmatter),
-        `${planCommandPath} frontmatter must contain a description: field — Pi's prompt-template format requires it`
-      )
+      for (const commandFile of commandFiles) {
+        const commandPath = path.join(commandsDir, commandFile)
+        const frontmatter = extractFrontmatter(fs.readFileSync(commandPath, "utf8"))
+        assert.ok(
+          frontmatter !== null,
+          `${commandPath} must start with a --- YAML frontmatter block for Pi to parse it as a prompt template`
+        )
+        assert.ok(
+          /^description:/m.test(frontmatter),
+          `${commandPath} frontmatter must contain a description: field — Pi's prompt-template format requires it`
+        )
+      }
     }],
 
     ["canonical skills/ is Pi-compatible without transformation (Agent Skills standard)", () => {
@@ -248,25 +249,26 @@ function main() {
         fs.existsSync(path.join(skillsDir, name, "SKILL.md"))
       )
       assert.ok(
-        skillDirsWithManifest.length >= 100,
-        `skills/ must contain at least 100 subdirectories with a SKILL.md for Pi's Agent Skills implementation — found ${skillDirsWithManifest.length}`
+        skillDirsWithManifest.length > 0,
+        "skills/ must contain at least one subdirectory with a SKILL.md for Pi's Agent Skills implementation"
       )
 
-      const sampleSkillPath = path.join(skillsDir, "frontend-patterns", "SKILL.md")
-      const sampleSkill = fs.readFileSync(sampleSkillPath, "utf8")
-      const sampleFrontmatter = extractFrontmatter(sampleSkill)
-      assert.ok(
-        sampleFrontmatter !== null,
-        `${sampleSkillPath} must start with a --- YAML frontmatter block for Pi to parse it as an Agent Skill`
-      )
-      assert.ok(
-        /^name:/m.test(sampleFrontmatter),
-        `${sampleSkillPath} frontmatter must contain a name: field — the Agent Skills standard Pi implements requires it`
-      )
-      assert.ok(
-        /^description:/m.test(sampleFrontmatter),
-        `${sampleSkillPath} frontmatter must contain a description: field — the Agent Skills standard Pi implements requires it`
-      )
+      for (const skillName of skillDirsWithManifest) {
+        const skillPath = path.join(skillsDir, skillName, "SKILL.md")
+        const frontmatter = extractFrontmatter(fs.readFileSync(skillPath, "utf8"))
+        assert.ok(
+          frontmatter !== null,
+          `${skillPath} must start with a --- YAML frontmatter block for Pi to parse it as an Agent Skill`
+        )
+        assert.ok(
+          /^name:/m.test(frontmatter),
+          `${skillPath} frontmatter must contain a name: field — the Agent Skills standard Pi implements requires it`
+        )
+        assert.ok(
+          /^description:/m.test(frontmatter),
+          `${skillPath} frontmatter must contain a description: field — the Agent Skills standard Pi implements requires it`
+        )
+      }
     }],
 
     [".pi/README.md documents the single-source-of-truth principle without instructing copies into .pi/", () => {

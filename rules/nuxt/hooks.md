@@ -32,8 +32,5 @@ These are Claude Code harness hooks for Nuxt work. They run via the harness, not
 - On Edit to `app/**` and `server/**`: run `eslint --fix` then `timeout 60 nuxi typecheck`.
 - Order matters: lint-fix first (mutates the file), the timed typecheck second (verifies the result). Debouncing still applies.
 
-## Reference
-
-- ECC skills: `nuxt4-patterns`, `vite-patterns`.
 - [@nuxt/eslint module](https://eslint.nuxt.com/)
 - [nuxi typecheck](https://nuxt.com/docs/api/commands/typecheck)

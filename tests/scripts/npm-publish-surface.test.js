@@ -217,7 +217,7 @@ function main() {
       const packagedPaths = new Set(packEntry?.files?.map((file) => file.path) ?? [])
 
       for (const requiredPath of [
-        "skills/frontend-design-direction/scripts/check-evidence.js",
+        "skills/stitch-react-components/scripts/validate.js",
         "scripts/eval-harness.js",
         "scripts/lib/eval-harness/index.js",
         "examples/eval-harness/run-example.js",
@@ -295,9 +295,8 @@ function main() {
         ".github/PULL_REQUEST_TEMPLATE.md",
         ".codex-plugin/plugin.json",
         ".qoder-plugin/plugin.json",
-        ".agents/skills/unified-memory/SKILL.md",
-        ".agents/skills/unified-memory/agents/openai.yaml",
-        ".cursor/skills/unified-memory/SKILL.md",
+        ".agents/skills/tdd-workflow/SKILL.md",
+        ".agents/skills/tdd-workflow/agents/openai.yaml",
         "COMMANDS-QUICK-REF.md",
         "CONTRIBUTING.md",
         "plugins/ecc/.codex-plugin/plugin.json",
@@ -311,15 +310,14 @@ function main() {
         "docs/design/ecc-memory-vault.md",
         "schemas/install-state.schema.json",
         "schemas/memory.schema.json",
-        "skills/backend-patterns/SKILL.md",
-        "skills/skill-comply/SKILL.md",
-        "skills/skill-host-compat/SKILL.md",
-        "skills/unified-memory/SKILL.md",
         "scripts/agent-convert.js",
         "scripts/lib/agent-ir.js",
         "scripts/lib/agent-tool-map.js",
         "scripts/lib/agent-emit-pi.js",
         "schemas/agent.schema.json",
+        ...packageJson.files
+          .filter((entry) => /^skills\/[^/]+\/$/.test(entry))
+          .map((entry) => `${entry}SKILL.md`),
       ]) {
         assert.ok(
           packagedPaths.has(requiredPath),

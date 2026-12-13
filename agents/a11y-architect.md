@@ -143,7 +143,3 @@ Button(action: close) {
 .accessibilityLabel("Close modal")
 ```
 ````
-
-## Reference
-
-- See skill `accessibility` to transform raw UI requirements into platform-specific accessible code (WAI-ARIA, SwiftUI, or Jetpack Compose) based on WCAG 2.2 criteria.

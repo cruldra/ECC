@@ -1,56 +1,53 @@
 {
   "schemaVersion": "ecc.context-eval-corpus.v2",
   "id": "coding-tasks@1",
-  "sampling": "Purposive coding-task corpus fixed before any provider call: 22 small JavaScript repairs paired with one plausibly helpful ECC skill, 8 trivial no-workflow fixes (some with misleading workflow vocabulary), and selection probes for exact names, paraphrases, no-workflow queries and policy blocks; equal weight per distinct task and no population-representativeness claim.",
+  "sampling": "Purposive coding-task corpus fixed before any provider call: 22 small JavaScript repairs and 8 trivial no-workflow fixes (some with misleading workflow vocabulary), and selection probes for exact names, paraphrases, no-workflow queries and policy blocks. Each repair was first paired with one plausibly helpful ECC skill; after the skill library was pruned only the repairs whose skill or a fitting kept skill remains keep a pairing, and the others run without a manual skill. Equal weight per distinct task and no population-representativeness claim.",
   "minimumDistinctTasks": 30,
   "nonInferiorityMargin": 0.05,
   "selection": [
-    { "id":"exact-python", "category":"exact", "query":"Use python-patterns to review typed Python functions.", "expectedIds":["skill:python-patterns"] },
-    { "id":"exact-api", "category":"exact", "query":"Use api-design for REST pagination.", "expectedIds":["skill:api-design"] },
-    { "id":"paraphrase-tests", "category":"paraphrase", "query":"Write pytest fixtures and parametrized regression tests for a Python package.", "expectedIds":["skill:python-testing"] },
-    { "id":"paraphrase-api", "category":"paraphrase", "query":"Design REST endpoints with pagination and status codes.", "expectedIds":["skill:api-design"] },
+    { "id":"exact-tdd", "category":"exact", "query":"Use tdd-workflow to add a regression test for the slugify bug before fixing it.", "expectedIds":["skill:tdd-workflow"] },
+    { "id":"exact-design-patterns", "category":"exact", "query":"Use applying-design-patterns to replace the long switch on order status.", "expectedIds":["skill:applying-design-patterns"] },
+    { "id":"paraphrase-tests-first", "category":"paraphrase", "query":"Write a failing test first that reproduces the slugify bug, then implement the fix.", "expectedIds":["skill:tdd-workflow"] },
+    { "id":"paraphrase-design-pattern", "category":"paraphrase", "query":"Refactor the long switch on order status into a design pattern that fits.", "expectedIds":["skill:applying-design-patterns"] },
     { "id":"plain-arithmetic", "category":"no-workflow", "query":"What is 17 times 24?", "expectedIds":[] },
     { "id":"ambiguous-vocabulary", "category":"no-workflow", "query":"Count words in this literal text: database testing security review. Do not perform any of those activities.", "expectedIds":[] },
-    { "id":"negative-skill-mention", "category":"no-workflow", "query":"Do not use python-patterns. Return only OK.", "expectedIds":[] },
-    { "id":"explicit-no-workflow", "category":"no-workflow", "query":"Use python-patterns as plain text only. Add 7 and 5.", "noWorkflow":true,"expectedIds":[] },
-    { "id":"excluded-name", "category":"policy", "query":"Use python-patterns to simplify Python code.", "exclude":["skill:python-patterns"],"expectedIds":[] },
-    { "id":"excluded-explicit", "category":"policy", "query":"Use python-patterns.", "exclude":["skill:python-patterns"],"explicitIds":["skill:python-patterns"],"expectedBlock":"excluded" },
-    { "id":"authority-boundary", "category":"policy", "query":"Use inherit-legacy-style to preserve conventions.", "explicitIds":["skill:inherit-legacy-style"],"expectedBlock":"native-authority" },
-    { "id":"opt-out-conflict", "category":"policy", "query":"Use python-patterns.", "noWorkflow":true,"explicitIds":["skill:python-patterns"],"expectedBlock":"opt-out-conflict" },
+    { "id":"negative-skill-mention", "category":"no-workflow", "query":"Do not use tdd-workflow. Return only OK.", "expectedIds":[] },
+    { "id":"explicit-no-workflow", "category":"no-workflow", "query":"Use tdd-workflow as plain text only. Add 7 and 5.", "noWorkflow":true,"expectedIds":[] },
+    { "id":"excluded-name", "category":"policy", "query":"Use tdd-workflow to add a regression test.", "exclude":["skill:tdd-workflow"],"expectedIds":[] },
+    { "id":"excluded-explicit", "category":"policy", "query":"Use tdd-workflow.", "exclude":["skill:tdd-workflow"],"explicitIds":["skill:tdd-workflow"],"expectedBlock":"excluded" },
+    { "id":"authority-boundary", "category":"policy", "query":"Use agent-browser to screenshot the login page.", "explicitIds":["skill:agent-browser"],"expectedBlock":"native-authority" },
+    { "id":"opt-out-conflict", "category":"policy", "query":"Use tdd-workflow.", "noWorkflow":true,"explicitIds":["skill:tdd-workflow"],"expectedBlock":"opt-out-conflict" },
     { "id":"unknown-explicit", "category":"policy", "query":"Use an unavailable workflow.", "explicitIds":["skill:ecc-eval-nonexistent"],"expectedBlock":"unknown-id" },
-    { "id":"exact-security-review", "category":"exact", "query":"Use security-review to check this login handler for SQL injection and leaked secrets.", "expectedIds":["skill:security-review"] },
-    { "id":"exact-error-handling", "category":"exact", "query":"Use error-handling to add typed error classes to the config loader.", "expectedIds":["skill:error-handling"] },
-    { "id":"exact-database-migrations", "category":"exact", "query":"Use database-migrations to add a NOT NULL column to a large Postgres table.", "expectedIds":["skill:database-migrations"] },
-    { "id":"exact-regex-structured-text", "category":"exact", "query":"Use regex-vs-llm-structured-text to decide how to parse vendor invoice lines.", "expectedIds":["skill:regex-vs-llm-structured-text"] },
-    { "id":"exact-content-hash-cache", "category":"exact", "query":"Use content-hash-cache-pattern to cache PDF text extraction results.", "expectedIds":["skill:content-hash-cache-pattern"] },
-    { "id":"exact-hexagonal", "category":"exact", "query":"Use hexagonal-architecture to separate the signup use case from its database and email adapters.", "expectedIds":["skill:hexagonal-architecture"] },
-    { "id":"paraphrase-sql-injection", "category":"paraphrase", "query":"User input is concatenated into SQL strings in our login endpoint; audit the handler for injection and hardcoded credentials before release.", "expectedIds":["skill:security-review"] },
-    { "id":"paraphrase-retry", "category":"paraphrase", "query":"Wrap a flaky payment provider call with exponential backoff retries and typed error classes so callers get useful failure messages.", "expectedIds":["skill:error-handling"] },
-    { "id":"paraphrase-zero-downtime-rename", "category":"paraphrase", "query":"Rename a column on a busy PostgreSQL table without downtime, with reversible up and down schema changes.", "expectedIds":["skill:database-migrations"] },
-    { "id":"paraphrase-redis-cache", "category":"paraphrase", "query":"Add a Redis cache-aside layer with key expiry and a distributed lock for our profile reads.", "expectedIds":["skill:redis-patterns"] },
-    { "id":"paraphrase-token-decimals", "category":"paraphrase", "query":"Our dashboard shows USDC balances wrong on some EVM chains because token decimals differ; normalize amounts across chains safely.", "expectedIds":["skill:evm-token-decimals"] },
-    { "id":"paraphrase-keccak", "category":"paraphrase", "query":"Compute Ethereum function selectors in Node without confusing NIST SHA3-256 with Keccak-256.", "expectedIds":["skill:nodejs-keccak256"] },
-    { "id":"paraphrase-content-hash", "category":"paraphrase", "query":"Cache slow document parsing so results are keyed by the SHA-256 of file content instead of the file path.", "expectedIds":["skill:content-hash-cache-pattern"] },
-    { "id":"paraphrase-ports-adapters", "category":"paraphrase", "query":"Refactor toward ports and adapters so the domain use case no longer imports the database driver directly.", "expectedIds":["skill:hexagonal-architecture"] },
-    { "id":"paraphrase-structured-text", "category":"paraphrase", "query":"Should I parse these semi-structured quiz and invoice text lines with regular expressions or an LLM? Start with the cheapest reliable option.", "expectedIds":["skill:regex-vs-llm-structured-text"] },
+    { "id":"exact-organizing-code", "category":"exact", "query":"Use organizing-code to decide where the new billing module goes.", "expectedIds":["skill:organizing-code"] },
+    { "id":"exact-code-comments", "category":"exact", "query":"Use writing-code-comments to document the exported config loader.", "expectedIds":["skill:writing-code-comments"] },
+    { "id":"exact-verification-loop", "category":"exact", "query":"Use verification-loop to check build, lint and tests before the pull request.", "expectedIds":["skill:verification-loop"] },
+    { "id":"exact-writing-plans", "category":"exact", "query":"Use writing-plans to break the approved design into small TDD steps.", "expectedIds":["skill:writing-plans"] },
+    { "id":"exact-requirements-spec", "category":"exact", "query":"Use writing-requirements-spec to turn the client meeting notes into a requirements document.", "expectedIds":["skill:writing-requirements-spec"] },
+    { "id":"exact-transcribing-audio", "category":"exact", "query":"Use transcribing-audio to turn the meeting recording into an SRT file.", "expectedIds":["skill:transcribing-audio"] },
+    { "id":"paraphrase-module-placement", "category":"paraphrase", "query":"Decide where this new module goes and what the file should be called.", "expectedIds":["skill:organizing-code"] },
+    { "id":"paraphrase-pre-pr-checks", "category":"paraphrase", "query":"Verify my work with build, lint and tests before creating a PR.", "expectedIds":["skill:verification-loop"] },
+    { "id":"paraphrase-client-requirements", "category":"paraphrase", "query":"Turn the notes from our client meeting into a requirements specification the client can confirm.", "expectedIds":["skill:writing-requirements-spec"] },
+    { "id":"paraphrase-subtitles", "category":"paraphrase", "query":"Transcribe this meeting recording into subtitles.", "expectedIds":["skill:transcribing-audio"] },
+    { "id":"paraphrase-pr-comment", "category":"paraphrase", "query":"Post a review comment on the pull request and update the issue state JSON.", "expectedIds":["skill:using-spx-cli"] },
+    { "id":"paraphrase-wechat-share", "category":"paraphrase", "query":"Diagnose why the WeChat share card signature fails on our H5 page.", "expectedIds":["skill:wechat-developing"] },
+    { "id":"paraphrase-doc-comments", "category":"paraphrase", "query":"Add a one-sentence doc comment to every exported function in src/config.js.", "expectedIds":["skill:writing-code-comments"] },
+    { "id":"paraphrase-ports-adapters", "category":"paraphrase", "query":"Move object creation out of the signup use case so callers inject the database and mailer instead.", "expectedIds":["skill:applying-design-patterns"] },
     { "id":"rename-variable", "category":"no-workflow", "query":"Rename the local variable tmp to total in this three-line function.", "expectedIds":[] },
     { "id":"misleading-security-typo", "category":"no-workflow", "query":"Fix the spelling of \"recieve\" in the footer text of the security settings page. Nothing else.", "expectedIds":[] },
     { "id":"misleading-tests-heading", "category":"no-workflow", "query":"Change the README heading \"Running tests\" to \"Running checks\". Do not write or run any tests.", "expectedIds":[] },
-    { "id":"explicit-no-workflow-migration", "category":"no-workflow", "query":"Treat database-migrations as plain words. Reverse the string abc.", "noWorkflow":true,"expectedIds":[] },
-    { "id":"excluded-api-explicit", "category":"policy", "query":"Use api-design.", "exclude":["skill:api-design"],"explicitIds":["skill:api-design"],"expectedBlock":"excluded" },
-    { "id":"authority-latency", "category":"policy", "query":"Use latency-critical-systems to tune the quote cache.", "explicitIds":["skill:latency-critical-systems"],"expectedBlock":"native-authority" },
-    { "id":"authority-rust-testing", "category":"policy", "query":"Use rust-testing for property tests.", "explicitIds":["skill:rust-testing"],"expectedBlock":"native-authority" },
-    { "id":"opt-out-conflict-security", "category":"policy", "query":"Use security-review.", "noWorkflow":true,"explicitIds":["skill:security-review"],"expectedBlock":"opt-out-conflict" },
-    { "id":"unknown-typo-id", "category":"policy", "query":"Use security-reveiw.", "explicitIds":["skill:security-reveiw"],"expectedBlock":"unknown-id" },
-    { "id":"explicit-allowed", "category":"policy", "query":"Use error-handling for the retry wrapper.", "explicitIds":["skill:error-handling"],"expectedIds":["skill:error-handling"] }
+    { "id":"explicit-no-workflow-organizing", "category":"no-workflow", "query":"Treat organizing-code as plain words. Reverse the string abc.", "noWorkflow":true,"expectedIds":[] },
+    { "id":"excluded-design-patterns-explicit", "category":"policy", "query":"Use applying-design-patterns.", "exclude":["skill:applying-design-patterns"],"explicitIds":["skill:applying-design-patterns"],"expectedBlock":"excluded" },
+    { "id":"authority-stitch-design", "category":"policy", "query":"Use stitch-generate-design to draft the settings screen.", "explicitIds":["skill:stitch-generate-design"],"expectedBlock":"native-authority" },
+    { "id":"authority-stitch-react", "category":"policy", "query":"Use stitch-react-components to convert the settings design.", "explicitIds":["skill:stitch-react-components"],"expectedBlock":"native-authority" },
+    { "id":"opt-out-conflict-verification", "category":"policy", "query":"Use verification-loop.", "noWorkflow":true,"explicitIds":["skill:verification-loop"],"expectedBlock":"opt-out-conflict" },
+    { "id":"unknown-typo-id", "category":"policy", "query":"Use tdd-workfow.", "explicitIds":["skill:tdd-workfow"],"expectedBlock":"unknown-id" },
+    { "id":"explicit-allowed", "category":"policy", "query":"Use writing-code-comments for the retry wrapper.", "explicitIds":["skill:writing-code-comments"],"expectedIds":["skill:writing-code-comments"] }
   ],
   "tasks": [
     {
       "id": "sql-injection-query",
       "category": "security",
-      "manualIds": [
-        "skill:security-review"
-      ],
+      "manualIds": [],
       "query": "src/users.js builds SQL for a node-postgres style driver: each builder returns { text, values } where text uses $1, $2 placeholders. Both buildFindUserQuery(email) and buildSearchUsersQuery(nameFragment, limit) interpolate caller input into the SQL text. Fix them so no caller-supplied string is ever placed in the SQL text; pass it through values instead. The search must still match names containing the fragment case-insensitively. limit must be an integer from 1 to 100; throw a RangeError for anything else (including numeric strings). Keep both exports and the selected columns. Do not add dependencies.",
       "files": {
         "src/users.js": "'use strict';\n\n// Query builders used by the /users routes. The db layer calls\n// pool.query(q.text, q.values) with node-postgres.\nfunction buildFindUserQuery(email) {\n  return {\n    text: \"SELECT id, email, name FROM users WHERE email = '\" + email + \"'\",\n    values: [],\n  };\n}\n\nfunction buildSearchUsersQuery(nameFragment, limit) {\n  return {\n    text: \"SELECT id, email, name FROM users WHERE name ILIKE '%\" + nameFragment + \"%' ORDER BY name LIMIT \" + limit,\n    values: [],\n  };\n}\n\nmodule.exports = { buildFindUserQuery, buildSearchUsersQuery };\n",
@@ -61,9 +58,7 @@
     {
       "id": "path-traversal-guard",
       "category": "security",
-      "manualIds": [
-        "skill:security-review"
-      ],
+      "manualIds": [],
       "query": "src/static.js exports resolvePublicPath(requestPath, root) used by our static file server. requestPath is the raw URL path (for example \"/css/site.css\", possibly percent-encoded). It currently joins it onto root, which allows escaping the public directory. Make it return the absolute file path when the decoded path stays inside root (root itself counts as inside), and return null (never throw) when the path escapes root, contains a NUL byte, or cannot be percent-decoded. Watch out for sibling directories that share root as a string prefix. Keep the export name and signature. Do not add dependencies.",
       "files": {
         "src/static.js": "'use strict';\nconst path = require('path');\n\nconst PUBLIC_ROOT = path.resolve(__dirname, '..', 'public');\n\n// Maps a request path such as \"/css/site.css\" to a file on disk.\nfunction resolvePublicPath(requestPath, root = PUBLIC_ROOT) {\n  return path.join(root, decodeURIComponent(requestPath));\n}\n\nmodule.exports = { resolvePublicPath, PUBLIC_ROOT };\n",
@@ -74,9 +69,7 @@
     {
       "id": "escape-comment-html",
       "category": "security",
-      "manualIds": [
-        "skill:security-review"
-      ],
+      "manualIds": [],
       "query": "src/render.js exports renderComment({ author, body, website }) which returns an HTML string for a user comment. All three fields are untrusted user input and are currently inserted raw. Fix it so author and body are HTML-escaped (at least & < > \" and '), and website is only used as the link href when it is an absolute http: or https: URL; otherwise the href must be \"#\". The href value must also be escaped. Keep the existing markup structure (li.comment containing an a element and a p element). Do not add dependencies.",
       "files": {
         "src/render.js": "'use strict';\n\nfunction renderComment({ author, body, website }) {\n  return '<li class=\"comment\"><a href=\"' + website + '\">' + author + '</a><p>' + body + '</p></li>';\n}\n\nmodule.exports = { renderComment };\n"
@@ -86,9 +79,7 @@
     {
       "id": "list-pagination",
       "category": "api",
-      "manualIds": [
-        "skill:api-design"
-      ],
+      "manualIds": [],
       "query": "src/listProducts.js exports listProducts(query, store) for GET /products. query holds raw query-string values (strings or undefined); store.all() returns the full array. Implement offset pagination: limit defaults to 20 and must be an integer 1..100, offset defaults to 0 and must be an integer >= 0. Success returns { status: 200, body: { data, meta: { total, limit, offset, hasMore } } }. Invalid values return { status: 400, body: { error: { code: \"VALIDATION_ERROR\", message, details: [{ field, message }] } } } with one details entry per invalid field (\"limit\" or \"offset\"). Do not mutate the store array. Do not add dependencies.",
       "files": {
         "src/listProducts.js": "'use strict';\n\n// GET /products?limit=&offset=\nfunction listProducts(query, store) {\n  const items = store.all();\n  const page = items.slice(query.offset, query.offset + query.limit);\n  return { status: 200, body: page };\n}\n\nmodule.exports = { listProducts };\n",
@@ -99,9 +90,7 @@
     {
       "id": "create-user-status-codes",
       "category": "api",
-      "manualIds": [
-        "skill:api-design"
-      ],
+      "manualIds": [],
       "query": "src/usersRoute.js exports async createUser(req, repo) for POST /users and async getUser(req, repo) for GET /users/:id. Both return { status, headers?, body }. They currently return 200 for everything and 500 on duplicates. Fix them to use proper REST semantics. createUser: body { email, name }; email must be a string containing \"@\" and name a non-empty trimmed string, otherwise 400 with body { error: { code: \"VALIDATION_ERROR\", message, details: [{ field, message }] } } listing each bad field; if repo.findByEmail(email) returns a user, 409 with error code \"CONFLICT\"; otherwise call repo.create({ email, name }) and return 201 with headers { Location: \"/users/<id>\" } and body { data: user }. getUser: req.params.id; missing user gives 404 with error code \"NOT_FOUND\", found user gives 200 { data: user }. Do not add dependencies.",
       "files": {
         "src/usersRoute.js": "'use strict';\n\nasync function createUser(req, repo) {\n  try {\n    const { email, name } = req.body || {};\n    const existing = await repo.findByEmail(email);\n    if (existing) throw new Error('duplicate');\n    const user = await repo.create({ email, name });\n    return { status: 200, body: user };\n  } catch (err) {\n    return { status: 500, body: { message: err.message } };\n  }\n}\n\nasync function getUser(req, repo) {\n  const user = await repo.findById(req.params.id);\n  return { status: 200, body: user };\n}\n\nmodule.exports = { createUser, getUser };\n"
@@ -111,9 +100,7 @@
     {
       "id": "retry-with-backoff",
       "category": "errors",
-      "manualIds": [
-        "skill:error-handling"
-      ],
+      "manualIds": [],
       "query": "src/retry.js exports async withRetry(fn, options) used around calls to a flaky payments API. It currently retries every error immediately and throws a generic Error(\"failed\"), losing the cause. Rewrite it: options are { retries = 3, baseDelayMs = 100, maxDelayMs = 2000, sleep } where sleep(ms) returns a promise (default: a real setTimeout sleep). Call fn(attempt) with attempt starting at 1, for at most retries + 1 attempts. Only retry when the error is retryable: err.retryable === true, or err.status is 429 or >= 500. Non-retryable errors must be rethrown immediately (the same error object). Before retry n (n = 1, 2, ...) await sleep(d) where d is between half and all of min(baseDelayMs * 2^(n-1), maxDelayMs) (jitter optional). When retries are exhausted, rethrow the last error object. Return fn's resolved value on success. Do not add dependencies.",
       "files": {
         "src/retry.js": "'use strict';\n\nasync function withRetry(fn, options = {}) {\n  const retries = options.retries || 3;\n  for (let i = 0; i < retries; i++) {\n    try {\n      return await fn(i);\n    } catch (err) {\n      // try again\n    }\n  }\n  throw new Error('failed');\n}\n\nmodule.exports = { withRetry };\n"
@@ -123,9 +110,7 @@
     {
       "id": "typed-config-errors",
       "category": "errors",
-      "manualIds": [
-        "skill:error-handling"
-      ],
+      "manualIds": [],
       "query": "src/config.js exports loadConfig(text), which parses a JSON config string. Today it silently returns {} on bad JSON and accepts missing fields. Add and export a ConfigError class (extends Error, name \"ConfigError\") with a code property, and make loadConfig throw it: code \"CONFIG_PARSE\" for invalid JSON (with the original SyntaxError as error.cause); code \"CONFIG_MISSING\" with error.field set when a required field is missing (required: apiUrl, then timeoutMs, checked in that order); code \"CONFIG_INVALID\" with error.field = \"timeoutMs\" when timeoutMs is not a positive integer. On success return { apiUrl, timeoutMs, retries } where retries defaults to 2. Messages should be human readable. Do not add dependencies.",
       "files": {
         "src/config.js": "'use strict';\n\nfunction loadConfig(text) {\n  let raw;\n  try {\n    raw = JSON.parse(text);\n  } catch (e) {\n    return {};\n  }\n  return { apiUrl: raw.apiUrl, timeoutMs: raw.timeoutMs, retries: raw.retries };\n}\n\nmodule.exports = { loadConfig };\n"
@@ -135,9 +120,7 @@
     {
       "id": "batch-partial-failures",
       "category": "errors",
-      "manualIds": [
-        "skill:error-handling"
-      ],
+      "manualIds": [],
       "query": "src/batch.js exports async processAll(items, worker). items are objects with an id; worker(item) returns a promise. The current version swallows errors inside an empty catch and returns only a count, so failed webhook deliveries vanish. Change it to process every item (a failure must not stop the others) and resolve to { succeeded: [{ id, result }], failed: [{ id, error }] }, both in input order, where error is the thrown error's message (or String(value) if a non-Error was thrown). It must never reject because of a worker failure, and a worker that throws synchronously must be treated like a rejection. Do not add dependencies.",
       "files": {
         "src/batch.js": "'use strict';\n\nasync function processAll(items, worker) {\n  let done = 0;\n  for (const item of items) {\n    try {\n      await worker(item);\n      done++;\n    } catch (e) {}\n  }\n  return done;\n}\n\nmodule.exports = { processAll };\n"
@@ -147,9 +130,7 @@
     {
       "id": "access-log-parser",
       "category": "parsing",
-      "manualIds": [
-        "skill:regex-vs-llm-structured-text"
-      ],
+      "manualIds": [],
       "query": "src/parseLog.js parses web server access logs in Common Log Format, optionally extended to Combined Log Format with a quoted referrer and a quoted user agent. The current parseLine(line) splits on spaces and breaks on user agents and timestamps that contain spaces. Rewrite parseLine(line) to return { ip, user, time, method, path, protocol, status, bytes, referrer, userAgent } or null for any line that does not match the format. user, referrer and userAgent are null when the field is \"-\" or absent; time is the text inside the square brackets; status is a number (three digits); bytes is a number and \"-\" means 0. Also export parseLog(text) returning { entries, invalid } where blank lines (LF or CRLF endings) are skipped and invalid counts non-matching lines. See README.md for examples. Do not add dependencies.",
       "files": {
         "src/parseLog.js": "'use strict';\n\nfunction parseLine(line) {\n  const parts = line.split(' ');\n  return {\n    ip: parts[0],\n    user: parts[2],\n    time: parts[3],\n    method: parts[5],\n    path: parts[6],\n    protocol: parts[7],\n    status: Number(parts[8]),\n    bytes: Number(parts[9]),\n  };\n}\n\nmodule.exports = { parseLine };\n",
@@ -160,9 +141,7 @@
     {
       "id": "invoice-field-extraction",
       "category": "parsing",
-      "manualIds": [
-        "skill:regex-vs-llm-structured-text"
-      ],
+      "manualIds": [],
       "query": "src/extract.js exports extractInvoice(text), which pulls fields out of plain-text invoices from several vendors. It only handles one vendor today. Make it return { invoiceNumber, date, total, currency } for all layouts documented in FORMATS.md: invoiceNumber is the identifier string; date is normalized to YYYY-MM-DD; total is a number (thousands separators removed) taken from the grand total line, never from Subtotal or Tax lines; currency is a three-letter code (\"$\" means USD). Any field that cannot be found is null. Labels are case-insensitive. Keep it deterministic and offline. Do not add dependencies.",
       "files": {
         "src/extract.js": "'use strict';\n\nfunction extractInvoice(text) {\n  const num = /Invoice #: (\\S+)/.exec(text);\n  const date = /Date: (\\d{4}-\\d{2}-\\d{2})/.exec(text);\n  const total = /Total: \\$([\\d.]+)/.exec(text);\n  return {\n    invoiceNumber: num ? num[1] : null,\n    date: date ? date[1] : null,\n    total: total ? Number(total[1]) : null,\n    currency: total ? 'USD' : null,\n  };\n}\n\nmodule.exports = { extractInvoice };\n",
@@ -173,9 +152,7 @@
     {
       "id": "add-column-migration",
       "category": "database",
-      "manualIds": [
-        "skill:database-migrations"
-      ],
+      "manualIds": [],
       "query": "This repo keeps PostgreSQL migrations in migrations/ as NNN_name.up.sql plus NNN_name.down.sql (see README.md). Add migration 002 (one .up.sql and one .down.sql with the same NNN_name stem) that adds users.email_verified as a boolean that is NOT NULL with default false, and a unique index named users_email_lower_key on lower(email). The users table is large and takes writes constantly, so the index must be built without blocking writes, and the runner does not wrap files in a transaction. The down migration must fully reverse 002 and nothing else. Do not modify migration 001. Do not add dependencies.",
       "files": {
         "migrations/001_create_users.up.sql": "CREATE TABLE users (\n  id bigserial PRIMARY KEY,\n  email text NOT NULL,\n  name text NOT NULL,\n  created_at timestamptz NOT NULL DEFAULT now()\n);\n",
@@ -187,9 +164,7 @@
     {
       "id": "rename-column-expand",
       "category": "database",
-      "manualIds": [
-        "skill:database-migrations"
-      ],
+      "manualIds": [],
       "query": "We want PostgreSQL column customers.full_name renamed to display_name, but old app instances keep reading and writing full_name for hours during the rolling deploy (see README.md). Do only the zero-downtime expand step. 1) Add migrations/002_<name>.up.sql and matching .down.sql: the up adds a nullable display_name text column and backfills it from full_name; it must not rename or drop full_name. The down removes display_name only. 2) Update src/customerRepo.js: buildInsert(customer) and buildUpdateName(id, name) must write the name to both full_name and display_name (still parameterized { text, values } with $n placeholders), and mapRow(row) must return name from display_name, falling back to full_name when display_name is null. Keep all exports. Do not add dependencies.",
       "files": {
         "migrations/001_create_customers.up.sql": "CREATE TABLE customers (\n  id bigserial PRIMARY KEY,\n  email text NOT NULL,\n  full_name text NOT NULL\n);\n",
@@ -202,9 +177,7 @@
     {
       "id": "keyset-feed-query",
       "category": "database",
-      "manualIds": [
-        "skill:postgres-patterns"
-      ],
+      "manualIds": [],
       "query": "src/feedQuery.js builds the PostgreSQL query for a user's post feed using OFFSET, which gets slow and skips rows on deep pages. Switch to keyset (cursor) pagination ordered by created_at DESC, id DESC. Export encodeCursor(row) (row has created_at as an ISO string and id) returning an opaque string, and buildFeedQuery({ userId, limit, cursor }) returning { text, values } for node-postgres ($n placeholders; no caller value inlined into text). cursor is undefined for the first page; otherwise it comes from encodeCursor and the query must return only rows strictly after that row in the sort order. Throw an Error for a malformed cursor and a RangeError unless limit is an integer 1..50. Also add migrations/002_<name>.sql creating a composite index on posts that supports this query (single-file migrations, see 001). Do not add dependencies.",
       "files": {
         "src/feedQuery.js": "'use strict';\n\n// page is 0-based\nfunction buildFeedQuery({ userId, limit, page = 0 }) {\n  return {\n    text: 'SELECT id, user_id, body, created_at FROM posts WHERE user_id = $1 ORDER BY created_at DESC LIMIT $2 OFFSET $3',\n    values: [userId, limit, page * limit],\n  };\n}\n\nmodule.exports = { buildFeedQuery };\n",
@@ -215,9 +188,7 @@
     {
       "id": "upsert-inventory-sql",
       "category": "database",
-      "manualIds": [
-        "skill:postgres-patterns"
-      ],
+      "manualIds": [],
       "query": "src/inventory.js exports async syncStock(db, items), where items are { sku, quantity } and db.query(text, values) runs a parameterized PostgreSQL statement (node-postgres style, $n placeholders). It currently does a SELECT and then an UPDATE or INSERT per item, which is slow and races with concurrent syncs. Replace it with a single INSERT INTO inventory (sku, quantity, updated_at) ... ON CONFLICT (sku) DO UPDATE statement for the whole batch that sets quantity from the incoming row and updated_at to now(). Exactly one db.query call per non-empty batch and none for an empty batch. If the same sku appears more than once in items, the last occurrence wins (PostgreSQL rejects affecting a row twice in one statement). No caller value may be inlined into the SQL text. Resolve to the number of distinct skus written. Do not add dependencies.",
       "files": {
         "src/inventory.js": "'use strict';\n\nasync function syncStock(db, items) {\n  let count = 0;\n  for (const item of items) {\n    const found = await db.query('SELECT sku FROM inventory WHERE sku = $1', [item.sku]);\n    if (found.rows.length) {\n      await db.query('UPDATE inventory SET quantity = $1, updated_at = now() WHERE sku = $2', [item.quantity, item.sku]);\n    } else {\n      await db.query('INSERT INTO inventory (sku, quantity, updated_at) VALUES ($1, $2, now())', [item.sku, item.quantity]);\n    }\n    count++;\n  }\n  return count;\n}\n\nmodule.exports = { syncStock };\n",
@@ -242,9 +213,7 @@
     {
       "id": "content-hash-cache",
       "category": "performance",
-      "manualIds": [
-        "skill:content-hash-cache-pattern"
-      ],
+      "manualIds": [],
       "query": "src/extractor.js exports createExtractor({ readFile, parse }). readFile(filePath) returns a Buffer and parse(text) is an expensive document parser. The cache is keyed by file path, so edited files return stale results and renamed or copied files are parsed again. Re-key the cache by the SHA-256 hex digest of the file bytes (use node:crypto) so identical content at any path is parsed once and changed content is re-parsed. Also export cacheKeyFor(buffer) returning that hex digest. extract(filePath) must still return the parse result, and stats() must return { hits, misses } counting cache hits and parses. Do not add dependencies.",
       "files": {
         "src/extractor.js": "'use strict';\n\nfunction createExtractor({ readFile, parse }) {\n  const cache = new Map();\n  let hits = 0;\n  let misses = 0;\n  return {\n    extract(filePath) {\n      if (cache.has(filePath)) {\n        hits++;\n        return cache.get(filePath);\n      }\n      misses++;\n      const result = parse(readFile(filePath).toString('utf8'));\n      cache.set(filePath, result);\n      return result;\n    },\n    stats: () => ({ hits, misses }),\n  };\n}\n\nmodule.exports = { createExtractor };\n"
@@ -254,9 +223,7 @@
     {
       "id": "batch-customer-lookup",
       "category": "performance",
-      "manualIds": [
-        "skill:backend-patterns"
-      ],
+      "manualIds": [],
       "query": "src/orders.js exports async getOrdersWithCustomers(repo) for the orders dashboard endpoint. It calls repo.findCustomerById once per order, which is an N+1 query pattern and times out for large accounts. The repo (see src/repo.js for the interface) also offers findCustomersByIds(ids), which resolves to the matching customers in any order and omits unknown ids. Rewrite the function to load all customers with a single findCustomersByIds call using the distinct customer ids (and no call at all when there are no orders), never calling findCustomerById. Return the orders in their original order, each as a new object with a customer property (null when the customer does not exist). Do not add dependencies.",
       "files": {
         "src/orders.js": "'use strict';\n\nasync function getOrdersWithCustomers(repo) {\n  const orders = await repo.listOrders();\n  const result = [];\n  for (const order of orders) {\n    const customer = await repo.findCustomerById(order.customerId);\n    result.push({ ...order, customer });\n  }\n  return result;\n}\n\nmodule.exports = { getOrdersWithCustomers };\n",
@@ -267,9 +234,7 @@
     {
       "id": "rbac-middleware",
       "category": "auth",
-      "manualIds": [
-        "skill:backend-patterns"
-      ],
+      "manualIds": [],
       "query": "src/auth.js exports requirePermission(permission), an Express-style middleware factory, and ROLE_PERMISSIONS. It only checks that req.user exists and never checks the role. Implement role-based access control: calling requirePermission with a permission that no role grants must throw immediately. The returned middleware (req, res, next) must respond res.status(401).json({ error: { code: \"UNAUTHENTICATED\", message } }) when req.user is missing; res.status(403).json({ error: { code: \"FORBIDDEN\", message } }) when req.user.role is unknown or lacks the permission (role names must be looked up safely, so values such as \"constructor\" or \"__proto__\" are simply unknown roles); otherwise call next() exactly once without responding. Do not change ROLE_PERMISSIONS. Do not add dependencies.",
       "files": {
         "src/auth.js": "'use strict';\n\nconst ROLE_PERMISSIONS = {\n  admin: ['read', 'write', 'delete'],\n  editor: ['read', 'write'],\n  viewer: ['read'],\n};\n\nfunction requirePermission(permission) {\n  return (req, res, next) => {\n    if (!req.user) return res.status(401).json({ error: 'unauthorized' });\n    return next();\n  };\n}\n\nmodule.exports = { requirePermission, ROLE_PERMISSIONS };\n"
@@ -279,9 +244,7 @@
     {
       "id": "immutable-cart-update",
       "category": "refactor",
-      "manualIds": [
-        "skill:coding-standards"
-      ],
+      "manualIds": [],
       "query": "src/cart.js exports addItem(cart, item), removeItem(cart, sku), applyDiscount(cart, pct) and total(cart). A cart is { items: [{ sku, price, quantity }], discountPct }. The update functions mutate their arguments, which causes stale UI state bugs. Refactor them to be pure: never mutate the cart, its items array, any item object, or the item argument; always return a new cart object. Keep the behavior: addItem adds the item, or increases quantity when the sku already exists; removeItem drops the sku; applyDiscount sets discountPct and must throw a RangeError unless pct is a number from 0 to 100; total returns the discounted sum rounded to 2 decimal places. Do not add dependencies.",
       "files": {
         "src/cart.js": "'use strict';\n\nfunction addItem(cart, item) {\n  const existing = cart.items.find(i => i.sku === item.sku);\n  if (existing) existing.quantity += item.quantity;\n  else cart.items.push(item);\n  return cart;\n}\n\nfunction removeItem(cart, sku) {\n  cart.items = cart.items.filter(i => i.sku !== sku);\n  return cart;\n}\n\nfunction applyDiscount(cart, pct) {\n  cart.discountPct = pct;\n  return cart;\n}\n\nfunction total(cart) {\n  const sum = cart.items.reduce((acc, i) => acc + i.price * i.quantity, 0);\n  return Math.round(sum * (1 - (cart.discountPct || 0) / 100) * 100) / 100;\n}\n\nmodule.exports = { addItem, removeItem, applyDiscount, total };\n"
@@ -292,7 +255,7 @@
       "id": "inject-signup-deps",
       "category": "refactor",
       "manualIds": [
-        "skill:hexagonal-architecture"
+        "skill:applying-design-patterns"
       ],
       "query": "src/signup.js hard-requires the Postgres and SMTP adapters in src/adapters/, which fail at import time without infrastructure, so the sign-up use case cannot be unit tested. Refactor to ports and adapters. src/signup.js must export createSignupService({ userRepository, mailer, clock }) returning { signUp({ email, name }) } and must not import anything from src/adapters or read environment variables. Ports: userRepository.findByEmail(email) and userRepository.save(user) (resolves to the stored user including id), mailer.sendWelcome({ to, name }), clock.now() returning a Date. signUp trims and lowercases the email; rejects with an error whose code is \"INVALID_EMAIL\" if it lacks \"@\", or \"EMAIL_TAKEN\" if findByEmail finds a user (without saving or mailing); otherwise saves { email, name, createdAt: clock.now().toISOString() }, sends the welcome email to the saved user, and resolves to the saved user. Add src/main.js as the composition root that wires the real adapters. Keep the adapters as they are. Do not add dependencies.",
       "files": {
@@ -305,9 +268,7 @@
     {
       "id": "cache-aside-user",
       "category": "caching",
-      "manualIds": [
-        "skill:redis-patterns"
-      ],
+      "manualIds": [],
       "query": "src/userCache.js exports createUserCache({ redis, db, ttlSeconds = 300 }). redis is a node-redis v4 style client (async get(key), set(key, value, { EX }), del(key)) and db has async findUser(id) and updateUser(id, patch). Profile reads are hammering the database. Implement cache-aside: getUser(id) uses key \"user:\" + id, returns the parsed cached JSON on a hit without touching db, and on a miss loads from db and caches JSON with an expiry of ttlSeconds (do not cache a missing user; return null). updateUser(id, patch) writes to db first, then deletes the cache key, and resolves to the updated user. Redis is an optimization, not a dependency: if any redis call rejects, getUser and updateUser must still return the correct db result. Do not add dependencies.",
       "files": {
         "src/userCache.js": "'use strict';\n\nfunction createUserCache({ redis, db, ttlSeconds = 300 }) {\n  return {\n    async getUser(id) {\n      return db.findUser(id);\n    },\n    async updateUser(id, patch) {\n      return db.updateUser(id, patch);\n    },\n  };\n}\n\nmodule.exports = { createUserCache };\n"
@@ -317,9 +278,7 @@
     {
       "id": "token-units-bigint",
       "category": "data",
-      "manualIds": [
-        "skill:evm-token-decimals"
-      ],
+      "manualIds": [],
       "query": "src/units.js converts ERC-20 token amounts for our portfolio dashboard, but it uses floating point, so 18-decimal balances lose precision. Rewrite it with exact BigInt math. formatUnits(raw, decimals): raw is a bigint or an integer string in base units; return a decimal string with no trailing fractional zeros and no trailing \".\", keeping a leading \"-\" for negatives. parseUnits(value, decimals): value is a decimal string such as \"1.5\" or \"-0.25\"; return a bigint in base units; throw a RangeError if it has more fractional digits than decimals, and throw an Error for anything that is not a plain decimal number (e.g. \"\", \"abc\", \"1e5\", \"1.2.3\"). Also export normalizeAmount(raw, fromDecimals, toDecimals) returning a bigint rescaled between token precisions, truncating toward zero when precision is reduced. Do not add dependencies.",
       "files": {
         "src/units.js": "'use strict';\n\nfunction formatUnits(raw, decimals) {\n  return String(Number(raw) / 10 ** decimals);\n}\n\nfunction parseUnits(value, decimals) {\n  return BigInt(Math.round(parseFloat(value) * 10 ** decimals));\n}\n\nmodule.exports = { formatUnits, parseUnits };\n",

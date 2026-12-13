@@ -6,7 +6,7 @@ const os = require('os');
 const assert = require('assert');
 const { spawnSync } = require('child_process');
 const { resolveWindowsBashCandidates } = require('../../scripts/lib/windows-bash');
-const { INLINE_RESOLVE } = require('../../scripts/lib/resolve-ecc-root');
+const { INLINE_RESOLVE, buildInlineResolve } = require('../../scripts/lib/resolve-ecc-root');
 
 // Sentinel ECC skill that resolveEccRoot() requires alongside the script tree
 // before accepting a root; kept in sync with the module's DEFAULT_SKILL_PROBE.
@@ -27,51 +27,17 @@ function test(name, fn) {
   }
 }
 
-const sessionsDoc = fs.readFileSync(path.join(__dirname, '..', '..', 'commands', 'sessions.md'), 'utf8');
-const skillHealthDoc = fs.readFileSync(path.join(__dirname, '..', '..', 'commands', 'skill-health.md'), 'utf8');
-const instinctStatusDoc = fs.readFileSync(path.join(__dirname, '..', '..', 'commands', 'instinct-status.md'), 'utf8');
+/**
+ * Builds the `ECC_ROOT=` shell line a command embeds around [resolver], ending in `&&` so a failed lookup stops the next line.
+ *
+ * @param resolver an inline resolver expression such as `INLINE_RESOLVE`.
+ * @return one bash line that stores the resolved root in `ECC_ROOT`.
+ */
+function rootAssignment(resolver) {
+  return `ECC_ROOT="$(node -e "var r=${resolver};console.log(r)")" &&`;
+}
 
-test('sessions command uses shared inline resolver in all node scripts', () => {
-  assert.strictEqual((sessionsDoc.match(/const _r = /g) || []).length, 6);
-  assert.strictEqual((sessionsDoc.match(/scripts','lib','resolve-ecc-root/g) || []).length, 6);
-});
-
-test('skill-health command uses shared inline resolver in all shell snippets', () => {
-  assert.strictEqual((skillHealthDoc.match(/var r=\(function/g) || []).length, 3);
-  assert.strictEqual((skillHealthDoc.match(/scripts','lib','resolve-ecc-root/g) || []).length, 3);
-});
-
-test('instinct-status command uses shared inline resolver (no stale legacy fallback) (#2037)', () => {
-  assert.strictEqual((instinctStatusDoc.match(/var r=\(function/g) || []).length, 1);
-  assert.strictEqual((instinctStatusDoc.match(/scripts','lib','resolve-ecc-root/g) || []).length, 1);
-  // The pre-fix template hard-coded the legacy path as a fallback when
-  // CLAUDE_PLUGIN_ROOT was unset. Asserting its absence prevents regression.
-  assert.ok(
-    !instinctStatusDoc.includes('python3 ~/.claude/skills/continuous-learning-v2/scripts/instinct-cli.py'),
-    'instinct-status should not hard-code the legacy ~/.claude install path as a fallback'
-  );
-});
-
-test('auto-update command probes for the script it runs, not just scripts/lib', () => {
-  // A partial install can carry full resolver evidence (script tree plus
-  // sentinel ECC skill, per #2544/#2577) yet still lack scripts/auto-update.js.
-  // The command's inline resolver must probe for the script it actually
-  // executes so such roots don't shadow the complete plugin root.
-  const autoUpdateDocs = [
-    path.join(__dirname, '..', '..', 'commands', 'auto-update.md'),
-  ];
-  for (const docPath of autoUpdateDocs) {
-    const doc = fs.readFileSync(docPath, 'utf8');
-    assert.strictEqual(
-      (doc.match(/scripts','lib','resolve-ecc-root/g) || []).length, 1,
-      `${docPath} should embed the shared inline resolver`
-    );
-    assert.ok(
-      doc.includes("resolveEccRoot({probe:p.join('scripts','auto-update.js')})"),
-      `${docPath} should probe for scripts/auto-update.js`
-    );
-  }
-});
+const AUTO_UPDATE_RESOLVER = buildInlineResolve({ probe: 'scripts/auto-update.js' });
 
 test('resolveEccRoot module covers current and legacy marketplace plugin roots', () => {
   const { resolveEccRoot } = require('../../scripts/lib/resolve-ecc-root');
@@ -103,29 +69,26 @@ test('resolveEccRoot module covers current and legacy marketplace plugin roots',
   assert.ok(INLINE_RESOLVE.includes("scripts','lib','resolve-ecc-root"));
 });
 
-for (const name of ['auto-update', 'instinct-status', 'skill-health', 'skill-host-compat']) {
-  const doc = fs.readFileSync(path.join(__dirname, '..', '..', 'commands', `${name}.md`), 'utf8');
-  const assignments = doc.split('\n').filter(line => line.startsWith('ECC_ROOT='));
-  for (const [index, assignment] of assignments.entries()) {
-    test(`${name} declared resolver ${index + 1} executes selected and explicit roots`, () => {
-      const root = path.resolve(__dirname, '../..');
-      const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'ecc-command-profile-'));
-      try {
-        const selected = { ...process.env, HOME: temp, USERPROFILE: temp, CLAUDE_CONFIG_DIR: root };
-        delete selected.CLAUDE_PLUGIN_ROOT;
-        for (const env of [selected, { ...selected, CLAUDE_PLUGIN_ROOT: root }, { ...selected, CLAUDE_PLUGIN_ROOT: ' \t ' }, { ...selected, CLAUDE_PLUGIN_ROOT: ` ${root} ` }]) {
-          const [bash] = resolveWindowsBashCandidates(['bash.exe', 'bash'], { env });
-          const shell = process.platform === 'win32' ? bash : 'bash';
-          assert.ok(shell, 'A native Git Bash executable is required');
-          const result = spawnSync(shell, ['-s'],
-            { input: assignment + '\nprintf "%s" "$ECC_ROOT"\n', env, cwd: temp, encoding: 'utf8' });
-          assert.strictEqual(result.status, 0, result.stderr);
-          assert.strictEqual(result.stderr, '');
-          assert.strictEqual(result.stdout, root);
-        }
-      } finally { fs.rmSync(temp, { recursive: true, force: true }); }
-    });
-  }
+for (const [name, resolver] of [['default', INLINE_RESOLVE], ['auto-update probe', AUTO_UPDATE_RESOLVER]]) {
+  const assignment = rootAssignment(resolver);
+  test(`${name} resolver executes selected and explicit roots`, () => {
+    const root = path.resolve(__dirname, '../..');
+    const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'ecc-command-profile-'));
+    try {
+      const selected = { ...process.env, HOME: temp, USERPROFILE: temp, CLAUDE_CONFIG_DIR: root };
+      delete selected.CLAUDE_PLUGIN_ROOT;
+      for (const env of [selected, { ...selected, CLAUDE_PLUGIN_ROOT: root }, { ...selected, CLAUDE_PLUGIN_ROOT: ' \t ' }, { ...selected, CLAUDE_PLUGIN_ROOT: ` ${root} ` }]) {
+        const [bash] = resolveWindowsBashCandidates(['bash.exe', 'bash'], { env });
+        const shell = process.platform === 'win32' ? bash : 'bash';
+        assert.ok(shell, 'A native Git Bash executable is required');
+        const result = spawnSync(shell, ['-s'],
+          { input: assignment + '\nprintf "%s" "$ECC_ROOT"\n', env, cwd: temp, encoding: 'utf8' });
+        assert.strictEqual(result.status, 0, result.stderr);
+        assert.strictEqual(result.stderr, '');
+        assert.strictEqual(result.stdout, root);
+      }
+    } finally { fs.rmSync(temp, { recursive: true, force: true }); }
+  });
 }
 for (const broken of [false, true]) {
   test(`auto-update legacy-only cache ${broken ? 'rejects corrupt current cache before follow-up' : 'runs the actual selected updater'}`, () => {
@@ -142,8 +105,7 @@ for (const broken of [false, true]) {
       delete env.CLAUDE_PLUGIN_ROOT;
       const [bash] = resolveWindowsBashCandidates(['bash.exe', 'bash'], { env });
       const shell = process.platform === 'win32' ? bash : 'bash';
-      const doc = fs.readFileSync(path.join(__dirname, '../../commands/auto-update.md'), 'utf8');
-      const assignment = doc.split('\n').find(line => line.startsWith('ECC_ROOT='));
+      const assignment = rootAssignment(AUTO_UPDATE_RESOLVER);
       const followup = broken ? 'node -e "console.log(\'FOLLOWUP_INVOKED\')"' : 'node "$ECC_ROOT/scripts/auto-update.js" --dry-run';
       const result = spawnSync(shell, ['-s'], { input: assignment + '\n' + followup + '\n', env, cwd: temp, encoding: 'utf8' });
       const { resolveEccRoot } = require('../../scripts/lib/resolve-ecc-root');
@@ -159,7 +121,7 @@ for (const broken of [false, true]) {
   });
 }
 for (const level of ['slug', 'org']) {
-  test(`actual command skips non-directory cache children at ${level} level`, () => {
+  test(`auto-update resolver skips non-directory cache children at ${level} level`, () => {
     const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'ecc-stray-cache-'));
     try {
       const root = path.join(temp, 'plugins/cache/everything-claude-code/vendor/1.0.0');
@@ -176,7 +138,7 @@ for (const level of ['slug', 'org']) {
       delete env.CLAUDE_PLUGIN_ROOT;
       const [bash] = resolveWindowsBashCandidates(['bash.exe', 'bash'], { env });
       const shell = process.platform === 'win32' ? bash : 'bash';
-      const assignment = fs.readFileSync(path.join(__dirname, '../../commands/auto-update.md'), 'utf8').split('\n').find(line => line.startsWith('ECC_ROOT='));
+      const assignment = rootAssignment(AUTO_UPDATE_RESOLVER);
       const result = spawnSync(shell, ['-s'], { input: assignment + '\nnode "$ECC_ROOT/scripts/auto-update.js"\n', env, cwd: temp, encoding: 'utf8' });
       assert.equal(result.status, 0, result.stderr);
       assert.equal(result.stdout.trim(), `UPDATER:${fs.realpathSync(path.join(root, 'scripts'))}`);
@@ -188,8 +150,8 @@ for (const level of ['slug', 'org']) {
 // C:\Users\name\.claude). Every inline resolver that reads CLAUDE_CONFIG_DIR
 // must include the /proc/version → /mnt/… conversion so hooks and commands
 // resolve to the correct mount instead of treating the Windows path as
-// relative. The source INLINE_RESOLVE, command .md files, and hooks.json /
-// codex-hooks.json must all carry the same conversion block.
+// relative. The source INLINE_RESOLVE and hooks.json / codex-hooks.json must
+// all carry the same conversion block.
 function countHooksWithWslConversion(filePath) {
   const allowedFilePaths = new Set([
     path.resolve(__dirname, '..', '..', 'hooks', 'hooks.json'),
@@ -233,7 +195,6 @@ test('codex-hooks.json inline resolver includes WSL path conversion for CLAUDE_C
 });
 
 test('inline resolver has no backslashes, so Git Bash on Windows cannot corrupt it', () => {
-  const { INLINE_RESOLVE, buildInlineResolve } = require('../../scripts/lib/resolve-ecc-root');
   assert.ok(!INLINE_RESOLVE.includes('\\'), 'INLINE_RESOLVE must not contain a backslash');
   assert.ok(!buildInlineResolve({ probe: 'scripts/auto-update.js' }).includes('\\'), 'Probed resolver must not contain a backslash');
   for (const hookFile of ['hooks/hooks.json', 'hooks/codex-hooks.json']) {
@@ -250,30 +211,11 @@ test('inline resolver has no backslashes, so Git Bash on Windows cannot corrupt 
   }
 });
 
-test('inline resolver copies in commands and hooks match canonical buildInlineResolve', () => {
-  const { INLINE_RESOLVE, buildInlineResolve } = require('../../scripts/lib/resolve-ecc-root');
+test('inline resolver copies in hooks match canonical INLINE_RESOLVE', () => {
   const { INLINE_WSL_CONVERSION } = require('../../scripts/lib/install-targets/helpers');
   assert.ok(
     INLINE_RESOLVE.includes(INLINE_WSL_CONVERSION),
     'INLINE_RESOLVE must embed canonical INLINE_WSL_CONVERSION from helpers.js'
-  );
-
-  for (const cmdName of ['instinct-status', 'sessions', 'skill-health', 'skill-host-compat']) {
-    const cmdDoc = fs.readFileSync(path.join(__dirname, '..', '..', 'commands', `${cmdName}.md`), 'utf8');
-    const matches = cmdDoc.match(/\(function\(\)\{var p=require\(.+?return d\}\)\(\)/g) || [];
-    assert.ok(matches.length > 0, `Expected inline resolver in commands/${cmdName}.md`);
-    for (const match of matches) {
-      assert.strictEqual(match, INLINE_RESOLVE, `commands/${cmdName}.md inline resolver drifted from canonical INLINE_RESOLVE`);
-    }
-  }
-
-  const autoUpdateDoc = fs.readFileSync(path.join(__dirname, '..', '..', 'commands', 'auto-update.md'), 'utf8');
-  const autoUpdateMatches = autoUpdateDoc.match(/\(function\(\)\{var p=require\(.+?return d\}\)\(\)/g) || [];
-  assert.strictEqual(autoUpdateMatches.length, 1, 'Expected 1 inline resolver in commands/auto-update.md');
-  assert.strictEqual(
-    autoUpdateMatches[0],
-    buildInlineResolve({ probe: 'scripts/auto-update.js' }),
-    'commands/auto-update.md inline resolver drifted from canonical buildInlineResolve'
   );
 
   for (const hookFile of ['hooks.json', 'codex-hooks.json']) {
