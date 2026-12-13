@@ -83,7 +83,7 @@
 
 ### v2.2.100 — 原型一律改用 OpenPencil，Stitch 只用在没有代码可照的地方。Stitch 看不到代码，画已有页面时会自己重排结构、编造数据，重新生成也每次不同。ui-prototyping 不再问选哪个工具，改为按代码自动选：已有界面代码的页面（包括已有产品里的新页面）用 OpenPencil 照代码画；还没有界面代码的新项目，首版界面用 Stitch；定视觉规范时，Stitch 只出 `DESIGN.md` 和组件表，具体界面用 OpenPencil 画结构，配色和字号取自 `DESIGN.md`。用户点名用 Stitch 画已有页面时，先说明原因并改用 OpenPencil，用户坚持才用 Stitch。删除把已有代码搬进 Stitch 的 stitch-code-to-design、stitch-extract-static-html、stitch-extract-design-md，以及和 Stitch 无关的 stitch-shadcn-ui；保留的 7 个 stitch-* 技能在描述末尾都加了适用范围，同步脚本会在每次从上游同步时自动加上，删掉的 4 个也加进排除名单。技能数从 36 变为 32。
 
-### v2.2.99 — ui-prototyping 支持定视觉规范：说“视觉规范 / 设计规范 / 设计系统 / UI 风格 / 面板和按钮的样式”也会触发，此前只认“原型 / 设计稿 / 画板”，模型遇到这类请求想不到用 Stitch。新增“视觉规范和非网页产品”一节：照用户指定的参考产品截图写 `DESIGN.md`，只借风格方向、不搬原作素材，截图留在本地，只把文字描述发给 Stitch；先出组件表，再用信息最密集的真实界面检验；游戏（Bevy 和 egui、Unity、Godot）和原生应用不把 Stitch 的 HTML 转成代码，主题按 `DESIGN.md` 的 token 手写进项目的主题模块；Stitch 画不出的贴图（金属、旧纸、九宫格边框）在 `DESIGN.md` 里写成带尺寸和九宫格边距的贴图槽，另外制作。
+### v2.2.100 — ui-prototyping 支持定视觉规范：说“视觉规范 / 设计规范 / 设计系统 / UI 风格 / 面板和按钮的样式”也会触发，此前只认“原型 / 设计稿 / 画板”，模型遇到这类请求想不到用 Stitch。新增“视觉规范和非网页产品”一节：照用户指定的参考产品截图写 `DESIGN.md`，只借风格方向、不搬原作素材，截图留在本地，只把文字描述发给 Stitch；先出组件表，再用信息最密集的真实界面检验；游戏（Bevy 和 egui、Unity、Godot）和原生应用不把 Stitch 的 HTML 转成代码，主题按 `DESIGN.md` 的 token 手写进项目的主题模块；Stitch 画不出的贴图（金属、旧纸、九宫格边框）在 `DESIGN.md` 里写成带尺寸和九宫格边距的贴图槽，另外制作。
 
 ### v2.2.99 — 新增 writing-ui-copy：收录外部的 ui-copy-polish 技能并改名，从“整仓一次性改造”扩成日常写界面文案也会触发。主体是每条面向用户的中文文案都要守的基线规则（书面语体、称呼用“您”、一个概念一个名字、标准状态词、报错写清发生了什么和下一步怎么做、不露内部词、同一规则各处说法一致、全角标点），仓库有 `docs/ui-copy.md` 或文案 lint 规则时以仓库为准；references 里放八维度审查准则、整仓改造五阶段流程，以及按技术栈划分的 lint 守卫（ESLint 规则、TypeScript 语法树测试、Python ast 测试、多语言文案包、幂等回填 SQL）；自带只用标准库的提取脚本，跳过注释、日志、测试和构建产物并按分片输出，修掉了仓库放在 build、dist 等同名目录下时一个文件都扫不到的问题。ui-prototyping 和 /pr-sync 不再各自重复文案规则，改为加载它（2026年12月）
 
@@ -1477,7 +1477,7 @@ ECC 是**第一个最大化利用每个主要 AI 编码工具的插件**。以�
 | **上下文文件** | CLAUDE.md + AGENTS.md | AGENTS.md | AGENTS.md | AGENTS.md |
 | **秘密检测** | 基于钩子                  | beforeSubmitPrompt 钩子 | 基于沙箱 | 基于钩子 |
 | **自动格式化** | PostToolUse 钩子        | afterFileEdit 钩子 | N/A | file.edited 钩子 |
-| **版本** | 插件 | 插件 | 参考配置 | 2.2.99 |
+| **版本** | 插件 | 插件 | 参考配置 | 2.2.100 |
 
 **关键架构决策：**
 
