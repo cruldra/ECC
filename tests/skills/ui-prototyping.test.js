@@ -100,7 +100,8 @@ test("OpenPencil route draws one page per run and writes back only this task's p
 
 test("board copy follows the repo's UI copy guide instead of copying colloquial code strings", () => {
   assert.ok(skill.includes("`docs/ui-copy.md`"));
-  assert.ok(skill.includes("no chatty second person"));
+  assert.ok(skill.includes("load the `writing-ui-copy` skill and follow it"));
+  assert.ok(!skill.includes("no chatty second person"), "the copy rules live only in writing-ui-copy");
   assert.ok(skill.includes("a colloquial string in the code is rewritten on the board"));
 });
 

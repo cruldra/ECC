@@ -80,6 +80,8 @@
 
 ## 最新动态
 
+### v2.2.98 — 新增 writing-ui-copy：收录外部的 ui-copy-polish 技能并改名，从“整仓一次性改造”扩成日常写界面文案也会触发。主体是每条面向用户的中文文案都要守的基线规则（书面语体、称呼用“您”、一个概念一个名字、标准状态词、报错写清发生了什么和下一步怎么做、不露内部词、同一规则各处说法一致、全角标点），仓库有 `docs/ui-copy.md` 或文案 lint 规则时以仓库为准；references 里放八维度审查准则、整仓改造五阶段流程，以及按技术栈划分的 lint 守卫（ESLint 规则、TypeScript 语法树测试、Python ast 测试、多语言文案包、幂等回填 SQL）；自带只用标准库的提取脚本，跳过注释、日志、测试和构建产物并按分片输出，修掉了仓库放在 build、dist 等同名目录下时一个文件都扫不到的问题。ui-prototyping 和 /pr-sync 不再各自重复文案规则，改为加载它（2026年12月）
+
 ### v2.2.97 — 补回 4 个子代理：v2.2.95 只按 CC 会话统计，而 CC 只保留约 30 天的会话；补扫 Codex 和 pi 的记录后发现 `silent-failure-hunter` 一直在 PR 审查里用（superwork 的审查提示词把它列为必跑），另按在维护项目的语言补回 `fastapi-reviewer`、`rust-reviewer`、`csharp-reviewer`；`.kiro` 里的 rust-reviewer 副本一并恢复，删掉指向已删技能的引用，规则里的子代理名册同步更新，现为 35 个技能、17 个子代理、9 个命令（2026年12月）
 
 ### v2.2.96 — `.mcp.json` 的 stitch 再写一份 `env_http_headers`：Codex 不展开 `${STITCH_API_KEY}`、也不读 `headers`，原先在 Codex 里请求不带 key；现在 Codex 从 `~/.codex/.env` 的 `STITCH_API_KEY` 读取，CC 仍从 `~/.claude/settings.json` 的 `env` 读取（2026年12月）
@@ -393,7 +395,7 @@ Copy-Item -Recurse rules/typescript "$HOME/.claude/rules/"
 /plugin list ecc@ecc
 ```
 
-**完成！** 你现在可以使用 17 个代理、35 个技能和 9 个命令。
+**完成！** 你现在可以使用 17 个代理、36 个技能和 9 个命令。
 
 ### multi-* 命令需要额外配置
 

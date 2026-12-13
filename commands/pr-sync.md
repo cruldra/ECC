@@ -74,8 +74,7 @@ Load the `organizing-code` skill and check the PR's files against its rules: bus
 
 Check every string a user can see that the PR added or changed inside its hunks: button labels, titles, descriptions, status text, empty states, toasts, and error messages, including backend errors the interface shows. Skip comments, logs, test fixtures, prompts sent to models, and pages the repo exempts (marketing pages, usually).
 
-- When the repo has a UI copy guide (for example `docs/ui-copy.md`) or a lint rule for it (for example ESLint `ui-copy/no-colloquial`), follow the guide and run the rule.
-- Otherwise apply the baseline: written and concise; no chatty second person (你 / 你们 / 替你 / 等你; use 您 only when addressing the user cannot be avoided); no 办、弄、搞; no filler endings (啦、哦、呀、嘛、就行、就好); standard status words (处理中、已完成、待确认、失败); one name per concept; an error says what happened and what to do next.
+- Load the `writing-ui-copy` skill and follow it. When the repo has a UI copy guide (for example `docs/ui-copy.md`) or a lint rule for it (for example ESLint `ui-copy/no-colloquial`), the skill has you follow the guide and run the rule; otherwise its baseline rules apply.
 - Rewrite only the strings the PR added or changed, and update the tests that assert them. Colloquial strings elsewhere in a touched file stay as they are and go in the report.
 
 Run the project's tests and build again, then commit the changes with the repo's commit message convention. If nothing needed changing, make no commit.

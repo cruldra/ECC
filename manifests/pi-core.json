@@ -59,6 +59,7 @@
       "transcribing-audio": "fork-local audio transcription; downloads Whisper models at runtime",
       "using-spx-cli": "fork-local superwork workflow; requires the spx CLI",
       "writing-requirements-spec": "fork-local requirements spec",
+      "writing-ui-copy": "fork-local UI copy rules",
       "stitch-code-to-design": "needs the Stitch MCP server, which pi does not load",
       "stitch-design-md": "needs the Stitch MCP server, which pi does not load",
       "stitch-enhance-prompt": "needs the Stitch MCP server, which pi does not load",

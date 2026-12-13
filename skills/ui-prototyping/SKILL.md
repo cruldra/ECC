@@ -53,7 +53,7 @@ The reasoning is the chat reply, not a layer. The user looks at the canvas to ju
 
 The only text allowed on a board is text that belongs to the product: labels, values, copy, empty states, error messages. Board names carry the screen name and its state (`Prototype / 报名页 · 报名中`), nothing else.
 
-That product text is written the way the shipped interface must read. When the repo has a UI copy guide (for example `docs/ui-copy.md`), follow it; otherwise keep it written and concise: no chatty second person (你 / 替你 / 等你), no filler endings (就行、就好、啦), standard status words (处理中、已完成、待确认、失败), one name per concept. Copy taken over from existing code follows the same rules, so a colloquial string in the code is rewritten on the board, not copied.
+That product text is written the way the shipped interface must read: load the `writing-ui-copy` skill and follow it, which puts the repo's own guide (for example `docs/ui-copy.md`) first. Copy taken over from existing code follows the same rules, so a colloquial string in the code is rewritten on the board, not copied.
 
 Reproducing a current screen is fine when the user asks to compare — draw it as its own board named `现状`, still with no annotations on it. Put what is wrong with it in the reply.
 

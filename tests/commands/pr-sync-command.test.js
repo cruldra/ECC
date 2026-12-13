@@ -61,7 +61,8 @@ test('checks the interface text the PR added for colloquial wording', () => {
   assert.ok(source.includes('### UI copy'));
   assert.ok(source.includes('`docs/ui-copy.md`'));
   assert.ok(source.includes('ESLint `ui-copy/no-colloquial`'));
-  assert.ok(source.includes('no chatty second person'));
+  assert.ok(source.includes('Load the `writing-ui-copy` skill and follow it'));
+  assert.ok(!source.includes('no chatty second person'), 'the copy rules live only in writing-ui-copy');
   assert.ok(source.includes('Rewrite only the strings the PR added or changed'));
   assert.ok(source.includes('4. UI copy:'));
 });
