@@ -16,11 +16,12 @@ Agent(subagent_type: "ecc:code-reviewer", prompt: "...")
 | ecc:tdd-guide | Test-driven development | New features, bug fixes |
 | ecc:code-reviewer | Code review | After writing code |
 | ecc:security-reviewer | Security analysis | Before commits |
-| ecc:python-reviewer / ecc:typescript-reviewer / ecc:react-reviewer / ecc:go-reviewer | Language-specific review | Code in that language |
+| ecc:python-reviewer / ecc:fastapi-reviewer / ecc:typescript-reviewer / ecc:react-reviewer / ecc:go-reviewer / ecc:rust-reviewer / ecc:csharp-reviewer | Language-specific review | Code in that language |
 | ecc:database-reviewer | SQL, schema and migration review | Database changes |
 | ecc:a11y-architect | Accessibility | UI work |
 | ecc:commit-reviewer | Commit message review | Before committing |
 | ecc:pr-test-analyzer | Test coverage of a PR | Reviewing a PR |
+| ecc:silent-failure-hunter | Swallowed errors, bad fallbacks, lost error propagation | Reviewing a PR |
 
 The full roster is the `agents/` directory.
 

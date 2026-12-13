@@ -80,6 +80,8 @@
 
 ## 最新动态
 
+### v2.2.96 — 补回 4 个子代理：v2.2.95 只按 CC 会话统计，而 CC 只保留约 30 天的会话；补扫 Codex 和 pi 的记录后发现 `silent-failure-hunter` 一直在 PR 审查里用（superwork 的审查提示词把它列为必跑），另按在维护项目的语言补回 `fastapi-reviewer`、`rust-reviewer`、`csharp-reviewer`；`.kiro` 里的 rust-reviewer 副本一并恢复，删掉指向已删技能的引用，规则里的子代理名册同步更新，现为 35 个技能、17 个子代理、9 个命令（2026年12月）
+
 ### v2.2.96 — `.mcp.json` 的 stitch 再写一份 `env_http_headers`：Codex 不展开 `${STITCH_API_KEY}`、也不读 `headers`，原先在 Codex 里请求不带 key；现在 Codex 从 `~/.codex/.env` 的 `STITCH_API_KEY` 读取，CC 仍从 `~/.claude/settings.json` 的 `env` 读取（2026年12月）
 
 ### v2.2.95 — 精简 ECC：按最近 3 个月 CC 会话的实际调用记录，删掉没用过的 306 个技能、57 个子代理、89 个命令，连同 `.agents`、`.kiro`、`.cursor`、`.opencode` 里的副本、各语言译文和专属测试；只留用过的、fork 自有的和 Stitch 技能，共 35 个技能、13 个子代理、9 个命令（continuous-learning 两个技能因为 hook 还在调用而保留）；规则里指向已删技能的引用和子代理名册、安装模块与组件、pi 清单、OpenCode 配置、context profile 与触发词清单、Codex 全局状态检查同步更新（2026年12月）
@@ -391,7 +393,7 @@ Copy-Item -Recurse rules/typescript "$HOME/.claude/rules/"
 /plugin list ecc@ecc
 ```
 
-**完成！** 你现在可以使用 13 个代理、35 个技能和 9 个命令。
+**完成！** 你现在可以使用 17 个代理、35 个技能和 9 个命令。
 
 ### multi-* 命令需要额外配置
 
