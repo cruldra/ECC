@@ -36,43 +36,68 @@ function fakePi(refuse = new Set()) {
   };
 }
 
+// Runs `fn` with a temporary Pi config directory whose mcp.json defines `mcpServers`; `null` leaves mcp.json out.
+function withPiConfig(mcpServers, fn) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pi-mcp-servers-test-'));
+  try {
+    if (mcpServers) fs.writeFileSync(path.join(dir, 'mcp.json'), JSON.stringify({ mcpServers }));
+    fn(dir);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+const eccServers = JSON.parse(fs.readFileSync(path.join(repoRoot, '.mcp.json'), 'utf8')).mcpServers;
+
 console.log('\n=== Testing Pi MCP server registration ===\n');
 
-test('registers every server in this repo\'s .mcp.json, fast-anything included', () => {
-  const pi = fakePi();
-  assert.deepStrictEqual(registerEccMcpServers(pi, repoRoot), []);
-  const expected = JSON.parse(fs.readFileSync(path.join(repoRoot, '.mcp.json'), 'utf8')).mcpServers;
-  assert.deepStrictEqual(pi.registered, expected);
-  assert.deepStrictEqual(pi.registered['fast-anything'], { command: 'npx', args: ['-y', '@el4cteo/fast-anything@3.0.0', 'mcp'] });
+test("registers every server in this repo's .mcp.json when Pi has no mcp.json", () => {
+  withPiConfig(null, piConfigDir => {
+    const pi = fakePi();
+    assert.deepStrictEqual(registerEccMcpServers(pi, repoRoot, piConfigDir), []);
+    assert.deepStrictEqual(pi.registered, eccServers);
+    assert.deepStrictEqual(pi.registered['fast-anything'], { command: 'npx', args: ['-y', '@el4cteo/fast-anything@3.0.0', 'mcp'] });
+  });
+});
+
+test("leaves out the servers Pi's mcp.json defines, so Pi reports none as overridden", () => {
+  withPiConfig({ context7: { command: 'npx' }, searxng: { command: 'npx' }, fast_anything: { command: 'x' } }, piConfigDir => {
+    const pi = fakePi();
+    assert.deepStrictEqual(registerEccMcpServers(pi, repoRoot, piConfigDir), []);
+    const expected = Object.keys(eccServers).filter(name => !['context7', 'searxng', 'fast-anything'].includes(name));
+    assert.deepStrictEqual(Object.keys(pi.registered), expected);
+    assert.ok(!pi.registered['fast-anything'], 'fast_anything and fast-anything differ only in - and _, which Pi treats as one name');
+    assert.ok(pi.registered.firecrawl);
+  });
 });
 
 test('a server Pi refuses is reported and the others still register', () => {
-  const pi = fakePi(new Set(['stitch']));
-  const failures = registerEccMcpServers(pi, repoRoot);
-  assert.deepStrictEqual(failures, ['stitch: invalid config for stitch']);
-  assert.ok(pi.registered['fast-anything']);
-  assert.ok(!pi.registered.stitch);
+  withPiConfig(null, piConfigDir => {
+    const pi = fakePi(new Set(['stitch']));
+    assert.deepStrictEqual(registerEccMcpServers(pi, repoRoot, piConfigDir), ['stitch: invalid config for stitch']);
+    assert.ok(pi.registered['fast-anything']);
+    assert.ok(!pi.registered.stitch);
+  });
 });
 
 test('a Pi without registerMcpServer gets nothing and no error', () => {
-  assert.deepStrictEqual(registerEccMcpServers({}, repoRoot), []);
+  withPiConfig(null, piConfigDir => {
+    assert.deepStrictEqual(registerEccMcpServers({}, repoRoot, piConfigDir), []);
+  });
 });
 
 test('an unreadable .mcp.json is reported instead of thrown', () => {
-  const emptyRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'pi-mcp-servers-test-'));
-  try {
-    const failures = registerEccMcpServers(fakePi(), emptyRoot);
+  withPiConfig(null, emptyDir => {
+    const failures = registerEccMcpServers(fakePi(), emptyDir, emptyDir);
     assert.strictEqual(failures.length, 1);
     assert.match(failures[0], /^\.mcp\.json: /);
-  } finally {
-    fs.rmSync(emptyRoot, { recursive: true, force: true });
-  }
+  });
 });
 
-test('the Pi adapter registers the servers from the package root and reports refusals at session start', () => {
+test("the Pi adapter registers from the package root against Pi's config dir and reports refusals at session start", () => {
   const source = fs.readFileSync(path.join(repoRoot, '.pi', 'extensions', 'index.ts'), 'utf8');
   assert.ok(source.includes('import { registerEccMcpServers } from "./mcp-servers.js"'));
-  assert.ok(source.includes('registerEccMcpServers(pi, ECC_ROOT)'));
+  assert.ok(source.includes('registerEccMcpServers(pi, ECC_ROOT, resolvePiConfigDir())'));
   assert.ok(/pi\.on\("session_start"[\s\S]*?mcpFailures[\s\S]*?ctx\.ui\.notify/.test(source));
 });
 

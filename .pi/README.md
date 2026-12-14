@@ -129,17 +129,19 @@ present and prints the exact `pi install` command for the ones that are not.
 
 ### MCP
 
-Pi has built-in MCP support. On load, this adapter registers every server in ECC's
-`.mcp.json` with `pi.registerMcpServer()`, so `pi update` brings new ECC servers
-without editing `~/.pi/agent/mcp.json`. A server of the same name in Pi's own
-`mcp.json` wins, so an entry there that carries an API key stays in effect. Servers
-Pi refuses are reported once, as a warning at session start.
+Pi has built-in MCP support. On load, this adapter registers each server in ECC's
+`.mcp.json` that `~/.pi/agent/mcp.json` does not define, with `pi.registerMcpServer()`,
+so `pi update` brings new ECC servers without editing Pi's `mcp.json`. A server Pi's
+`mcp.json` already defines is left out: that entry, which may carry an API key, stays
+in effect, and `/mcp` does not list the ECC one as overridden. Servers Pi refuses are
+reported once, as a warning at session start.
 
 Registered servers appear in `/mcp` inside a session. `pi mcp list` does not load
 extensions, so it shows only the servers in `mcp.json`.
 
-Verified against Pi 1.10.0: the adapter registers `context7`, `fast-anything`,
-`firecrawl`, `searxng`, and `stitch`, and Pi connects `fast-anything` with its 15 tools.
+Verified against Pi 1.10.0: with `context7`, `firecrawl`, and `searxng` already in
+`mcp.json`, the adapter registers `fast-anything` and `stitch`, and Pi connects
+`fast-anything` with its 15 tools.
 
 ```bash
 pi install npm:pi-mcp-adapter

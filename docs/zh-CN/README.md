@@ -81,6 +81,8 @@
 
 ## 最新动态
 
+### v2.2.103 — pi 的 `/mcp` 不再提示 context7、firecrawl、searxng 被覆盖：ECC 的 pi 扩展只注册 `~/.pi/agent/mcp.json` 里没有的服务（名字里 `-` 和 `_` 按 pi 的规则视为相同），已有的条目照常生效。
+
 ### v2.2.102 — pi 也能用上 ECC 的 MCP：ECC 自带的 pi 扩展启动时读取 ECC 的 `.mcp.json`，用 `pi.registerMcpServer()` 逐个注册，fast-anything、stitch 这类新加的 MCP 跟着 `pi update` 自动出现，不用再手工改 `~/.pi/agent/mcp.json`；`mcp.json` 里已有的同名条目（如带 key 的 context7）优先，注册失败的会在会话开始时提示一次。注册的服务在会话里的 `/mcp` 能看到，`pi mcp list` 不加载扩展所以看不到。
 
 ### v2.2.102 — 收录 Fast Anything：新增 fast-anything、fast-optimize、fast-port、fast-verify 4 个技能（从 EL4CTEO/fast-anything 原样同步，名字和正文都不改），用来找出真实命令慢在哪里，在私有副本里试改，确认提速且行为不变后再应用或撤销；`.mcp.json` 默认带上 `fast-anything` MCP，用 `npx` 启动锁定的 3.0.0 版，首次启动自动下载，不用另装 CLI。以后跑 `node scripts/sync-fast-anything-skills.js` 一条命令同步上游，不带 `--ref` 时取 `.mcp.json` 锁定版本对应的 tag，技能和 MCP 工具始终对得上；Stitch 和 Fast Anything 两个同步脚本改为共用 `scripts/lib/upstream-skill-sync.js` 里的克隆、拷贝和来源记录。技能数从 32 变为 36。
