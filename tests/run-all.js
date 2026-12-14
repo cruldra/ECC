@@ -97,6 +97,16 @@ function parseCounts(combined) {
     }
     return { passed, failed, definite: true };
   }
+  // A `node:test` file ends with its own totals, `ℹ pass 7` from the [spec reporter](https://nodejs.org/api/test.html#test-reporters) newer Node versions use by default or `# pass 7` from TAP, so its tests count whichever reporter printed them.
+  const reporterPassed = [...combined.matchAll(/^[ℹ#] pass (\d+)[ \t]*\r?$/gm)];
+  if (reporterPassed.length) {
+    const reporterFailed = [...combined.matchAll(/^[ℹ#] fail (\d+)[ \t]*\r?$/gm)];
+    return {
+      passed: Number(reporterPassed[reporterPassed.length - 1][1]),
+      failed: reporterFailed.length ? Number(reporterFailed[reporterFailed.length - 1][1]) : 0,
+      definite: true
+    };
+  }
   const lines = combined.split(/\r?\n/);
   let tapPassed = 0;
   let tapFailed = 0;

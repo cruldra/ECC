@@ -49,6 +49,21 @@ function run(result, filename = 'sample.test.js', actions = true) {
 }
 
 const tests = [
+  ['node:test spec reporter totals are counted', () => {
+    const result = run({ status: 0, stdout: '✔ one (0.1ms)\n✔ two (0.2ms)\nℹ tests 2\nℹ suites 0\nℹ pass 2\nℹ fail 0\nℹ cancelled 0' });
+    assert.strictEqual(result.status, 0);
+    assert.ok(result.logs.some(line => /Passed:\s+2\s/.test(line)));
+  }],
+  ['node:test TAP totals are counted instead of every ok line', () => {
+    const result = run({ status: 0, stdout: 'TAP version 13\n# Subtest: suite\n    ok 1 - one\n    ok 2 - two\nok 1 - suite\n1..1\n# tests 2\n# pass 2\n# fail 0' });
+    assert.strictEqual(result.status, 0);
+    assert.ok(result.logs.some(line => /Passed:\s+2\s/.test(line)));
+  }],
+  ['node:test failures reported by the spec reporter fail the run', () => {
+    const result = run({ status: 0, stdout: 'ℹ pass 9\nℹ fail 0\n✖ outer (1ms)\nℹ pass 1\nℹ fail 1' });
+    assert.strictEqual(result.status, 1);
+    assert.ok(result.logs.some(line => /Passed:\s+1\s/.test(line)));
+  }],
   ['named suite summaries retain their actual totals', () => {
     const result = run({ status: 0, stdout: 'eval-harness package: Results: Passed: 4, Failed: 0' });
     assert.strictEqual(result.status, 0);
