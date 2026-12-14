@@ -11,6 +11,8 @@
  *     so ECC hook profiles and disable flags keep working under Pi.
  *   - ECC's SessionStart `additionalContext` payload -> Pi's system prompt.
  *   - A `/ecc-doctor` command for install diagnostics.
+ *   - ECC's `.mcp.json` servers -> `pi.registerMcpServer()`, so Pi loads the
+ *     same MCP servers as Claude Code and Codex without editing Pi's mcp.json.
  *
  * Design constraints (see .pi/README.md):
  *   - Hooks resolve relative to THIS file, never `process.cwd()`, so a global
@@ -29,6 +31,7 @@ import * as fs from "node:fs"
 import * as os from "node:os"
 import * as path from "node:path"
 import { resolveHookRuntime } from "./hook-runtime.js"
+import { registerEccMcpServers } from "./mcp-servers.js"
 
 /**
  * Minimal structural types mirroring `@earendil-works/pi-coding-agent`.
@@ -97,6 +100,8 @@ interface ExtensionAPI {
     message: { customType: string; content: string; display: boolean; details?: unknown },
     options?: { triggerTurn?: boolean; deliverAs?: "steer" | "followUp" | "nextTurn" }
   ): void
+  /** Missing on Pi versions that cannot take MCP servers from an extension. */
+  registerMcpServer?(name: string, config: Record<string, unknown>): void
 }
 
 /**
@@ -679,7 +684,14 @@ export default function (pi: ExtensionAPI): void {
    */
   let pendingContext: string | undefined
 
+  // Registered at load so Pi connects them on session start; the first session reports the ones Pi refused.
+  const mcpFailures = registerEccMcpServers(pi, ECC_ROOT)
+
   pi.on("session_start", async (event, ctx) => {
+    if (mcpFailures.length > 0) {
+      ctx.ui.notify(`ECC MCP servers skipped (${mcpFailures.splice(0).join("; ")})`, "warning")
+    }
+
     const payload = {
       hook_event_name: "SessionStart",
       source: mapSessionSource(event.reason),

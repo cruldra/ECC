@@ -46,6 +46,8 @@ function loadAdapter(host, spawnError) {
     require: name => {
       if (name === 'node:child_process') return { execFile: recordExecFile };
       if (name === './hook-runtime.js') return runtimeModule.exports;
+      // Other sibling modules resolve from the extension directory, as Pi loads them.
+      if (name.startsWith('./')) return require(path.join(extensionDir, name));
       return require(name);
     }
   });

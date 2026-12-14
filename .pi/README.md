@@ -21,6 +21,8 @@ This adapter contains **only the integration logic**. No copies, no duplication.
 - **Session context injection** — whatever ECC's SessionStart hook returns as
   `additionalContext` is folded into Pi's system prompt for the next turn
 - **`/ecc-doctor`** — diagnostic command to verify the integration
+- **ECC's MCP servers** from `./.mcp.json` — registered with `pi.registerMcpServer()`,
+  so Pi connects the same default servers as Claude Code and Codex
 
 Verified against Pi 0.84.1: a global install exposes 285 skills and 94 commands, resolved
 directly from `skills/` and `commands/`, with no generated copies.
@@ -115,7 +117,6 @@ Intentionally **out of scope** for this first adapter (to be added independently
 - Structured approval gates (need `@juicesharp/rpiv-ask-user-question`)
 - Persistent todos (need `@juicesharp/rpiv-todo`)
 - Profile-based resource filtering
-- MCP translation — see below; no translation turned out to be necessary
 
 ECC works in Pi without any of these. Skills and commands are fully available today.
 
@@ -128,15 +129,17 @@ present and prints the exact `pi install` command for the ones that are not.
 
 ### MCP
 
-Pi core has no MCP surface by design. The community `pi-mcp-adapter` package
-adds one, and it reads the standard `mcpServers` format from `.mcp.json` and
-`~/.config/mcp/mcp.json` — which is exactly the format ECC already uses in
-`.mcp.json` and `mcp-configs/mcp-servers.json`.
+Pi has built-in MCP support. On load, this adapter registers every server in ECC's
+`.mcp.json` with `pi.registerMcpServer()`, so `pi update` brings new ECC servers
+without editing `~/.pi/agent/mcp.json`. A server of the same name in Pi's own
+`mcp.json` wins, so an entry there that carries an API key stays in effect. Servers
+Pi refuses are reported once, as a warning at session start.
 
-Verified against `pi-mcp-adapter` 2.21.2: copying ECC's `mcp-configs/mcp-servers.json`
-to a project's `.mcp.json` registers Pi's `mcp` tool and `/mcp` command with all
-35 ECC servers discovered, alongside this adapter's own `/ecc-doctor`. No
-translation layer is needed and no ECC change is required.
+Registered servers appear in `/mcp` inside a session. `pi mcp list` does not load
+extensions, so it shows only the servers in `mcp.json`.
+
+Verified against Pi 1.10.0: the adapter registers `context7`, `fast-anything`,
+`firecrawl`, `searxng`, and `stitch`, and Pi connects `fast-anything` with its 15 tools.
 
 ```bash
 pi install npm:pi-mcp-adapter
