@@ -381,6 +381,35 @@
       "stability": "beta"
     },
     {
+      "id": "fast-anything",
+      "kind": "skills",
+      "description": "Fast Anything performance work: profile a real command, compare in-language fixes with ports, verify the patch in a private copy, then apply or undo it. Requires the fast-anything MCP server.",
+      "paths": [
+        "skills/fast-anything",
+        "skills/fast-optimize",
+        "skills/fast-port",
+        "skills/fast-verify"
+      ],
+      "targets": [
+        "claude",
+        "claude-project",
+        "cursor",
+        "codex",
+        "copilot",
+        "opencode",
+        "codebuddy",
+        "joycode",
+        "qwen",
+        "zed"
+      ],
+      "dependencies": [
+        "platform-configs"
+      ],
+      "defaultInstall": false,
+      "cost": "medium",
+      "stability": "beta"
+    },
+    {
       "id": "orchestration",
       "kind": "orchestration",
       "description": "Worktree/tmux orchestration runtime and workflow docs.",

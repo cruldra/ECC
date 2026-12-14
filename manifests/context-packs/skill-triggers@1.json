@@ -1,6 +1,6 @@
 {
   "coverage": {
-    "skills": 32,
+    "skills": 36,
     "withTriggers": 2
   },
   "generatedAt": "2026-09-24T23:51:22.784Z",
@@ -10,7 +10,7 @@
     "id": "hand-seeded",
     "source": "manual-curation-pending-regeneration"
   },
-  "registryDigest": "fc5daefef711ccefbe37efd600072adc60272a9b6d3df9c654d074d1367334a8",
+  "registryDigest": "dbc1a2ab297e4149c97bf3b93a4f2dd49e660bb3a2282cb1c8db2d9b289c03f1",
   "schemaVersion": 1,
   "triggers": {
     "skill:tdd-workflow": [

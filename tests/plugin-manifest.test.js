@@ -525,7 +525,7 @@ test('.mcp.json has mcpServers object', () => {
 
 test('.mcp.json default set follows the connector policy', () => {
   const servers = Object.keys(mcpConfig.mcpServers).sort();
-  assert.deepStrictEqual(servers, ['context7', 'firecrawl', 'searxng', 'stitch']);
+  assert.deepStrictEqual(servers, ['context7', 'fast-anything', 'firecrawl', 'searxng', 'stitch']);
 });
 
 test('.mcp.json stitch sends its key from STITCH_API_KEY in both the Claude Code and Codex header fields', () => {

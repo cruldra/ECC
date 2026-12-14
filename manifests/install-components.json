@@ -171,6 +171,14 @@
       ]
     },
     {
+      "id": "capability:fast-anything",
+      "family": "capability",
+      "description": "Fast Anything performance workflows backed by the fast-anything MCP server.",
+      "modules": [
+        "fast-anything"
+      ]
+    },
+    {
       "id": "capability:orchestration",
       "family": "capability",
       "description": "Worktree and tmux orchestration runtime and workflow docs.",

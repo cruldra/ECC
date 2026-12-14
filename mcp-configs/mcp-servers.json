@@ -41,6 +41,11 @@
       },
       "description": "Web scraping and crawling"
     },
+    "fast-anything": {
+      "command": "npx",
+      "args": ["-y", "@el4cteo/fast-anything@3.0.0", "mcp"],
+      "description": "Fast Anything performance work: profile a real command, test a fix in a private copy, verify and apply the patch. Used by the fast-* skills. npx fetches the pinned package on first start, so no separate CLI install; upstream asks for Node 24.14+. The server binds to the project it starts in."
+    },
     "stitch": {
       "type": "http",
       "url": "https://stitch.googleapis.com/mcp",

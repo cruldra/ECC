@@ -11,11 +11,11 @@ const {
   buildRewriter,
   syncStitchSkills,
   UPSTREAM_REPO,
-  PROVENANCE_FILE,
   EXCLUDED_SKILLS,
   SCOPE_NOTE,
   scopeDescription
 } = require('../../scripts/sync-stitch-skills');
+const { PROVENANCE_FILE } = require('../../scripts/lib/upstream-skill-sync');
 
 let passed = 0;
 let failed = 0;
@@ -42,7 +42,7 @@ function skillMd(name, body) {
   return `---\nname: ${name}\ndescription: test skill\n---\n\n# Title\n\n${body}\n`;
 }
 
-// Builds a fake upstream checkout with cross-references, upstream-only files, and an excluded skill.
+// Builds a fake upstream checkout with cross-references and excluded skills.
 function makeUpstream(root) {
   const design = path.join(root, 'plugins', 'stitch-design', 'skills');
   const utilities = path.join(root, 'plugins', 'stitch-utilities', 'skills');
@@ -53,10 +53,7 @@ function makeUpstream(root) {
     'See `extract-design-md` for code, and plugins/stitch-design/skills/upload-to-stitch for the script.',
     'A remotion video is out of scope.'
   ].join('\n')));
-  write(path.join(design, 'generate-design', 'README.md'), 'upstream install docs');
-  write(path.join(design, 'generate-design', 'tests', 'a.test.mjs'), 'upstream test');
   write(path.join(design, 'generate-design', 'scripts', 'run.sh'), '#!/bin/bash\ncat ../upload-to-stitch/x\n', 0o755);
-  write(path.join(design, 'generate-design', 'assets', 'logo.png'), Buffer.from([0x89, 0x50, 0x4e, 0x47]));
   write(path.join(design, 'upload-to-stitch', 'SKILL.md'), skillMd('stitch::upload-to-stitch', 'Upload.'));
   write(path.join(design, 'extract-design-md', 'SKILL.md'), skillMd('stitch::extract-design-md', 'Extract.'));
   write(path.join(utilities, 'design-md', 'SKILL.md'), skillMd('design-md', 'Synthesize.'));
@@ -152,7 +149,10 @@ test('every synced skill carries the scope note', () => {
 
 test('the Stitch skills in this repo match what a sync writes', () => {
   const skillsDir = path.join(__dirname, '..', '..', 'skills');
-  const synced = fs.readdirSync(skillsDir).filter(name => fs.existsSync(path.join(skillsDir, name, PROVENANCE_FILE)));
+  const synced = fs.readdirSync(skillsDir).filter(name => {
+    const provenance = path.join(skillsDir, name, PROVENANCE_FILE);
+    return fs.existsSync(provenance) && JSON.parse(fs.readFileSync(provenance, 'utf8')).repository === UPSTREAM_REPO;
+  });
   assert.deepStrictEqual(synced.sort(), [
     'stitch-design-md', 'stitch-enhance-prompt', 'stitch-generate-design', 'stitch-manage-design-system',
     'stitch-react-components', 'stitch-taste-design', 'stitch-upload-to-stitch'
@@ -163,41 +163,11 @@ test('the Stitch skills in this repo match what a sync writes', () => {
   }
 });
 
-test('skips upstream docs and tests, keeps binaries and the executable bit', () => {
-  withDirs(({ sourceRoot, skillsDir }) => {
-    syncStitchSkills({ sourceRoot, skillsDir, commit: 'abc123' });
-    const dir = path.join(skillsDir, 'stitch-generate-design');
-    assert.ok(!fs.existsSync(path.join(dir, 'README.md')));
-    assert.ok(!fs.existsSync(path.join(dir, 'tests')));
-    assert.deepStrictEqual([...fs.readFileSync(path.join(dir, 'assets', 'logo.png'))], [0x89, 0x50, 0x4e, 0x47]);
-    assert.ok(fs.statSync(path.join(dir, 'scripts', 'run.sh')).mode & 0o100);
-  });
-});
-
 test('records where each skill came from', () => {
   withDirs(({ sourceRoot, skillsDir }) => {
     syncStitchSkills({ sourceRoot, skillsDir, commit: 'abc123' });
     const provenance = JSON.parse(read(skillsDir, 'stitch-design-md', PROVENANCE_FILE));
     assert.deepStrictEqual(provenance, { repository: UPSTREAM_REPO, commit: 'abc123', path: 'plugins/stitch-utilities/skills/design-md' });
-  });
-});
-
-test('a new sync drops skills removed upstream and leaves other skills alone', () => {
-  withDirs(({ sourceRoot, skillsDir }) => {
-    write(path.join(skillsDir, 'stitch-old', PROVENANCE_FILE), JSON.stringify({ repository: UPSTREAM_REPO }));
-    write(path.join(skillsDir, 'stitch-old', 'SKILL.md'), skillMd('stitch-old', 'Gone upstream.'));
-    write(path.join(skillsDir, 'own-skill', 'SKILL.md'), skillMd('own-skill', 'Ours.'));
-    syncStitchSkills({ sourceRoot, skillsDir, commit: 'abc123' });
-    assert.ok(!fs.existsSync(path.join(skillsDir, 'stitch-old')));
-    assert.ok(fs.existsSync(path.join(skillsDir, 'own-skill', 'SKILL.md')));
-  });
-});
-
-test('refuses to overwrite a skill it did not write', () => {
-  withDirs(({ sourceRoot, skillsDir }) => {
-    write(path.join(skillsDir, 'stitch-design-md', 'SKILL.md'), skillMd('stitch-design-md', 'Hand-written.'));
-    assert.throws(() => syncStitchSkills({ sourceRoot, skillsDir, commit: 'abc123' }), /was not written by this sync/);
-    assert.ok(read(skillsDir, 'stitch-design-md', 'SKILL.md').includes('Hand-written.'));
   });
 });
 

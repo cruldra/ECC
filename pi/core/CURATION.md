@@ -1,6 +1,6 @@
 # Curation
 
-pi/core includes 2 of 32 skills and 2 of 9 commands from the root of ECC.
+pi/core includes 2 of 36 skills and 2 of 9 commands from the root of ECC.
 Everything excluded is listed here with its reason.
 
 ## Rules
@@ -49,6 +49,10 @@ Exclude anything that:
 | `stitch-react-components` | needs the Stitch MCP server, which pi does not load |
 | `stitch-taste-design` | needs the Stitch MCP server, which pi does not load |
 | `stitch-upload-to-stitch` | needs the Stitch MCP server, which pi does not load |
+| `fast-anything` | needs the fast-anything MCP server, which pi does not load |
+| `fast-optimize` | needs the fast-anything MCP server, which pi does not load |
+| `fast-port` | needs the fast-anything MCP server, which pi does not load |
+| `fast-verify` | needs the fast-anything MCP server, which pi does not load |
 
 ## Excluded commands
 

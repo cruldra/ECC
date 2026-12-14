@@ -81,6 +81,8 @@
 
 ## 最新动态
 
+### v2.2.101 — 收录 Fast Anything：新增 fast-anything、fast-optimize、fast-port、fast-verify 4 个技能（从 EL4CTEO/fast-anything 原样同步，名字和正文都不改），用来找出真实命令慢在哪里，在私有副本里试改，确认提速且行为不变后再应用或撤销；`.mcp.json` 默认带上 `fast-anything` MCP，用 `npx` 启动锁定的 3.0.0 版，首次启动自动下载，不用另装 CLI。以后跑 `node scripts/sync-fast-anything-skills.js` 一条命令同步上游，不带 `--ref` 时取 `.mcp.json` 锁定版本对应的 tag，技能和 MCP 工具始终对得上；Stitch 和 Fast Anything 两个同步脚本改为共用 `scripts/lib/upstream-skill-sync.js` 里的克隆、拷贝和来源记录。技能数从 32 变为 36。
+
 ### v2.2.100 — 原型一律改用 OpenPencil，Stitch 只用在没有代码可照的地方。Stitch 看不到代码，画已有页面时会自己重排结构、编造数据，重新生成也每次不同。ui-prototyping 不再问选哪个工具，改为按代码自动选：已有界面代码的页面（包括已有产品里的新页面）用 OpenPencil 照代码画；还没有界面代码的新项目，首版界面用 Stitch；定视觉规范时，Stitch 只出 `DESIGN.md` 和组件表，具体界面用 OpenPencil 画结构，配色和字号取自 `DESIGN.md`。用户点名用 Stitch 画已有页面时，先说明原因并改用 OpenPencil，用户坚持才用 Stitch。删除把已有代码搬进 Stitch 的 stitch-code-to-design、stitch-extract-static-html、stitch-extract-design-md，以及和 Stitch 无关的 stitch-shadcn-ui；保留的 7 个 stitch-* 技能在描述末尾都加了适用范围，同步脚本会在每次从上游同步时自动加上，删掉的 4 个也加进排除名单。技能数从 36 变为 32。
 
 ### v2.2.100 — ui-prototyping 支持定视觉规范：说“视觉规范 / 设计规范 / 设计系统 / UI 风格 / 面板和按钮的样式”也会触发，此前只认“原型 / 设计稿 / 画板”，模型遇到这类请求想不到用 Stitch。新增“视觉规范和非网页产品”一节：照用户指定的参考产品截图写 `DESIGN.md`，只借风格方向、不搬原作素材，截图留在本地，只把文字描述发给 Stitch；先出组件表，再用信息最密集的真实界面检验；游戏（Bevy 和 egui、Unity、Godot）和原生应用不把 Stitch 的 HTML 转成代码，主题按 `DESIGN.md` 的 token 手写进项目的主题模块；Stitch 画不出的贴图（金属、旧纸、九宫格边框）在 `DESIGN.md` 里写成带尺寸和九宫格边距的贴图槽，另外制作。
@@ -445,7 +447,7 @@ Copy-Item -Recurse rules/typescript "$HOME/.claude/rules/"
 /plugin list ecc@ecc
 ```
 
-**搞定！** 你现在可以使用 17 个智能体、32 项技能和 9 个命令了。
+**搞定！** 你现在可以使用 17 个智能体、36 项技能和 9 个命令了。
 
 ***
 
@@ -1359,7 +1361,7 @@ opencode
 |---------|---------------|----------|--------|
 | 智能体 | PASS: 17 个    | PASS: 12 个 | **Claude Code 领先** |
 | 命令 | PASS: 9 个    | PASS: 35 个 | **Claude Code 领先** |
-| 技能 | PASS: 32 项   | PASS: 37 项 | **Claude Code 领先** |
+| 技能 | PASS: 36 项   | PASS: 37 项 | **Claude Code 领先** |
 | 钩子 | PASS: 8 种事件类型 | PASS: 11 种事件 | **OpenCode 更多！** |
 | 规则 | PASS: 29 条    | PASS: 13 条指令 | **Claude Code 领先** |
 | MCP 服务器 | PASS: 14 个    | PASS: 完整 | **完全对等** |
@@ -1467,7 +1469,7 @@ ECC 是**第一个最大化利用每个主要 AI 编码工具的插件**。以�
 |---------|-----------------------|------------|-----------|----------|
 | **智能体** | 17                    | 共享 (AGENTS.md) | 共享 (AGENTS.md) | 12 |
 | **命令** | 9                    | 共享 | 基于指令 | 35 |
-| **技能** | 32                   | 共享 | 10 (原生格式) | 37 |
+| **技能** | 36                   | 共享 | 10 (原生格式) | 37 |
 | **钩子事件** | 8 种类型                 | 15 种类型 | SessionStart（1 种类型） | 11 种类型 |
 | **钩子脚本** | 20+ 个脚本               | 16 个脚本 (DRY 适配器) | 1 个 SessionStart 引导脚本 | 插件钩子 |
 | **规则** | 34 (通用 + 语言)          | 34 (YAML 前页) | 基于指令 | 13 条指令 |

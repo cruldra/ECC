@@ -4,6 +4,10 @@
       "command": "npx",
       "args": ["-y", "@upstash/context7-mcp"]
     },
+    "fast-anything": {
+      "command": "npx",
+      "args": ["-y", "@el4cteo/fast-anything@3.0.0", "mcp"]
+    },
     "firecrawl": {
       "command": "npx",
       "args": ["-y", "firecrawl-mcp@latest"]

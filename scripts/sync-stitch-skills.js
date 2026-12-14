@@ -11,14 +11,10 @@
  */
 
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
-const { execFileSync } = require('child_process');
+const { syncUpstreamSkills, parseSyncArgs, withUpstreamCheckout } = require('./lib/upstream-skill-sync');
 
 const UPSTREAM_REPO = 'https://github.com/google-labs-code/stitch-skills';
-const PROVENANCE_FILE = 'UPSTREAM.json';
-// Upstream install docs and upstream-only test suites; ECC neither shows nor runs them.
-const SKIPPED_ENTRIES = new Set(['README.md', 'test', 'tests', 'node_modules']);
 // Upstream skills left out of ECC, so their descriptions do not take context: React Native and Web3 dashboards, from-scratch multi-page sites, Remotion videos, which `remotion-video-creation` covers, the skills that move existing front-end code into Stitch, whose screens then drift from that code, and the shadcn/ui guide, which is not about Stitch.
 const EXCLUDED_SKILLS = new Set([
   'react-native', 'react-vite-dashboard', 'stitch-loop', 'site-md', 'remotion',
@@ -26,7 +22,6 @@ const EXCLUDED_SKILLS = new Set([
 ]);
 // Stitch cannot read code, so a screen it draws of an existing page drifts from that page; this sentence on every description keeps it to new projects and visual specs.
 const SCOPE_NOTE = 'Use only for a new project that has no UI code yet, or for the look of a visual spec (DESIGN.md and a component sheet); a prototype of an existing page is drawn from its code with OpenPencil through the ui-prototyping skill.';
-const TEXT_EXTENSIONS = new Set(['.md', '.sh', '.js', '.mjs', '.ts', '.tsx', '.json']);
 const NAME_END = '(?![\\w-])';
 
 /**
@@ -87,25 +82,8 @@ function scopeDescription(text) {
   return text.replace(frontmatter[0], () => frontmatter[0].replace(whole, () => line));
 }
 
-function copySkill(sourceDir, targetDir, rewrite) {
-  fs.mkdirSync(targetDir, { recursive: true });
-  for (const entry of fs.readdirSync(sourceDir, { withFileTypes: true })) {
-    if (SKIPPED_ENTRIES.has(entry.name)) continue;
-    const from = path.join(sourceDir, entry.name);
-    const to = path.join(targetDir, entry.name);
-    if (entry.isDirectory()) {
-      copySkill(from, to, rewrite);
-    } else if (TEXT_EXTENSIONS.has(path.extname(entry.name))) {
-      fs.writeFileSync(to, rewrite(fs.readFileSync(from, 'utf8')));
-      fs.chmodSync(to, fs.statSync(from).mode);
-    } else {
-      fs.copyFileSync(from, to);
-    }
-  }
-}
-
 /**
- * Lists the upstream skills as `{ name, dir }`, where `name` is the skill's directory under `plugins/<plugin>/skills/`.
+ * Lists the upstream skills as `{ name, dir, path }`, where `name` is the skill's directory under `plugins/<plugin>/skills/` and `path` is that directory relative to the checkout root.
  */
 function findUpstreamSkills(sourceRoot) {
   const pluginsDir = path.join(sourceRoot, 'plugins');
@@ -116,22 +94,13 @@ function findUpstreamSkills(sourceRoot) {
       if (!fs.existsSync(skillsDir)) return [];
       return fs.readdirSync(skillsDir, { withFileTypes: true })
         .filter(skill => skill.isDirectory() && fs.existsSync(path.join(skillsDir, skill.name, 'SKILL.md')))
-        .map(skill => ({ name: skill.name, plugin: plugin.name, dir: path.join(skillsDir, skill.name) }));
+        .map(skill => ({
+          name: skill.name,
+          dir: path.join(skillsDir, skill.name),
+          path: `plugins/${plugin.name}/skills/${skill.name}`
+        }));
     })
     .sort((a, b) => a.name.localeCompare(b.name));
-}
-
-/**
- * Deletes the skills an earlier sync wrote, found by their provenance file, so skills removed upstream leave ECC too.
- */
-function removeSyncedSkills(skillsDir) {
-  for (const entry of fs.readdirSync(skillsDir, { withFileTypes: true })) {
-    const provenance = path.join(skillsDir, entry.name, PROVENANCE_FILE);
-    if (!entry.isDirectory() || !fs.existsSync(provenance)) continue;
-    if (JSON.parse(fs.readFileSync(provenance, 'utf8')).repository === UPSTREAM_REPO) {
-      fs.rmSync(path.join(skillsDir, entry.name), { recursive: true, force: true });
-    }
-  }
 }
 
 /**
@@ -145,45 +114,24 @@ function removeSyncedSkills(skillsDir) {
 function syncStitchSkills({ sourceRoot, skillsDir, commit }) {
   const upstreamSkills = findUpstreamSkills(sourceRoot);
   if (upstreamSkills.length === 0) throw new Error(`No skills found under ${path.join(sourceRoot, 'plugins')}`);
-  const rewrite = buildRewriter(upstreamSkills.map(skill => skill.name));
-  removeSyncedSkills(skillsDir);
-  return upstreamSkills.filter(skill => !EXCLUDED_SKILLS.has(skill.name)).map(skill => {
-    const name = eccSkillName(skill.name);
-    const targetDir = path.join(skillsDir, name);
-    if (fs.existsSync(targetDir)) throw new Error(`${targetDir} exists and was not written by this sync`);
-    copySkill(skill.dir, targetDir, rewrite);
-    const skillFile = path.join(targetDir, 'SKILL.md');
-    fs.writeFileSync(skillFile, scopeDescription(setFrontmatterName(fs.readFileSync(skillFile, 'utf8'), name)));
-    const provenance = { repository: UPSTREAM_REPO, commit, path: `plugins/${skill.plugin}/skills/${skill.name}` };
-    fs.writeFileSync(path.join(targetDir, PROVENANCE_FILE), `${JSON.stringify(provenance, null, 2)}\n`);
-    return name;
+  return syncUpstreamSkills({
+    repository: UPSTREAM_REPO,
+    commit,
+    skills: upstreamSkills
+      .filter(skill => !EXCLUDED_SKILLS.has(skill.name))
+      .map(skill => ({ ...skill, name: eccSkillName(skill.name) })),
+    skillsDir,
+    rewrite: buildRewriter(upstreamSkills.map(skill => skill.name)),
+    finishSkillMd: (text, skill) => scopeDescription(setFrontmatterName(text, skill.name))
   });
 }
 
-function parseArgs(argv) {
-  const args = { ref: 'main', source: null };
-  for (let i = 0; i < argv.length; i += 1) {
-    if (argv[i] === '--ref') args.ref = argv[++i];
-    else if (argv[i] === '--source') args.source = argv[++i];
-    else throw new Error(`Unknown argument: ${argv[i]}`);
-  }
-  return args;
-}
-
 function main() {
-  const args = parseArgs(process.argv.slice(2));
-  const cloneDir = args.source ? null : fs.mkdtempSync(path.join(os.tmpdir(), 'stitch-skills-'));
-  const sourceRoot = args.source ? path.resolve(args.source) : path.join(cloneDir, 'repo');
-  try {
-    if (cloneDir) {
-      execFileSync('git', ['clone', '--quiet', '--depth', '1', '--branch', args.ref, `${UPSTREAM_REPO}.git`, sourceRoot], { stdio: 'inherit' });
-    }
-    const commit = execFileSync('git', ['-C', sourceRoot, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+  const args = parseSyncArgs(process.argv.slice(2));
+  withUpstreamCheckout({ repository: UPSTREAM_REPO, ref: args.ref || 'main', source: args.source }, ({ sourceRoot, commit }) => {
     const names = syncStitchSkills({ sourceRoot, skillsDir: path.join(__dirname, '..', 'skills'), commit });
     console.log(`Synced ${names.length} Stitch skills at ${commit}:\n  ${names.join('\n  ')}`);
-  } finally {
-    if (cloneDir) fs.rmSync(cloneDir, { recursive: true, force: true });
-  }
+  });
 }
 
 if (require.main === module) {
@@ -195,4 +143,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { eccSkillName, buildRewriter, scopeDescription, syncStitchSkills, UPSTREAM_REPO, PROVENANCE_FILE, EXCLUDED_SKILLS, SCOPE_NOTE };
+module.exports = { eccSkillName, buildRewriter, scopeDescription, syncStitchSkills, UPSTREAM_REPO, EXCLUDED_SKILLS, SCOPE_NOTE };

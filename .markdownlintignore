@@ -1,2 +1,7 @@
 # Upstream Google Stitch skills, copied verbatim by scripts/sync-stitch-skills.js; a fix here is overwritten on the next sync.
 skills/stitch-*/
+# Upstream Fast Anything skills, copied verbatim by scripts/sync-fast-anything-skills.js; a fix here is overwritten on the next sync.
+skills/fast-anything/
+skills/fast-optimize/
+skills/fast-port/
+skills/fast-verify/
