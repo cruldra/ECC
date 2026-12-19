@@ -1,6 +1,6 @@
 # Curation
 
-pi/core includes 2 of 37 skills and 2 of 9 commands from the root of ECC.
+pi/core includes 2 of 38 skills and 2 of 9 commands from the root of ECC.
 Everything excluded is listed here with its reason.
 
 ## Rules
