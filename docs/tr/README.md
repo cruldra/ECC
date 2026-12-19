@@ -79,6 +79,8 @@ Bu repository yalnızca ham kodu içerir. Rehberler her şeyi açıklıyor.
 
 ## Yenilikler
 
+### v2.2.104 — New designing-extensible-kernels skill for data-driven engines, simulations, moddable games, rule/workflow engines, and plugin platforms: keeps the core to 3-5 storage primitives, declares concrete concepts as module-prefixed kinds with attributes and attributed links, attaches behavior to domain-neutral extension points, gates new primitives behind ADRs, and ships copy-ready core-purity plus script key/size guard tests in `references/guards.md`. Explicitly blocks EAV / inner-platform misuse on ordinary CRUD business apps, keeping sharp boundaries with `organizing-code` and `applying-design-patterns`. Skill count rises from 36 to 37.
+
 ### v2.2.104 — ECC now ships the Tripo Studio MCP server. `.mcp.json` adds `tripo-studio` (`https://msapi.tripo3d.ai/mcp`, Streamable HTTP), so an agent can generate, edit, rig, and export 3D models with the credits of the user's own Tripo Studio account. It signs in with OAuth and dynamic client registration, so there is no API key, client ID, or environment variable: the first connection opens the browser to sign in to Tripo. In Claude Code, choose it in `/mcp` and select Authenticate; in Codex, run `codex mcp login tripo-studio`; in Pi, run `/mcp login tripo-studio` inside a session. The upstream repository has no license, so ECC ships only the server entry and none of its skill.
 
 ### v2.2.104 — Pi's `/mcp` no longer lists context7, firecrawl and searxng as overridden. ECC's Pi extension now registers only the servers `~/.pi/agent/mcp.json` does not define (names that differ only in `-` and `_` count as the same, as in Pi), and the entries already there stay in effect.

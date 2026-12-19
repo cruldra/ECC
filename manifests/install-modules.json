@@ -193,7 +193,8 @@
         "skills/writing-code-comments",
         "skills/writing-ui-copy",
         "skills/organizing-code",
-        "skills/applying-design-patterns"
+        "skills/applying-design-patterns",
+        "skills/designing-extensible-kernels"
       ],
       "targets": [
         "claude",
