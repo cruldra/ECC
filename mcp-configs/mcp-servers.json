@@ -54,6 +54,11 @@
       },
       "description": "Google Stitch UI design: generate and edit screens, manage design systems. Used by the stitch-* skills and the Stitch route of ui-prototyping. Create the key at stitch.withgoogle.com (Settings, API Keys)."
     },
+    "tripo-studio": {
+      "type": "http",
+      "url": "https://msapi.tripo3d.ai/mcp",
+      "description": "Tripo Studio 3D: generate models from text or images, then texture, remesh, rig, animate and export them, charged to your personal Tripo Studio credits. OAuth with dynamic client registration, so no API key or client ID: the first connection opens the browser to sign in to Tripo."
+    },
     "supabase": {
       "command": "npx",
       "args": ["-y", "@supabase/mcp-server-supabase@latest", "--project-ref=YOUR_PROJECT_REF"],

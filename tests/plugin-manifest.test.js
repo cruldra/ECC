@@ -525,7 +525,15 @@ test('.mcp.json has mcpServers object', () => {
 
 test('.mcp.json default set follows the connector policy', () => {
   const servers = Object.keys(mcpConfig.mcpServers).sort();
-  assert.deepStrictEqual(servers, ['context7', 'fast-anything', 'firecrawl', 'searxng', 'stitch']);
+  assert.deepStrictEqual(servers, ['context7', 'fast-anything', 'firecrawl', 'searxng', 'stitch', 'tripo-studio']);
+});
+
+test('.mcp.json tripo-studio is a bare HTTP entry that signs in with OAuth', () => {
+  assert.deepStrictEqual(
+    mcpConfig.mcpServers['tripo-studio'],
+    { type: 'http', url: 'https://msapi.tripo3d.ai/mcp' },
+    'OAuth dynamic client registration needs no key, client ID, or header; a header would stop Claude Code, Codex and Pi from starting OAuth'
+  );
 });
 
 test('.mcp.json stitch sends its key from STITCH_API_KEY in both the Claude Code and Codex header fields', () => {

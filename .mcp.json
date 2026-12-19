@@ -25,6 +25,10 @@
       "env_http_headers": {
         "X-Goog-Api-Key": "STITCH_API_KEY"
       }
+    },
+    "tripo-studio": {
+      "type": "http",
+      "url": "https://msapi.tripo3d.ai/mcp"
     }
   }
 }
