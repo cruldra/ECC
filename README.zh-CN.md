@@ -82,7 +82,7 @@
 
 ### v2.2.104 — 插件自带 Tripo Studio MCP：`.mcp.json` 新增 `tripo-studio`（`https://msapi.tripo3d.ai/mcp`，Streamable HTTP），智能体可以用自己 Tripo Studio 账号的积分生成、编辑、绑骨和导出 3D 模型。它用 OAuth 动态客户端注册登录，不要 key、client ID 和环境变量，第一次连接时打开浏览器登录 Tripo：CC 在 `/mcp` 里选中它点 Authenticate，Codex 运行 `codex mcp login tripo-studio`，pi 在会话里运行 `/mcp login tripo-studio`。上游仓库没有开源许可证，所以只接入 MCP 服务，不收录它的技能。
 
-### v2.2.103 — pi 的 `/mcp` 不再提示 context7、firecrawl、searxng 被覆盖：ECC 的 pi 扩展只注册 `~/.pi/agent/mcp.json` 里没有的服务（名字里 `-` 和 `_` 按 pi 的规则视为相同），已有的条目照常生效。
+### v2.2.104 — pi 的 `/mcp` 不再提示 context7、firecrawl、searxng 被覆盖：ECC 的 pi 扩展只注册 `~/.pi/agent/mcp.json` 里没有的服务（名字里 `-` 和 `_` 按 pi 的规则视为相同），已有的条目照常生效。
 
 ### v2.2.103 — pi 也能用上 ECC 的 MCP：ECC 自带的 pi 扩展启动时读取 ECC 的 `.mcp.json`，用 `pi.registerMcpServer()` 逐个注册，fast-anything、stitch 这类新加的 MCP 跟着 `pi update` 自动出现，不用再手工改 `~/.pi/agent/mcp.json`；`mcp.json` 里已有的同名条目（如带 key 的 context7）优先，注册失败的会在会话开始时提示一次。注册的服务在会话里的 `/mcp` 能看到，`pi mcp list` 不加载扩展所以看不到。
 
