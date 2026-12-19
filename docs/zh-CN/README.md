@@ -81,7 +81,7 @@
 
 ## 最新动态
 
-### v2.2.104 — 新增 designing-extensible-kernels：面向数据驱动引擎、模拟系统、可模组化游戏、规则/工作流引擎和插件平台的架构技能。核心按存储形态收敛为 3～5 种原语，具体概念由数据与脚本以 `<module>.<name>` 声明并挂在领域中立的扩展位上，新增原语必须先写 ADR；附带 `references/guards.md` 的双向守卫测试模板（从模块清单动态扫描禁止核心硬编码模块前缀，并校验脚本键名声明与 800 行上限），同时明确拦住普通 CRUD 业务应用滥用 EAV / 内平台反模式，与 `organizing-code`、`applying-design-patterns` 划清分工。技能数从 36 变为 37。
+### v2.2.105 — 新增 designing-extensible-kernels：面向数据驱动引擎、模拟系统、可模组化游戏、规则/工作流引擎和插件平台的架构技能。核心按存储形态收敛为 3～5 种原语，具体概念由数据与脚本以 `<module>.<name>` 声明并挂在领域中立的扩展位上，新增原语必须先写 ADR；附带 `references/guards.md` 的双向守卫测试模板（从模块清单动态扫描禁止核心硬编码模块前缀，并校验脚本键名声明与 800 行上限），同时明确拦住普通 CRUD 业务应用滥用 EAV / 内平台反模式，与 `organizing-code`、`applying-design-patterns` 划清分工。技能数从 36 变为 37。
 
 ### v2.2.104 — 插件自带 Tripo Studio MCP：`.mcp.json` 新增 `tripo-studio`（`https://msapi.tripo3d.ai/mcp`，Streamable HTTP），智能体可以用自己 Tripo Studio 账号的积分生成、编辑、绑骨和导出 3D 模型。它用 OAuth 动态客户端注册登录，不要 key、client ID 和环境变量，第一次连接时打开浏览器登录 Tripo：CC 在 `/mcp` 里选中它点 Authenticate，Codex 运行 `codex mcp login tripo-studio`，pi 在会话里运行 `/mcp login tripo-studio`。上游仓库没有开源许可证，所以只接入 MCP 服务，不收录它的技能。
 
@@ -1487,7 +1487,7 @@ ECC 是**第一个最大化利用每个主要 AI 编码工具的插件**。以�
 | **上下文文件** | CLAUDE.md + AGENTS.md | AGENTS.md | AGENTS.md | AGENTS.md |
 | **秘密检测** | 基于钩子                  | beforeSubmitPrompt 钩子 | 基于沙箱 | 基于钩子 |
 | **自动格式化** | PostToolUse 钩子        | afterFileEdit 钩子 | N/A | file.edited 钩子 |
-| **版本** | 插件 | 插件 | 参考配置 | 2.2.104 |
+| **版本** | 插件 | 插件 | 参考配置 | 2.2.105 |
 
 **关键架构决策：**
 
