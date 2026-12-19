@@ -81,6 +81,8 @@
 
 ## 最新动态
 
+### v2.2.106 — 新增 producing-training-videos：不用人手动操作和开口，做出 Web 产品的培训、演示视频。用 agent-browser 分段录制（绝对路径、mkv、15 帧，看门狗盯编码进程，断了自动续录到下一段），录制时给个人信息加模糊，需要用户扫码、核身或拍板时先停录；再用子代理并行逐秒整理画面事实时间轴，按固定格式写带时间点的配音文案（`00:04 这里我们登录下(对应ui点登录)`，见 `references/voiceover-script.md`），先出几段样音让用户挑音色，最后用 `scripts/render.py` 按每句配音长度剪辑原片（智能体干活的长段加速、短操作停帧等念完），合成 AI 配音、烧录字幕并按 `video.json` 里的坐标打码。工程放在长期保留的目录（如 `~/Movies/<项目>/`），不放 tmp。渲染需要带 libass 的 `ffmpeg-full`。技能数从 37 变为 38。
+
 ### v2.2.105 — 新增 designing-extensible-kernels：面向数据驱动引擎、模拟系统、可模组化游戏、规则/工作流引擎和插件平台的架构技能。核心按存储形态收敛为 3～5 种原语，具体概念由数据与脚本以 `<module>.<name>` 声明并挂在领域中立的扩展位上，新增原语必须先写 ADR；附带 `references/guards.md` 的双向守卫测试模板（从模块清单动态扫描禁止核心硬编码模块前缀，并校验脚本键名声明与 800 行上限），同时明确拦住普通 CRUD 业务应用滥用 EAV / 内平台反模式，与 `organizing-code`、`applying-design-patterns` 划清分工。技能数从 36 变为 37。
 
 ### v2.2.104 — 插件自带 Tripo Studio MCP：`.mcp.json` 新增 `tripo-studio`（`https://msapi.tripo3d.ai/mcp`，Streamable HTTP），智能体可以用自己 Tripo Studio 账号的积分生成、编辑、绑骨和导出 3D 模型。它用 OAuth 动态客户端注册登录，不要 key、client ID 和环境变量，第一次连接时打开浏览器登录 Tripo：CC 在 `/mcp` 里选中它点 Authenticate，Codex 运行 `codex mcp login tripo-studio`，pi 在会话里运行 `/mcp login tripo-studio`。上游仓库没有开源许可证，所以只接入 MCP 服务，不收录它的技能。
@@ -455,7 +457,7 @@ Copy-Item -Recurse rules/typescript "$HOME/.claude/rules/"
 /plugin list ecc@ecc
 ```
 
-**搞定！** 你现在可以使用 17 个智能体、37 项技能和 9 个命令了。
+**搞定！** 你现在可以使用 17 个智能体、38 项技能和 9 个命令了。
 
 ***
 
@@ -1369,7 +1371,7 @@ opencode
 |---------|---------------|----------|--------|
 | 智能体 | PASS: 17 个    | PASS: 12 个 | **Claude Code 领先** |
 | 命令 | PASS: 9 个    | PASS: 35 个 | **Claude Code 领先** |
-| 技能 | PASS: 37 项   | PASS: 37 项 | **Claude Code 领先** |
+| 技能 | PASS: 38 项   | PASS: 37 项 | **Claude Code 领先** |
 | 钩子 | PASS: 8 种事件类型 | PASS: 11 种事件 | **OpenCode 更多！** |
 | 规则 | PASS: 29 条    | PASS: 13 条指令 | **Claude Code 领先** |
 | MCP 服务器 | PASS: 14 个    | PASS: 完整 | **完全对等** |
@@ -1477,7 +1479,7 @@ ECC 是**第一个最大化利用每个主要 AI 编码工具的插件**。以�
 |---------|-----------------------|------------|-----------|----------|
 | **智能体** | 17                    | 共享 (AGENTS.md) | 共享 (AGENTS.md) | 12 |
 | **命令** | 9                    | 共享 | 基于指令 | 35 |
-| **技能** | 37                   | 共享 | 10 (原生格式) | 37 |
+| **技能** | 38                   | 共享 | 10 (原生格式) | 37 |
 | **钩子事件** | 8 种类型                 | 15 种类型 | SessionStart（1 种类型） | 11 种类型 |
 | **钩子脚本** | 20+ 个脚本               | 16 个脚本 (DRY 适配器) | 1 个 SessionStart 引导脚本 | 插件钩子 |
 | **规则** | 34 (通用 + 语言)          | 34 (YAML 前页) | 基于指令 | 13 条指令 |

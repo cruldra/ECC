@@ -328,7 +328,8 @@
       "paths": [
         "skills/gpt-image",
         "skills/building-interactive-tutorials",
-        "skills/transcribing-audio"
+        "skills/transcribing-audio",
+        "skills/producing-training-videos"
       ],
       "targets": [
         "claude",

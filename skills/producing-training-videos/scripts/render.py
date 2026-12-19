@@ -1,0 +1,409 @@
+#!/usr/bin/env python3
+"""Cut raw browser recordings into a narrated, subtitled training video, driven by a voiceover script.
+
+Every script line carries the second in its raw segment where it should be spoken. The stretch of raw
+footage from one line to the next is fitted to how long that line takes to say: longer footage is sped
+up (minutes of an agent at work become seconds), shorter footage holds the frame before the next action
+until the line ends. Narration comes from any OpenAI-compatible /v1/audio/speech endpoint, one request
+per line, cached by text and voice so editing a line only re-synthesizes that line. Subtitles are split
+per screen at punctuation and timed by spreading each line's voiced span over its characters, written
+as ASS and burned in with libass; an SRT copy is written next to the ASS for upload sites.
+
+Needs an ffmpeg with libass (Homebrew: `brew install ffmpeg-full`, keg-only, used automatically).
+Standard library only.
+
+Usage (from the video project directory, which holds video.json):
+  python3 render.py [--config video.json] [--part 1|2|...|all] [--voice NAME] [--speed 1.0]
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import time
+import urllib.error
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, field
+from pathlib import Path
+
+PUNCT = "，。；：！？、,.;:!?"
+LINE_RE = re.compile(r"^(\d\d):(\d\d(?:\.\d+)?) (.+?)[(（]对应ui")
+CUT_RE = re.compile(r"^【00:00[–-](\d\d:\d\d(?:\.\d+)?) 剪掉")
+
+
+@dataclass
+class Line:
+    t: float
+    text: str
+    part: int
+    audio: Path | None = None
+    dur: float = 0.0
+    chars: list[tuple[float, float]] = field(default_factory=list)
+
+
+@dataclass
+class Segment:
+    name: str
+    lines: list[Line] = field(default_factory=list)
+    cut_start: float = 0.0
+
+
+@dataclass
+class Cue:
+    start: float
+    end: float
+    text: str
+    style: str = "Sub"
+
+
+class Config:
+    """video.json, with paths resolved against the directory that holds it."""
+
+    def __init__(self, path: Path):
+        self.base = path.resolve().parent
+        d = json.loads(path.read_text(encoding="utf-8"))
+        self.script = self._path(d["script"])
+        self.raw_dir = self._path(d.get("raw_dir", "raw"))
+        self.sources = {k: self._path(v) for k, v in d.get("sources", {}).items()}
+        self.work = self._path(d.get("work_dir", "work/render"))
+        self.out = self._path(d.get("out_dir", "out"))
+        self.name = d.get("name", "final")
+        self.w, self.h = d.get("size", [1600, 900])
+        self.fps = d.get("fps", 30)
+        self.kicker = d.get("kicker", "")
+        self.title_secs = d.get("title_secs", 2.5)
+        self.font = d.get("font", "Hiragino Sans GB")
+        self.fonts_dir = d.get("fonts_dir", "/System/Library/Fonts")
+        self.max_sub_chars = d.get("max_sub_chars", 24)
+        self.masks = [tuple(m) for m in d.get("masks", [])]
+        self.tts = d["tts"]
+        ff = d.get("ffmpeg") or next((p for p in ("/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg",) if Path(p).exists()), "ffmpeg")
+        self.ffmpeg = ff
+        self.ffprobe = str(Path(ff).with_name("ffprobe")) if "/" in ff else "ffprobe"
+
+    def _path(self, p: str) -> Path:
+        q = Path(os.path.expanduser(p))
+        return q if q.is_absolute() else self.base / q
+
+    def source(self, seg: str) -> Path:
+        return self.sources.get(seg.split("-")[0], self.raw_dir / seg)
+
+
+def parse_script(path: Path) -> tuple[list[str], list[Segment]]:
+    """`# title` starts a part (it becomes a title card), `## file` a raw segment, `mm:ss line(对应ui…)` a line,
+    `【00:00–mm:ss 剪掉…】` drops the start of the segment."""
+    titles: list[str] = []
+    segs: list[Segment] = []
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        if raw.startswith("# "):
+            titles.append(raw[2:].strip())
+        elif raw.startswith("## "):
+            segs.append(Segment(raw[3:].strip()))
+        elif m := CUT_RE.match(raw):
+            segs[-1].cut_start = mmss(m.group(1))
+        elif m := LINE_RE.match(raw):
+            segs[-1].lines.append(Line(int(m.group(1)) * 60 + float(m.group(2)), m.group(3).strip(), len(titles)))
+    # A `# heading` with no lines under it (the document title, say) is not a part; renumber the rest 1..n.
+    used = sorted({ln.part for s in segs for ln in s.lines})
+    renumber = {old: new for new, old in enumerate(used, start=1)}
+    for s in segs:
+        for ln in s.lines:
+            ln.part = renumber[ln.part]
+    return [titles[old - 1] for old in used], segs
+
+
+def mmss(s: str) -> float:
+    m, sec = s.split(":")
+    return int(m) * 60 + float(sec)
+
+
+class Renderer:
+    def __init__(self, cfg: Config):
+        self.cfg = cfg
+
+    def run(self, cmd: list[str]) -> str:
+        r = subprocess.run(cmd, capture_output=True, text=True)
+        if r.returncode != 0:
+            raise RuntimeError(f"{Path(cmd[0]).name} failed: {r.stderr[-1200:]}")
+        return r.stdout
+
+    def duration(self, p: Path) -> float:
+        return float(self.run([self.cfg.ffprobe, "-v", "error", "-show_entries", "format=duration",
+                               "-of", "csv=p=0", str(p)]).strip())
+
+    # ---- narration -------------------------------------------------------------------------------
+
+    def speak(self, text: str, voice: str, speed: float, audio: Path) -> None:
+        """One line through the speech endpoint; retries network errors, 429 and 5xx with backoff."""
+        t = self.cfg.tts
+        key = os.environ.get(t.get("api_key_env", "TTS_API_KEY"), "")
+        body = {"model": t["model"], "input": text, "voice": voice, "speed": speed, "response_format": "mp3"}
+        if t.get("language"):
+            body["language"] = t["language"]
+        for attempt in range(4):
+            req = urllib.request.Request(t["base_url"].rstrip("/") + "/audio/speech", method="POST",
+                                         data=json.dumps(body).encode(),
+                                         headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"})
+            try:
+                with urllib.request.urlopen(req, timeout=120) as r:
+                    data = r.read()
+                if not data:
+                    raise RuntimeError(f"no audio returned for: {text}")
+                audio.write_bytes(data)
+                return
+            except urllib.error.HTTPError as e:
+                if (e.code != 429 and e.code < 500) or attempt == 3:
+                    raise RuntimeError(f"speech HTTP {e.code}: {e.read()[:300]!r} ({text})") from e
+            except (urllib.error.URLError, TimeoutError, ConnectionError):
+                if attempt == 3:
+                    raise
+            time.sleep(2 ** attempt)
+
+    def voiced_span(self, audio: Path) -> tuple[float, float]:
+        """Seconds where the voice actually starts and stops, leading and trailing silence removed."""
+        log = subprocess.run([self.cfg.ffmpeg, "-v", "info", "-i", str(audio), "-af",
+                              "silencedetect=n=-40dB:d=0.15", "-f", "null", "-"],
+                             capture_output=True, text=True).stderr
+        total = self.duration(audio)
+        starts = [float(x) for x in re.findall(r"silence_start: ([\d.]+)", log)]
+        ends = [float(x) for x in re.findall(r"silence_end: ([\d.]+)", log)]
+        begin = ends[0] if starts and starts[0] < 0.05 and ends else 0.0
+        finish = starts[-1] if starts and (len(ends) < len(starts) or ends[-1] >= total - 0.05) else total
+        return begin, max(finish, begin + 0.1)
+
+    @staticmethod
+    def spread(text: str, begin: float, finish: float) -> list[tuple[float, float]]:
+        """Per-character (start, end) over the voiced span; a punctuation mark counts as a 0.6-character pause."""
+        weights = [(c, 0.6 if c in PUNCT else 1.0) for c in text if not c.isspace()]
+        unit = (finish - begin) / (sum(w for _, w in weights) or 1)
+        out, t = [], begin
+        for c, w in weights:
+            if c not in PUNCT:
+                out.append((t, t + unit * w))
+            t += unit * w
+        return out
+
+    def synth(self, lines: list[Line], voice: str, speed: float) -> None:
+        cache = self.cfg.work / "tts"
+        cache.mkdir(parents=True, exist_ok=True)
+
+        def one(ln: Line) -> None:
+            tag = hashlib.sha1(f"{self.cfg.tts['model']}|{voice}|{speed}|{ln.text}".encode()).hexdigest()[:16]
+            ln.audio = cache / f"{tag}.mp3"
+            if not ln.audio.exists():
+                self.speak(ln.text, voice, speed, ln.audio)
+            ln.dur = self.duration(ln.audio)
+            ln.chars = self.spread(ln.text, *self.voiced_span(ln.audio))
+
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            list(pool.map(one, lines))
+
+    # ---- picture ---------------------------------------------------------------------------------
+
+    @staticmethod
+    def plan(lines: list[Line], start: float, end: float) -> list[tuple[float, float, float, float, Line | None]]:
+        """Pieces of raw footage: (raw start, raw end, speed-up factor, seconds to hold the last frame, line)."""
+        pieces = []
+        if lines[0].t - start > 0.05:
+            r = lines[0].t - start
+            pieces.append((start, lines[0].t, r / min(r, 0.8), 0.0, None))
+        for i, ln in enumerate(lines):
+            a = ln.t
+            b = lines[i + 1].t if i + 1 < len(lines) else min(end, ln.t + ln.dur + 3.0)
+            r = max(b - a, 0.05)
+            need = ln.dur + 0.35
+            out = max(need, min(r, need + 1.2))
+            pieces.append((a, b, r / out, 0.0, ln) if r >= out else (a, b, 1.0, out - r, ln))
+        return pieces
+
+    def mask_chain(self, seg: str, a: float, b: float) -> str:
+        """Gaussian-blur boxes whose raw time range overlaps this piece, re-timed to the piece."""
+        chain, label = [], "[0:v]"
+        hits = [m for m in self.cfg.masks if m[0] == seg and m[1] < b and m[2] > a]
+        for k, (_, ma, mb, x, y, w, h) in enumerate(hits):
+            s, e = max(ma - a, 0), mb - a
+            chain.append(f"{label}split[m{k}a][m{k}b];[m{k}b]crop={w}:{h}:{x}:{y},gblur=sigma=10:steps=3[m{k}c];"
+                         f"[m{k}a][m{k}c]overlay={x}:{y}:enable='between(t,{s:.2f},{e:.2f})'[m{k}]")
+            label = f"[m{k}]"
+        return (";".join(chain) + ";" + label) if chain else "[0:v]"
+
+    def piece(self, src: Path, seg: str, a: float, b: float, speed: float, hold: float, out: Path) -> float:
+        c = self.cfg
+        vf = (f"{self.mask_chain(seg, a, b)}setpts=(PTS-STARTPTS)/{speed:.4f},fps={c.fps},"
+              f"scale={c.w}:{c.h}:flags=lanczos,format=yuv420p")
+        if hold > 0:
+            vf += f",tpad=stop_mode=clone:stop_duration={hold:.3f}"
+        self.run([c.ffmpeg, "-v", "error", "-y", "-ss", f"{a:.3f}", "-to", f"{b:.3f}", "-i", str(src),
+                  "-filter_complex", vf + "[v]", "-map", "[v]", "-an", "-c:v", "libx264", "-preset", "veryfast",
+                  "-crf", "18", "-r", str(c.fps), str(out)])
+        return self.duration(out)
+
+    def chunk(self, seg: Segment, lines: list[Line], start: float, end: float, out: Path) -> list[Cue]:
+        """Render the lines of one segment that belong to one part: picture plus narration, no subtitles yet."""
+        c = self.cfg
+        seg_no = seg.name.split("-")[0]
+        src = c.source(seg.name)
+        tmp = c.work / out.stem
+        tmp.mkdir(parents=True, exist_ok=True)
+        files, t, said = [], 0.0, []
+        for k, (a, b, speed, hold, ln) in enumerate(self.plan(lines, start, end)):
+            f = tmp / f"p{k:03d}.mp4"
+            d = self.piece(src, seg_no, a, b, speed, hold, f)
+            if ln is not None:
+                said.append((t + 0.15, ln))
+            files.append(f)
+            t += d
+        lst = tmp / "list.txt"
+        lst.write_text("".join(f"file '{f}'\n" for f in files))
+        video = tmp / "video.mp4"
+        self.run([c.ffmpeg, "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(lst), "-c", "copy", str(video)])
+        inputs, graph, mix = ["-i", str(video)], [], []
+        for n, (at, ln) in enumerate(said, start=1):
+            inputs += ["-i", str(ln.audio)]
+            graph.append(f"[{n}:a]aresample=48000,adelay={int(at * 1000)}:all=1[a{n}]")
+            mix.append(f"[a{n}]")
+        graph.append(f"{''.join(mix)}amix=inputs={len(mix)}:normalize=0,apad[aout]")
+        self.run([c.ffmpeg, "-v", "error", "-y", *inputs, "-filter_complex", ";".join(graph), "-map", "0:v",
+                  "-map", "[aout]", "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-ac", "2", "-ar", "48000",
+                  "-shortest", str(out)])
+        return [cue for at, ln in said for cue in self.cues(ln, at)]
+
+    def cues(self, ln: Line, at: float) -> list[Cue]:
+        """Split a line into one-row screens at punctuation; each screen spans its first to last character."""
+        parts = re.findall(rf"[^{PUNCT}]+[{PUNCT}]?", ln.text)
+        chunks, cur = [], ""
+        for p in parts:
+            if cur and len(cur) + len(p) > self.cfg.max_sub_chars:
+                chunks.append(cur)
+                cur = ""
+            cur += p
+        if cur:
+            chunks.append(cur)
+        out, idx = [], 0
+        for chunk in chunks:
+            n = len([ch for ch in chunk if ch not in PUNCT and not ch.isspace()])
+            if ln.chars and idx < len(ln.chars):
+                s, e = ln.chars[idx][0], ln.chars[min(idx + n, len(ln.chars)) - 1][1]
+            else:
+                s, e = 0.0, ln.dur
+            idx += n
+            out.append(Cue(at + s, at + e, chunk.rstrip(PUNCT)))
+        for j in range(len(out) - 1):
+            out[j].end = out[j + 1].start
+        out[0].start = at
+        out[-1].end = max(out[-1].end, at + ln.dur) + 0.3
+        return out
+
+    def title(self, out: Path) -> None:
+        c = self.cfg
+        self.run([c.ffmpeg, "-v", "error", "-y", "-f", "lavfi", "-i",
+                  f"color=c=0x17120f:s={c.w}x{c.h}:r={c.fps}:d={c.title_secs}", "-f", "lavfi", "-t",
+                  str(c.title_secs), "-i", "anullsrc=r=48000:cl=stereo", "-c:v", "libx264", "-preset", "veryfast",
+                  "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-shortest", str(out)])
+
+    # ---- subtitles -------------------------------------------------------------------------------
+
+    def write_subs(self, cues: list[Cue], ass: Path, srt: Path) -> None:
+        c = self.cfg
+
+        def at(s: float) -> str:
+            cs = int(round(s * 100))
+            return f"{cs // 360000}:{cs // 6000 % 60:02d}:{cs // 100 % 60:02d}.{cs % 100:02d}"
+
+        def st(s: float) -> str:
+            ms = int(round(s * 1000))
+            return f"{ms // 3600000:02d}:{ms // 60000 % 60:02d}:{ms // 1000 % 60:02d},{ms % 1000:03d}"
+
+        head = (
+            "[Script Info]\nScriptType: v4.00+\n"
+            f"PlayResX: {c.w}\nPlayResY: {c.h}\nWrapStyle: 2\nScaledBorderAndShadow: yes\n\n"
+            "[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, "
+            "Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, "
+            "Alignment, MarginL, MarginR, MarginV, Encoding\n"
+            f"Style: Sub,{c.font},40,&H00FFFFFF,&H00FFFFFF,&H5A000000,&H00000000,-1,0,0,0,100,100,1,0,3,12,0,2,40,40,40,1\n"
+            f"Style: Title,{c.font},68,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,-1,0,0,0,100,100,4,0,1,0,0,5,40,40,40,1\n"
+            f"Style: Kicker,{c.font},30,&H00A8B8C9,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,2,0,1,0,0,5,40,40,40,1\n\n"
+            "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
+        )
+        events = []
+        for cue in cues:
+            if cue.style == "Title" and c.kicker:
+                events.append(f"Dialogue: 0,{at(cue.start)},{at(cue.end)},Kicker,,0,0,0,,"
+                              f"{{\\pos({c.w // 2},{c.h // 2 + 70})}}{c.kicker}")
+            events.append(f"Dialogue: 0,{at(cue.start)},{at(cue.end)},{cue.style},,0,0,0,,{cue.text}")
+        ass.write_text(head + "\n".join(events) + "\n", encoding="utf-8")
+        subs = [cue for cue in cues if cue.style == "Sub"]
+        srt.write_text("".join(f"{i}\n{st(cue.start)} --> {st(cue.end)}\n{cue.text}\n\n"
+                               for i, cue in enumerate(subs, 1)), encoding="utf-8")
+
+    # ---- whole video -----------------------------------------------------------------------------
+
+    def render(self, parts_arg: str, voice: str, speed: float) -> dict:
+        c = self.cfg
+        if "subtitles" not in self.run([c.ffmpeg, "-hide_banner", "-filters"]):
+            raise SystemExit(f"{c.ffmpeg} has no libass subtitles filter; install ffmpeg-full (brew install ffmpeg-full)")
+        titles, segs = parse_script(c.script)
+        parts = list(range(1, len(titles) + 1)) if parts_arg == "all" else [int(parts_arg)]
+        self.synth([ln for s in segs for ln in s.lines if ln.part in parts], voice, speed)
+        c.work.mkdir(parents=True, exist_ok=True)
+        c.out.mkdir(parents=True, exist_ok=True)
+        clips, cues, t = [], [], 0.0
+        for p in parts:
+            card = c.work / f"title-{p}.mp4"
+            self.title(card)
+            cues.append(Cue(t, t + c.title_secs, titles[p - 1], "Title"))
+            clips.append(card)
+            t += self.duration(card)
+            for seg in segs:
+                lines = [ln for ln in seg.lines if ln.part == p]
+                if not lines:
+                    continue
+                start = seg.cut_start if lines[0] is seg.lines[0] else max(lines[0].t - 0.5, 0)
+                later = [ln for ln in seg.lines if ln.part > p]
+                end = later[0].t - 0.3 if later else self.duration(c.source(seg.name))
+                out = c.work / f"chunk-{p}-{Path(seg.name).stem}.mp4"
+                print(f"rendering {out.name} ({len(lines)} lines)", flush=True)
+                for cue in self.chunk(seg, lines, start, end, out):
+                    cues.append(Cue(t + cue.start, t + cue.end, cue.text))
+                clips.append(out)
+                t += self.duration(out)
+        name = c.name if parts_arg == "all" else f"{c.name}-part{parts[0]}"
+        lst = c.work / f"{name}.txt"
+        lst.write_text("".join(f"file '{f}'\n" for f in clips))
+        master = c.work / f"{name}-nosubs.mp4"
+        self.run([c.ffmpeg, "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(lst), "-c", "copy", str(master)])
+        # Subtitle files stay out of the output folder: players auto-load a same-named .srt/.ass and draw it
+        # over the burned-in subtitles, which looks like two layers.
+        ass, srt = c.work / f"{name}.ass", c.work / f"{name}.srt"
+        self.write_subs(cues, ass, srt)
+        final = c.out / f"{name}.mp4"
+        self.run([c.ffmpeg, "-v", "error", "-y", "-i", str(master), "-vf",
+                  f"subtitles={ass}:fontsdir={c.fonts_dir}", "-af", "loudnorm=I=-16:TP=-1.5:LRA=11",
+                  "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-c:a", "aac", "-b:a", "160k", "-ar", "48000",
+                  "-movflags", "+faststart", str(final)])
+        return {"video": str(final), "srt": str(srt), "seconds": round(self.duration(final), 1)}
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--config", default="video.json")
+    ap.add_argument("--part", default="all", help="part number (1-based, one per `# title` in the script) or all")
+    ap.add_argument("--voice", help="override tts.voice from video.json")
+    ap.add_argument("--speed", type=float, help="override tts.speed from video.json")
+    args = ap.parse_args()
+    cfg = Config(Path(args.config))
+    voice = args.voice or cfg.tts["voice"]
+    speed = args.speed if args.speed is not None else cfg.tts.get("speed", 1.0)
+    if not shutil.which(cfg.ffmpeg) and not Path(cfg.ffmpeg).exists():
+        raise SystemExit(f"ffmpeg not found: {cfg.ffmpeg}")
+    print(json.dumps(Renderer(cfg).render(args.part, voice, speed), ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()
