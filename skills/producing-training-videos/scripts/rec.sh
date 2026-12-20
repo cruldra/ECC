@@ -13,7 +13,9 @@ if [ "$1" = stop ]; then
 fi
 S=$1; NAME=$2; PART=${3:-1}
 mkdir -p raw
-FILE="$PWD/raw/$NAME$([ "$PART" -gt 1 ] && echo "-p$PART").mkv"
+SUFFIX=""
+[ "$PART" -gt 1 ] && SUFFIX="-p$PART"
+FILE="$PWD/raw/$NAME$SUFFIX.mkv"
 if [ "$PART" -gt 1 ]; then
   agent-browser --session "$S" record restart "$FILE" --fps 15 --cursor
 else

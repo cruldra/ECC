@@ -74,6 +74,28 @@ test('shell scripts parse and are executable', () => {
   assert.strictEqual(js.status, 0, js.stderr);
 });
 
+test('rec.sh starts part 1 and restarts into -p2 against a stub agent-browser', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ptv-rec-'));
+  const bin = path.join(tmp, 'bin');
+  fs.mkdirSync(bin);
+  const log = path.join(tmp, 'calls.log');
+  fs.writeFileSync(path.join(bin, 'agent-browser'), `#!/bin/bash\necho "$@" >> "${log}"\n`, { mode: 0o755 });
+  const env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, VIDEO_DIR: tmp };
+  try {
+    const first = run('bash', [path.join(scripts, 'rec.sh'), 'demo', '01-login'], { env });
+    assert.strictEqual(first.status, 0, `part 1 exited ${first.status}: ${first.stderr}`);
+    const second = run('bash', [path.join(scripts, 'rec.sh'), 'demo', '01-login', '2'], { env });
+    assert.strictEqual(second.status, 0, `part 2 exited ${second.status}: ${second.stderr}`);
+    const calls = fs.readFileSync(log, 'utf8');
+    assert.ok(calls.includes(`record start ${path.join(tmp, 'raw', '01-login.mkv')}`), calls);
+    assert.ok(calls.includes(`record restart ${path.join(tmp, 'raw', '01-login-p2.mkv')}`), calls);
+    const steps = fs.readFileSync(path.join(tmp, 'steps.tsv'), 'utf8');
+    assert.ok(steps.includes('# 01-login.mkv') && steps.includes('# 01-login-p2.mkv'), steps);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
 test('watchdog watches the encoder process, not the file size', () => {
   const watch = fs.readFileSync(path.join(scripts, 'watch.sh'), 'utf8');
   assert.ok(watch.includes('pgrep -f "ffmpeg.*$BASE"'));

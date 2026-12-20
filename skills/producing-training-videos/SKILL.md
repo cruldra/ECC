@@ -21,7 +21,7 @@ Not for live screen sharing, camera footage, or single screenshots (use `agent-b
 
 Put the project in a folder that survives reboots and cleanups, such as `~/Movies/<project>/`, never a repo `tmp/` or the system `/tmp`: the user will come back to adjust lines and masks. Layout: `raw/` (segments, made read-only with `chmod a-w` once recorded), `work/` (frames, render cache), `out/` (finished videos and voice samples), `steps.tsv`, a progress file, `video.json`. Keep the voiceover script where the user asked for it.
 
-Agree the storyboard first: every step with its expected result ("click publish, expect: no deployment slot"). Prepare accounts, data and balances off camera. List the personal data that could appear (real name, ID number, phone, payout account).
+Agree the storyboard first: every step with its expected result ("click publish, expect: no deployment slot"). Prepare accounts, data and balances off camera: fund buyer test accounts with wallet balance through the platform's admin tools so every purchase on camera pays from balance, and never ask the user to scan a payment or face-verification QR mid-recording. List the personal data that could appear (real name, ID number, phone, payout account).
 
 ### 2. Record in segments
 
@@ -41,8 +41,10 @@ Rules learned the hard way:
 - Always absolute paths: a relative path resolves against the agent-browser daemon's cwd and writes nothing, silently.
 - Always `.mkv` at 15 fps: an mp4 whose encoder aborts has no index and will not play; a cut-off mkv still plays. Lower fps keeps the encoder up under load.
 - The encoder can fall behind under load and agent-browser stops writing without telling you until `record stop`. `watch.sh` checks the ffmpeg process (file size is useless: recording is variable frame rate and a static page writes nothing for minutes) and restarts into `<name>-p2.mkv`.
-- Stop recording whenever the user must act (scan a payment or face-verification QR, approve, decide) and start a new segment after. If any step fails, stop and report the cause before going on.
+- Stop recording whenever the user must act (a one-time identity check the platform cannot skip, a decision) and start a new segment after. If any step fails, stop and report the cause before going on.
 - Blur before personal data can appear: CSS on inputs (`agent-browser eval` injecting `<style>input[id^=verify-]{filter:blur(7px)!important}</style>`) and `blur-text.js` for text (`window.__BLUR_TERMS=[...]` in the same eval). Re-inject after every full page load. Anything that slipped through goes on the mask list with its time range.
+- A recording follows the tab it started in. A link that opens a new tab (an app's 打开 button) is not captured: close the new tab and `open` its URL in the recorded tab.
+- A failed attempt at the end of a segment is not re-recorded from scratch: record the retry as `<n>b-...`, remux the good part (`ffmpeg -i raw/25-x.mkv -t 326 -c copy work/25-trim.mkv`) and point `sources` in `video.json` at the trimmed copy.
 - After each segment: check it decodes (`ffmpeg -v error -i f -f null -`), make it read-only, back it up.
 
 ### 3. Build the fact timeline
@@ -55,7 +57,14 @@ Follow `references/voiceover-script.md`: `# part` headings, `## raw file` segmen
 
 ### 5. Choose a voice
 
-Use an OpenAI-compatible `/v1/audio/speech` endpoint the user already has (an internal API gateway, a model proxy). Make 3 to 5 samples with calm, professional voices, each the same 5 script lines synthesized separately and concatenated with short gaps, so the user hears whether the voice drifts between lines, and let the user pick. Lessons from the first video: Edge TTS sounded cheap and misread a polyphone; a lively Doubao voice changed pitch from line to line and sounded wrong for a technical walkthrough; installing a local voice-cloning model (IndexTTS) loaded the user's laptop for minutes and was rejected. Ask before downloading models or opening new paid services.
+Any OpenAI-compatible `/v1/audio/speech` endpoint works: an internal API gateway, a model proxy, or a voice-cloning model on a rented GPU behind a temporary tunnel. Make 3 to 5 samples, each the same 5 script lines synthesized separately and concatenated with 0.9 s gaps, so the user hears whether the voice drifts between lines, and let the user pick.
+
+Before handing samples over, check them yourself:
+
+- Pace: voiced characters per second (silence removed with `silencedetect`). A walkthrough wants about 4 to 4.5 Chinese characters per second; 5.4 was rejected as rushed.
+- Pronunciation: transcribe every line with Whisper (`medium`, `language="zh"`) and compare with the script by character error rate. Homophones (登录/登陆, 路/陆) are fine; anything else is a misreading. English words are the usual casualty: "todo" came out as 土豆; "to-do list" read correctly, so rewrite the line.
+
+What the first video settled on: IndexTTS-2.5 on a Colab L4, cloning a 13-second Edge TTS Xiaoxiao (zh-CN-XiaoxiaoNeural) clip at speed 1.0. A cloning model needs a reference clip for every voice; it copies timbre and pace from the clip but decides pronunciation itself, so a calm reference read by a plain TTS works. Rejected on the way: Edge TTS read directly (cheap, misread a polyphone), Doubao (pitch jumped between lines, too lively), ElevenLabs library voices (choppy Mandarin; the free plan cannot call them through the API), Grok lux (fine voice, rushed pace), and IndexTTS on the user's laptop (loaded it for minutes). Ask before downloading models onto the user's machine or opening new paid services.
 
 ### 6. Render
 
@@ -80,6 +89,8 @@ export TTS_API_KEY=...                        # from the user's secret store; ne
 python3 scripts/render.py --part 1            # first part only, for a quick listen
 python3 scripts/render.py                     # all parts -> out/<name>.mp4, subtitles in work/render/
 ```
+
+An endpoint whose address changes (a GPU VM behind a temporary tunnel) goes in the environment instead: replace `base_url` with `"base_url_env": "TTS_BASE_URL"` and export that variable before rendering.
 
 Between two lines the footage is sped up if it is longer than the narration and the last frame is held if shorter. Narration is cached per line, voice and speed: changing a line re-synthesizes only that line.
 

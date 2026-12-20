@@ -143,11 +143,13 @@ class Renderer:
         """One line through the speech endpoint; retries network errors, 429 and 5xx with backoff."""
         t = self.cfg.tts
         key = os.environ.get(t.get("api_key_env", "TTS_API_KEY"), "")
+        # A self-hosted endpoint (a GPU VM behind a temporary tunnel) changes address each time, so it comes from the environment.
+        base_url = os.environ[t["base_url_env"]] if t.get("base_url_env") else t["base_url"]
         body = {"model": t["model"], "input": text, "voice": voice, "speed": speed, "response_format": "mp3"}
         if t.get("language"):
             body["language"] = t["language"]
         for attempt in range(4):
-            req = urllib.request.Request(t["base_url"].rstrip("/") + "/audio/speech", method="POST",
+            req = urllib.request.Request(base_url.rstrip("/") + "/audio/speech", method="POST",
                                          data=json.dumps(body).encode(),
                                          headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"})
             try:
