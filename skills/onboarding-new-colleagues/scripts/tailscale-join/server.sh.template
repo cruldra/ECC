@@ -1,0 +1,77 @@
+# 让一台 Linux 服务器用一次性入网密钥加入公司内网，只为经内网访问 CPA；要用 root 执行。
+main() {
+  local key=/run/.ts-join-key rules
+  fail() { printf '\033[31m没有完成：%s\033[0m\n' "$1"; }
+  # 只验对外的域名：阿里云内网 DNS 在 100.64.0.0/10 里，和 Tailscale 的地址段重叠，入网后最先坏的就是解析
+  dns() { getent ahostsv4 www.aliyun.com >/dev/null && getent ahostsv4 api.weixin.qq.com >/dev/null; }
+  cpa() { timeout 5 bash -c '</dev/tcp/__CPA_HOST__/__CPA_PORT__' 2>/dev/null; }
+  [ "$(id -u)" = 0 ] || { fail "请用 root 执行"; return 1; }
+
+  # 防护在入网前装好：容器里跑的是用户写的代码，只许它们连 CPA，不许经本机进入内网的其他地方
+  cat >/usr/local/sbin/tailscale-container-guard <<'GUARD'
+#!/bin/sh
+# 放 mangle 表：tailscaled 重启会把自己的放行规则插回 filter 表最前面，放那里会被绕过
+for t in iptables ip6tables; do
+  $t -t mangle -C FORWARD -o tailscale0 -m conntrack --ctstate NEW -j DROP 2>/dev/null || $t -t mangle -I FORWARD 1 -o tailscale0 -m conntrack --ctstate NEW -j DROP
+done
+iptables -t mangle -C FORWARD -o tailscale0 -d __CPA_HOST__ -p tcp --dport __CPA_PORT__ -j RETURN 2>/dev/null || iptables -t mangle -I FORWARD 1 -o tailscale0 -d __CPA_HOST__ -p tcp --dport __CPA_PORT__ -j RETURN
+GUARD
+  chmod 755 /usr/local/sbin/tailscale-container-guard
+  cat >/etc/systemd/system/tailscale-container-guard.service <<'UNIT'
+[Unit]
+Description=容器只许经 Tailscale 访问 CPA
+Before=tailscaled.service docker.service
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/tailscale-container-guard
+[Install]
+WantedBy=multi-user.target
+UNIT
+  systemctl daemon-reload
+  systemctl enable -q tailscale-container-guard.service && systemctl restart tailscale-container-guard.service || { fail "容器防护没装上"; return 1; }
+
+  if command -v tailscale >/dev/null && [ "$(tailscale status --json 2>/dev/null | python3 -c 'import sys,json;print(json.load(sys.stdin)["BackendState"])' 2>/dev/null)" = Running ]; then
+    if [ "$(tailscale status --json | python3 -c 'import sys,json;print((json.load(sys.stdin).get("CurrentTailnet") or {}).get("MagicDNSSuffix",""))')" = __TAILNET__ ]; then
+      cpa && echo "这台服务器已经在内网里，能连上 CPA，不用再操作。" || fail "已经在内网里，但连不上 CPA，请联系管理员"
+      return 0
+    fi
+    echo "这台服务器正在使用另一个 Tailscale 网络，为免影响原来的使用，没有改动。请联系管理员。"; return 0
+  fi
+  dns || { fail "装之前域名解析就不正常，先修好解析再执行"; return 1; }
+
+  if ! command -v tailscale >/dev/null; then
+    . /etc/os-release
+    case "$ID" in ubuntu | debian) ;; *) fail "只支持 Ubuntu 和 Debian，这台是 $ID"; return 1 ;; esac
+    echo "1/3 正在安装 Tailscale……"
+    install -d -m 755 /usr/share/keyrings
+    curl -fsSL -m 60 "https://pkgs.tailscale.com/stable/$ID/$VERSION_CODENAME.noarmor.gpg" -o /usr/share/keyrings/tailscale-archive-keyring.gpg &&
+      curl -fsSL -m 60 "https://pkgs.tailscale.com/stable/$ID/$VERSION_CODENAME.tailscale-keyring.list" -o /etc/apt/sources.list.d/tailscale.list || { fail "软件源下载失败"; return 1; }
+    apt-get -o DPkg::Lock::Timeout=180 update -qq >/dev/null 2>&1
+    DEBIAN_FRONTEND=noninteractive NEEDRESTART_SUSPEND=1 apt-get -o DPkg::Lock::Timeout=180 install -y -qq --no-install-recommends tailscale >/tmp/ts-apt.log 2>&1 || { tail -3 /tmp/ts-apt.log; fail "安装失败"; return 1; }
+  fi
+  systemctl enable -q --now tailscaled
+
+  echo "2/3 正在加入内网……"
+  rules="$(iptables-save | grep -vE '^#|^:' | sort | sha256sum)"
+  (umask 077; printf '%s' '__KEY__' >"$key")
+  # 不让 Tailscale 改防火墙和 DNS：它默认会丢弃 100.64.0.0/10 的入站，并接管解析，正好撞上阿里云内网 DNS
+  timeout 90 tailscale up --reset --auth-key="file:$key" --hostname=__NAME__ --accept-dns=false --accept-routes=false --netfilter-mode=off --timeout=60s
+  local up=$?
+  rm -f "$key"
+  [ "$up" = 0 ] || { fail "加入失败，文件可能已经用过或过期，请联系管理员重新发一份"; return 1; }
+  sleep 3
+  if ! dns; then
+    tailscale down; systemctl disable -q --now tailscaled
+    fail "入网后域名解析出错，已经自动退出内网，服务器恢复原样。请联系管理员"; return 1
+  fi
+  [ "$rules" = "$(iptables-save | grep -vE '^#|^:' | sort | sha256sum)" ] || echo "提示：防火墙规则有变化，容器增减也会这样，可以忽略。"
+
+  echo "3/3 正在检查 CPA……"
+  for _ in 1 2 3 4 5; do
+    if cpa; then printf '\033[32m完成，已经加入内网（%s），能连上 CPA：http://__CPA_HOST__:__CPA_PORT__\033[0m\n' "$(tailscale ip -4)"; return 0; fi
+    sleep 2
+  done
+  fail "已经加入内网，但连不上 CPA，请联系管理员"; return 1
+}
+main

@@ -1,6 +1,6 @@
 # Curation
 
-pi/core includes 2 of 38 skills and 2 of 9 commands from the root of ECC.
+pi/core includes 2 of 39 skills and 2 of 9 commands from the root of ECC.
 Everything excluded is listed here with its reason.
 
 ## Rules
@@ -44,6 +44,7 @@ Exclude anything that:
 | `writing-ui-copy` | fork-local UI copy rules |
 | `designing-extensible-kernels` | fork-local extensible-kernel architecture rules |
 | `producing-training-videos` | fork-local video workflow; needs agent-browser recording, ffmpeg-full and a speech endpoint |
+| `onboarding-new-colleagues` | fork-local company onboarding; calls the Tailscale API and needs an access token |
 | `stitch-design-md` | needs the Stitch MCP server, which pi does not load |
 | `stitch-enhance-prompt` | needs the Stitch MCP server, which pi does not load |
 | `stitch-generate-design` | needs the Stitch MCP server, which pi does not load |

@@ -80,6 +80,8 @@
 
 ## 最新动态
 
+### v2.2.108 — 新增 onboarding-new-colleagues：公司新同事入职清单，按步骤做、每步确认后再做下一步。第一步是拉进公司 Tailscale 内网：随附的 `scripts/tailscale-join/make.py`（从路小飞项目搬来，项目里不再保留）向 Tailscale 要一把只能用一次、7 天过期的入网密钥，生成同事要运行的文件：Windows 双击的 .bat、Mac 在终端里用 bash 运行的 .sh、Ubuntu/Debian 服务器用 root 粘贴的一行命令（服务器上的容器只许连 CPA）；访问令牌用进程替换交给脚本，不落盘。技能里写明发什么、怎么跟同事说、用 `tailscale status` 确认入网，以及入网文件每条提示的处理办法。另外 producing-training-videos 的配音脚本可以用 `<率|LV4>` 标注多音字读音，字幕只显示原字。技能数从 38 变为 39。
+
 ### v2.2.107 — 新增 producing-training-videos：不用人手动操作和开口，做出 Web 产品的培训、演示视频。用 agent-browser 分段录制（绝对路径、mkv、15 帧，看门狗盯编码进程，断了自动续录到下一段），录制时给个人信息加模糊，需要用户扫码、核身或拍板时先停录；再用子代理并行逐秒整理画面事实时间轴，按固定格式写带时间点的配音文案（`00:04 这里我们登录下(对应ui点登录)`，见 `references/voiceover-script.md`），先出几段样音让用户挑音色，最后用 `scripts/render.py` 按每句配音长度剪辑原片（智能体干活的长段加速、短操作停帧等念完），合成 AI 配音、烧录字幕并按 `video.json` 里的坐标打码。工程放在长期保留的目录（如 `~/Movies/<项目>/`），不放 tmp。渲染需要带 libass 的 `ffmpeg-full`。技能数从 37 变为 38。
 
 ### v2.2.106 — 新增 designing-extensible-kernels：面向数据驱动引擎、模拟系统、可模组化游戏、规则/工作流引擎和插件平台的架构技能。核心按存储形态收敛为 3～5 种原语，具体概念由数据与脚本以 `<module>.<name>` 声明并挂在领域中立的扩展位上，新增原语必须先写 ADR；附带 `references/guards.md` 的双向守卫测试模板（从模块清单动态扫描禁止核心硬编码模块前缀，并校验脚本键名声明与 800 行上限），同时明确拦住普通 CRUD 业务应用滥用 EAV / 内平台反模式，与 `organizing-code`、`applying-design-patterns` 划清分工。技能数从 36 变为 37。
@@ -411,7 +413,7 @@ Copy-Item -Recurse rules/typescript "$HOME/.claude/rules/"
 /plugin list ecc@ecc
 ```
 
-**完成！** 你现在可以使用 17 个代理、38 个技能和 9 个命令。
+**完成！** 你现在可以使用 17 个代理、39 个技能和 9 个命令。
 
 ### multi-* 命令需要额外配置
 

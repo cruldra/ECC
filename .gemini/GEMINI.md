@@ -4,7 +4,7 @@ This file provides Gemini CLI with the baseline ECC workflow, review standards, 
 
 ## Overview
 
-ECC is a cross-harness coding system with 17 specialized agents, 38 skills, and 9 commands.
+ECC is a cross-harness coding system with 17 specialized agents, 39 skills, and 9 commands.
 
 Gemini support is currently focused on a strong project-local instruction layer via `.gemini/GEMINI.md`, plus the shared MCP catalog and package-manager setup assets shipped by the installer.
 

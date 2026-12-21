@@ -473,7 +473,8 @@
       "kind": "skills",
       "description": "Deployment workflows, Docker patterns, and infrastructure skills.",
       "paths": [
-        "skills/clash-best-practices"
+        "skills/clash-best-practices",
+        "skills/onboarding-new-colleagues"
       ],
       "targets": [
         "claude",
