@@ -1,0 +1,9 @@
+# 同事经 Tailscale 内网用 firecrawl 和 searxng 的入口：每人一把独立凭据，只监听这台机器的 Tailscale 地址
+services:
+  staff-gateway:
+    image: caddy:2-alpine
+    container_name: staff-gateway
+    network_mode: host
+    restart: unless-stopped
+    volumes:
+      - ./conf:/etc/caddy:ro

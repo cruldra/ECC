@@ -44,7 +44,7 @@ Exclude anything that:
 | `writing-ui-copy` | fork-local UI copy rules |
 | `designing-extensible-kernels` | fork-local extensible-kernel architecture rules |
 | `producing-training-videos` | fork-local video workflow; needs agent-browser recording, ffmpeg-full and a speech endpoint |
-| `onboarding-new-colleagues` | fork-local company onboarding; calls the Tailscale API and needs an access token |
+| `onboarding-new-colleagues` | fork-local company onboarding; calls the Tailscale and CPA management APIs and works over SSH |
 | `stitch-design-md` | needs the Stitch MCP server, which pi does not load |
 | `stitch-enhance-prompt` | needs the Stitch MCP server, which pi does not load |
 | `stitch-generate-design` | needs the Stitch MCP server, which pi does not load |

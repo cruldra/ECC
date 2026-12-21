@@ -1,0 +1,30 @@
+# 同事的凭据由 staff-access.py 增删，每人在下面两处各占一行；不要手改这两处
+{
+	admin off
+	auto_https off
+}
+
+# firecrawl：同事的 MCP 把 FIRECRAWL_API_KEY 作为 Bearer 发来
+:13003 {
+	bind 100.107.222.118
+	@staff {
+		header Authorization "Bearer -" # 占位：名单删空时匹配也不会变成放行全部
+	}
+	handle @staff {
+		reverse_proxy 127.0.0.1:3003
+	}
+	handle {
+		respond "unauthorized" 401
+	}
+	log
+}
+
+# searxng：同事的 MCP 用 SEARXNG_URL 里的用户名和密码做 Basic Auth
+:18101 {
+	bind 100.107.222.118
+	basic_auth {
+		_ $2a$14$dEVKKn09Onde0WkGFQc9KuScMBXkCA25zBpgG5vgdlRPzx.ux2lda # 占位：没人知道密码，名单删空时配置仍然有效
+	}
+	reverse_proxy 127.0.0.1:8101
+	log
+}

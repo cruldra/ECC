@@ -139,6 +139,103 @@ test('the skill hands the token over without writing it to a file', () => {
   assert.ok(!/tskey-api-[A-Za-z0-9]{8,}/.test(body + translation), 'no real token in the skill');
 });
 
+// Loads staff-access.py as a module and prints the JSON of one Python expression over it (`m`), the template text (`t`) and argv.
+const staffScript = path.join(skillDir, 'scripts', 'staff-access.py');
+const template = path.join(skillDir, 'scripts', 'staff-gateway', 'Caddyfile.template');
+function staff(expr) {
+  const code = `
+import importlib.util, json, sys
+spec = importlib.util.spec_from_file_location("staff", sys.argv[1])
+m = sys.modules["staff"] = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m)
+t = open(sys.argv[2]).read()
+print(json.dumps(${expr}, ensure_ascii=False))
+`;
+  const run = spawnSync('python3', ['-I', '-c', code, staffScript, template], { encoding: 'utf8' });
+  assert.strictEqual(run.status, 0, run.stderr);
+  return JSON.parse(run.stdout);
+}
+
+test('the gateway template already holds both placeholders, so an empty list never lets everyone in', () => {
+  const text = fs.readFileSync(template, 'utf8');
+  assert.ok(text.includes('header Authorization "Bearer -"'), 'firecrawl placeholder');
+  assert.match(text, /\t\t_ \$2a\$14\$\S{53} # 占位：/, 'searxng placeholder with a real bcrypt hash');
+  assert.deepStrictEqual(staff('[m.ensure_placeholders(t) == t, m.staff_in(t)]'), [true, []]);
+});
+
+test('adding then removing a colleague touches only their two lines and keeps the placeholders', () => {
+  const [added, names, removed, again] = staff(
+    `(lambda a: [a, m.staff_in(a), m.remove_staff(a, "zhangsan"), m.remove_staff(m.add_staff(a, "lisi", "李四", "fc-L", "$2a$14$y"), "zhangsan")])(m.add_staff(t, "zhangsan", "张三", "fc-Z", "$2a$14$x"))`
+  );
+  assert.ok(added.includes('\t\theader Authorization "Bearer fc-Z" # zhangsan 张三\n'));
+  assert.ok(added.includes('\t\tzhangsan $2a$14$x # 张三\n'));
+  assert.deepStrictEqual(names, ['zhangsan']);
+  assert.strictEqual(removed, fs.readFileSync(template, 'utf8'), 'removing the only colleague restores the template exactly');
+  assert.ok(again.includes('fc-L') && !again.includes('fc-Z') && again.includes('Bearer -'));
+});
+
+test('a colleague named like a Caddy directive does not delete that directive', () => {
+  const [text, list] = staff('(lambda a: [m.remove_staff(a, "bind"), m.staff_in(a)])(m.add_staff(t, "bind", "绑定", "fc-B", "$2a$14$b"))');
+  assert.strictEqual((text.match(/^\tbind 100\.107\.222\.118$/gm) || []).length, 2, 'both bind directives stay');
+  assert.ok(!text.includes('fc-B'));
+  assert.deepStrictEqual(list, ['bind']);
+});
+
+test('adding someone twice is refused, and a template missing placeholders gets them back', () => {
+  const stripped = staff('"".join(l for l in t.splitlines(keepends=True) if "占位" not in l)');
+  const restored = staff(`m.ensure_placeholders(${JSON.stringify(stripped)}, "$2a$14$p")`);
+  assert.ok(restored.includes('Bearer -"') && restored.includes('_ $2a$14$p # 占位：'));
+  const code = `
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("staff", sys.argv[1])
+m = importlib.util.module_from_spec(spec); sys.modules["staff"] = m; spec.loader.exec_module(m)
+t = m.add_staff(open(sys.argv[2]).read(), "zhangsan", "张三", "fc-Z", "$2a$14$x")
+m.add_staff(t, "zhangsan", "张三", "fc-Z2", "$2a$14$x2")
+`;
+  const run = spawnSync('python3', ['-I', '-c', code, staffScript, template], { encoding: 'utf8' });
+  assert.notStrictEqual(run.status, 0);
+  assert.match(run.stderr, /已经在网关名单里/);
+});
+
+test("a colleague's CPA keys are found by the English name in their remark, nobody else's", () => {
+  const found = staff('m.keys_of("zhangsan", ["k1", "k2", "k3"], [{"remark": "张三（zhangsan）"}, {"remark": ""}, {"remark": "张三丰（zhangsanfeng）"}])');
+  assert.deepStrictEqual(found, ['k1']);
+  assert.strictEqual(staff('m.remark_for("zhangsan", "张三")'), '张三（zhangsan）');
+});
+
+test("the colleague's Claude Code settings keep the boss's rules and plugins but none of the boss's own keys", () => {
+  const boss = {
+    env: { ECC_SKIP_OBSERVE: '1', CONTEXT7_API_KEY: 'mine', STITCH_API_KEY: 'mine', SEARXNG_URL: 'http://direct', FIRECRAWL_API_URL: 'http://direct' },
+    permissions: { allow: ['Bash(git add:*)'], deny: ['Skill(x)'], additionalDirectories: ['/Users/boss/w'] },
+    hooks: { SessionStart: [] },
+    skillOverrides: { docx: 'off' },
+    statusLine: { type: 'command', command: '/usr/bin/jq -c . | "/Users/boss/.local/share/mise/shims/bun" --env-file /dev/null x.ts' },
+    enabledPlugins: { 'ecc@ecc': true, 'old@x': false },
+    extraKnownMarketplaces: { ecc: {} },
+    userID: 'boss-only'
+  };
+  const creds = { name: 'zhangsan', models: ['gpt-6.2-sol'], cpa_key: 'sk-Z', firecrawl_key: 'fc-Z', searxng_password: 'pw' };
+  const out = staff(`m.build_settings(json.loads(${JSON.stringify(JSON.stringify(boss))}), json.loads(${JSON.stringify(JSON.stringify(creds))}))`);
+  assert.strictEqual(out.env.ANTHROPIC_AUTH_TOKEN, 'sk-Z');
+  assert.strictEqual(out.env.ANTHROPIC_DEFAULT_HAIKU_MODEL, 'gpt-6.2-sol[1m]', 'background tasks stay on an allowed model');
+  assert.strictEqual(out.env.SEARXNG_URL, 'http://zhangsan:pw@100.107.222.118:18101');
+  assert.strictEqual(out.env.FIRECRAWL_API_KEY, 'fc-Z');
+  assert.ok(!('CONTEXT7_API_KEY' in out.env) && !('STITCH_API_KEY' in out.env), "the boss's personal keys stay home");
+  assert.strictEqual(out.env.ECC_SKIP_OBSERVE, '1');
+  assert.deepStrictEqual(out.permissions, { allow: ['Bash(git add:*)'], deny: ['Skill(x)'] });
+  assert.deepStrictEqual(out.enabledPlugins, { 'ecc@ecc': true });
+  assert.strictEqual(out.statusLine.command, 'jq -c . | bun --env-file /dev/null x.ts');
+  assert.ok(!('userID' in out));
+});
+
+test('staff-access.py prints its usage for a bad command or name without touching anything', () => {
+  for (const args of [[], ['add', 'Zhang', '张三', 'gpt-6.2-sol'], ['rm'], ['nope']]) {
+    const run = spawnSync('python3', ['-I', staffScript, ...args], { encoding: 'utf8', env: { ...process.env, CPA_MANAGEMENT_KEY_FILE: '/nonexistent' } });
+    assert.strictEqual(run.status, 2, args.join(' '));
+    assert.match(run.stderr, /staff-access\.py add <英文名> <中文名>/);
+  }
+});
+
 test('the zh-CN translation tracks the current SKILL.md', () => {
   const digest = crypto.createHash('sha256').update(fs.readFileSync(skillFile)).digest('hex');
   assert.match(translation, /^---\nname: onboarding-new-colleagues\ndescription: '[^'\n]+'\nlocale: zh-CN\n/);
