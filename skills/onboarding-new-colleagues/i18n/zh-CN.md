@@ -2,8 +2,8 @@
 name: onboarding-new-colleagues
 description: '用于新同事入职、需要办理入职手续，同事离职、需要收回权限，或同事的电脑、Linux 服务器要加入公司 Tailscale 内网时：新同事入职, 新人入职, 入职流程, 新来了个同事, 拉进内网, 给同事开内网, 生成入网脚本, 加入内网失败, 服务器加入内网, 给同事配 Claude Code, 发 CPA 密钥, 开 Gitea 账号, 同事离职, 收回权限。共四步：用 scripts/tailscale-join/make.py 生成一次性文件加入 Tailscale；用 scripts/staff-access.py 开通他自己的凭据（只能用允许模型的正式服 CPA 密钥、员工网关上的 firecrawl 和 searxng 登录、Gitea 账号、只能访问 superwork 移交目录的阿里云密钥）；经 SSH 把他的 Mac 配成和用户一样（Claude Code 的规则、插件、MCP 服务和 Magpie 记忆；VS Code 和 superwork），只用他自己的凭据；逐项验证。离职时只收回这一个人的凭据和设备。'
 locale: zh-CN
-source_hash: 9a52f0314b28273500014c047afbec97f85b1097dad83c9270d8a0ced15753dc
-translated_at: 2026-12-21T06:03:34Z
+source_hash: 8ea2f74fc6fb74a862134d2dc250769c682fb6243321ef4b15b0167a8288e883
+translated_at: 2026-12-21T06:34:11Z
 translation_model: claude-opus-5-5
 ---
 
@@ -115,7 +115,7 @@ R() { ssh <英文名> "zsh -lic '$1'"; }
 1. 缺什么装什么：Claude Code（`npm install -g @anthropic-ai/claude-code`）、`jq` 和 `bun`（`brew install jq oven-sh/bun/bun`，状态栏要用到这两个）、Serena（`uv tool install --python 3.13 serena-agent`）和 Magpie（`brew install --cask magpie`）。同事那边的网络从 GitHub 下载很慢：某个 cask 卡住时，在本机下载它的 zip，用他那边 `brew info --cask --json=v2 <cask>` 里的 `sha256` 核对，复制到他那边的 `~/Library/Caches/Homebrew/downloads/<URL 的 sha256>--<文件名>`，再装一次；Homebrew 会直接用缓存里的文件。
 2. 写他的设置：`scripts/staff-access.py claude-settings ~/.claude/settings.json <输出目录>/<英文名>.json` 打印一份 `settings.json`，带用户的规则、钩子、状态栏和插件，换成他自己的 CPA 密钥和模型，以及他自己的 searxng、firecrawl 凭据；用户的个人密钥（Context7、Stitch）不带过去。把它复制到他的 `~/.claude/settings.json`（权限 600），再复制 `cp -L ~/.claude/CLAUDE.md`、`~/.claude/rules/*.md` 和 `~/.claude/claude-hud.json`。
 3. 插件：对用户 `enabledPlugins` 里的每个插件，先 `claude plugin marketplace add <owner/repo>`（仓库地址在用户的 `~/.claude/plugins/known_marketplaces.json` 里），再 `claude plugin install <插件>@<市场>`。
-4. MCP 服务：`claude mcp add -s user serena -- serena start-mcp-server --context=claude-code --project-from-cwd`，以及 `claude mcp add -s user magpie-memory -- /Applications/magpie.app/Contents/MacOS/magpie mcp memory`。
+4. MCP 服务：`claude mcp add -s user serena -- serena start-mcp-server --context=claude-code --project-from-cwd`，以及 `claude mcp add -s user magpie-memory -- /Applications/magpie.app/Contents/MacOS/magpie mcp memory`。 在他的 `~/.serena/serena_config.yml` 里把 `web_dashboard_open_on_launch` 设成 `false`（先备份）：留空的话 Serena 每开一个会话就打开一个浏览器标签页。用 `npx` 启动的插件服务第一次用时才下载，同事网络下载中断会在 `~/.npm/_npx/<哈希>/` 留下装了一半的包，之后每次启动都失败（context7 的表现是 `~/Library/Caches/claude-cli-nodejs/` 下 `mcp-logs-plugin-ecc-context7` 日志里报 `hono/ws` 的 `ERR_MODULE_NOT_FOUND`）；删掉那个目录，手动启动一次服务重新下载。
 5. VS Code 和 superwork：没装 VS Code 就装上（`brew install --cask visual-studio-code`），把最新的 `~/Sources/superwork/vscode/superpowers-vscode-clurdra-<版本>.vsix` 复制过去，执行 `code --install-extension <文件> --force`（`code` 命令在 `/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code`）。superwork 移交存储的 OSS 密钥用环境变量给，不走设置页面：`scripts/staff-access.py superwork-env <输出目录>/<英文名>.json` 打印四行 `export SPX_HANDOFF_OSS_*`，经 SSH 用管道写进他的 `~/.config/superwork/handoff-oss.env`（权限 600），再在他的 `~/.zprofile` 里引用这个文件。从程序坞启动的 VS Code 会读登录 shell 的环境变量，superwork（0.2.369 及以上；这四个变量优先于设置页面里填的值）在 VS Code 重新启动后就能用：VS Code 正开着的话，请同事用 ⌘Q 退出再打开，不要远程强行关掉，免得丢了没保存的文件。用 `zsh -lic env` 确认四个变量都在。不要复制用户自己的 superwork 设置：Webhook 名称这类值只属于用户自己的电脑。
 6. superwork 用的模型命令：superwork 用 `ai-profiles`（经 `zsh -ilc` 执行，输出命令、CLI、模型三列的表）列出能用的命令，每个会话都用其中一条命令启动；没有它就开不了会话。`scripts/staff-access.py ai-profiles <输出目录>/<英文名>.json` 打印一个 zsh 文件，每个允许的模型一条 claude 命令，命令名和用户自己 `ai-profiles` 里的一致（gpt-6.2-sol 叫 `cc-gpt62`），这样工单在两台电脑之间移交时能按原命令恢复；排第一的命令也是 superwork 新会话和审查会话的默认。用管道写进他的 `~/.config/superwork/ai-profiles.zsh`，再在他的 `~/.zshrc` 里引用这个文件。
 7. Magpie：`magpie provider add cpa url=http://100.93.67.4:8317/v1 responses=http://100.93.67.4:8317/v1 anthropic=http://100.93.67.4:8317 models=<模型>`，再从他自己的 `settings.json` 取出 CPA 密钥，用管道传给 `magpie provider key cpa -`。记忆 MCP 要 Magpie 在运行：`magpie autostart on`，再 `open -g -a /Applications/magpie.app --args tray`。
