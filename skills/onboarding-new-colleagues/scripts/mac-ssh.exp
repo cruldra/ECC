@@ -1,0 +1,19 @@
+# 用同事给的开机密码登录他的 Mac 一次，之后的命令都复用这条连接，不在他电脑上留下本机的密钥。
+# 用法：ONBOARD_PW=<密码> expect mac-ssh.exp <用户名@地址> [连接文件，默认 /tmp/onboard/cm]
+# 写成文件而不是 expect -c：同样的逻辑塞进 -c 时，发完密码就直接收到 eof，连接建不起来。
+set target [lindex $argv 0]
+set cm [expr {[llength $argv] > 1 ? [lindex $argv 1] : "/tmp/onboard/cm"}]
+file mkdir [file dirname $cm]
+file attributes [file dirname $cm] -permissions 0700
+set timeout 25
+set ok 0
+spawn ssh -o ControlMaster=yes -o ControlPath=$cm -o ControlPersist=2h -o StrictHostKeyChecking=accept-new -o PreferredAuthentications=password,keyboard-interactive -o PubkeyAuthentication=no $target "echo LOGIN_OK"
+expect {
+  -re "(?i)password:" { send "$env(ONBOARD_PW)\r"; exp_continue }
+  "LOGIN_OK" { set ok 1; exp_continue }
+  "denied" { puts "\n密码不对，或同事改过密码"; exit 3 }
+  timeout { puts "\n连接超时：确认他已入网、打开了「远程登录」"; exit 4 }
+  eof
+}
+if {!$ok} { puts "\n没有登录成功"; exit 5 }
+puts "已登录，之后用：ssh -o ControlPath=$cm $target <命令>"

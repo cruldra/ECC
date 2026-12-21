@@ -1,25 +1,33 @@
 #!/usr/bin/env python3
 """给同事开通或收回公司服务的独立凭据，收回时只删这一个人的，不影响其他同事。
 
-一位同事有三样凭据：
-- 正式服 [CPA](https://github.com/router-for-me/CLIProxyAPI) 的调用密钥，由 cpa-secret-manager 插件记下备注「中文名（英文名）」和允许的模型；
+一位同事有四样凭据：
+- 正式服 [CPA](https://github.com/router-for-me/CLIProxyAPI) 的调用密钥，由 cpa-secret-manager 插件记下备注「中文名（英文名）」和允许的模型，同名加进 staff-audit 插件的审计名单（路小飞仓库的 `cpa-plugins/staff-audit/staff.py`，仓库位置可用 `LUFFY_REPO` 改）；
 - dify 上 staff-gateway 的 firecrawl 密钥（`fc-` 开头）；
-- staff-gateway 的 searxng 用户名和密码（用户名就是英文名）。
+- staff-gateway 的 searxng 用户名和密码（用户名就是英文名）；
+- [Gitea](https://about.gitea.com) 账号（用户名就是英文名），首次登录必须改密码；拉进哪个项目不归这里管；
+- superwork 会话移交用的阿里云 OSS AccessKey：子账号 `staff-<英文名>`，只能读写 `luffy-agent-platform` 桶的 `spx-handoff/`。
 
 用法：
   CPA_MANAGEMENT_KEY_FILE=<放 CPA 管理密钥的文件> staff-access.py add <英文名> <中文名> <模型,…> [输出目录]
-  CPA_MANAGEMENT_KEY_FILE=… staff-access.py rm <英文名>
+  GITEA_TOKEN_FILE=<放 Gitea 管理员令牌的文件> staff-access.py gitea-add <英文名> <中文名> <邮箱> [输出目录]
+  staff-access.py oss-add <英文名> <中文名> [输出目录]
+  CPA_MANAGEMENT_KEY_FILE=… [GITEA_TOKEN_FILE=…] staff-access.py rm <英文名>
   CPA_MANAGEMENT_KEY_FILE=… staff-access.py list
   staff-access.py ensure
   staff-access.py claude-settings <自己的 settings.json> <凭据文件>
+  staff-access.py superwork-env <凭据文件>
+  staff-access.py ai-profiles <凭据文件>
 
-`add` 把新凭据写进输出目录里只有自己能读的 `<英文名>.json`，从不打印；`claude-settings` 用它生成同事的 Claude Code `settings.json` 并打印到标准输出。
-`ensure` 给网关配置补上占位行。`CPA_URL` 可改成测试用的 CPA 地址。
+`add`、`gitea-add`、`oss-add` 把新凭据并进输出目录里只有自己能读的 `<英文名>.json`，从不打印；`claude-settings` 用它生成同事的 Claude Code `settings.json`，`superwork-env` 生成 superwork 移交存储的四行环境变量，`ai-profiles` 生成 superwork 开会话要用的模型命令清单（zsh 函数），都打印到标准输出，供经 SSH 直接写进同事电脑。
+`rm` 还会删掉他的 OSS 子账号；给了 `GITEA_TOKEN_FILE` 时再禁止他登录 Gitea，账号和提交记录保留。OSS 用本机 `aliyun` 命令行的 `luxiaofei` 配置。`ensure` 给网关配置补上占位行。`CPA_URL`、`GITEA_URL` 可改成测试用的地址。
 """
 
 from __future__ import annotations
 
 import functools
+import shlex
+import shutil
 import hashlib
 import json
 import os
@@ -28,11 +36,39 @@ import secrets
 import string
 import subprocess
 import sys
+import urllib.error
 import urllib.request
 from pathlib import Path
 
 CPA_URL = os.environ.get("CPA_URL", "http://100.93.67.4:8317")
+GITEA_URL = os.environ.get("GITEA_URL", "https://gitea.ailoveworld.cn")
 GATEWAY_SSH = "dify"
+ALIYUN_PROFILE = "luxiaofei"
+LUFFY_REPO = Path(os.environ.get("LUFFY_REPO", "~/Sources/luffy-agent-platform")).expanduser()
+HANDOFF_ENDPOINT = "oss-cn-beijing.aliyuncs.com"
+HANDOFF_BUCKET = "luffy-agent-platform"
+HANDOFF_POLICY = "StaffSpxHandoff"
+# superwork 只做这几件事：分片上传（小文件直接上传，并把对象设成私有）、下载、删除、放弃分片、按前缀列目录
+HANDOFF_POLICY_DOCUMENT = {
+    "Version": "1",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Action": [
+                "oss:PutObject", "oss:PutObjectAcl", "oss:GetObject", "oss:DeleteObject",
+                "oss:InitiateMultipartUpload", "oss:UploadPart", "oss:CompleteMultipartUpload",
+                "oss:AbortMultipartUpload", "oss:ListParts",
+            ],
+            "Resource": [f"acs:oss:*:*:{HANDOFF_BUCKET}/spx-handoff/*"],
+        },
+        {
+            "Effect": "Allow",
+            "Action": ["oss:ListObjects"],
+            "Resource": [f"acs:oss:*:*:{HANDOFF_BUCKET}"],
+            "Condition": {"StringLike": {"oss:Prefix": ["spx-handoff/*"]}},
+        },
+    ],
+}
 GATEWAY_ADDR = "100.107.222.118"
 GATEWAY_CONF = "/app/staff-gateway/conf/Caddyfile"
 NAME_RE = re.compile(r"[a-z][a-z0-9-]{1,30}")
@@ -158,6 +194,48 @@ def management_key() -> str:
     return Path(os.environ["CPA_MANAGEMENT_KEY_FILE"]).read_text().strip()
 
 
+def superwork_env(creds: dict) -> str:
+    """superwork 移交存储的四个环境变量，写成 shell 能 `source` 的 `export` 行。"""
+    pairs = [
+        ("SPX_HANDOFF_OSS_ENDPOINT", creds["oss_endpoint"]),
+        ("SPX_HANDOFF_OSS_BUCKET", creds["oss_bucket"]),
+        ("SPX_HANDOFF_OSS_ACCESS_KEY_ID", creds["oss_access_key_id"]),
+        ("SPX_HANDOFF_OSS_ACCESS_KEY_SECRET", creds["oss_access_key_secret"]),
+    ]
+    return "".join(f"export {k}={shlex.quote(v)}\n" for k, v in pairs)
+
+
+def boss_command_names() -> dict[str, str]:
+    """从自己的 `ai-profiles` 表里取每个 CPA 模型的 claude 命令名，如 gpt-6.2-sol 对应 `cc-gpt62`。"""
+    run = subprocess.run(["zsh", "-ic", "ai-profiles"], capture_output=True, text=True, check=False)
+    names = {}
+    for line in run.stdout.splitlines():
+        parts = [part.strip() for part in line.split("|")]
+        if len(parts) == 3 and parts[1] == "claude" and parts[2].startswith("cliproxy "):
+            names.setdefault(parts[2].split()[-1], parts[0])
+    return names
+
+
+def ai_profiles_zsh(models: list[str], names: dict[str, str]) -> str:
+    """同事的 `ai-profiles` 和它列出的命令：每个允许的模型一条 claude 命令，命令名和自己的一致，移交过来的会话才能按原命令恢复。
+
+    superwork 用交互登录 shell 跑 `ai-profiles` 读这张三列表，按命令名开会话；排第一的命令就是新会话和审查会话的默认。
+    """
+    rows, functions = [], []
+    for model in models:
+        command = names.get(model) or "cc-" + re.sub(r"[^a-z0-9]", "", model.lower())
+        functions.append(f"function {command} {{ claude --dangerously-skip-permissions --model '{model}[1m]' \"$@\"; }}")
+        rows.append(f"{command:<15} | claude | cliproxy {model}")
+    table = ["COMMAND         | CLI    | MODEL / BACKEND", "----------------+--------+----------------------------------------", *rows]
+    body = "\n".join(f"  print -r -- {shlex.quote(row)}" for row in table)
+    return "\n".join([
+        "# 公司给你开的模型命令；superwork 读 ai-profiles 列出的清单来开会话。由入职脚本生成，不要手改",
+        *functions,
+        f"function ai-profiles {{\n{body}\n}}",
+        "",
+    ])
+
+
 def cpa(path: str, method: str = "GET", body: object = None) -> object:
     """调正式服 CPA 的管理接口。"""
     data = None if body is None else json.dumps(body, ensure_ascii=False).encode()
@@ -211,11 +289,142 @@ def gateway_with_placeholders() -> str:
     return ensure_placeholders(text, hash_password(secrets.token_urlsafe(48)))
 
 
-def add(name: str, cn: str, models: list[str], out: Path) -> Path:
-    """开通三样凭据，写进 `out/<name>.json`。"""
+def load_creds(out: Path, name: str) -> dict:
+    """读出 `out/<name>.json` 里已有的凭据，还没有就是空的。"""
     target = out / f"{name}.json"
-    if target.exists():
-        raise FileExistsError(f"{target} 已存在，先确认是不是开通过")
+    return json.loads(target.read_text()) if target.exists() else {}
+
+
+def save_creds(out: Path, name: str, fields: dict) -> Path:
+    """把新凭据并进 `out/<name>.json`，已有的同名凭据不覆盖；文件只有自己能读。"""
+    creds = load_creds(out, name)
+    clash = sorted((set(creds) & set(fields)) - {"name", "cn"})
+    if clash:
+        raise FileExistsError(f"{out / f'{name}.json'} 里已有 {', '.join(clash)}，先确认是不是开通过")
+    creds.update(fields)
+    out.mkdir(parents=True, exist_ok=True)
+    target = out / f"{name}.json"
+    target.touch(mode=0o600)
+    target.chmod(0o600)
+    target.write_text(json.dumps(creds, ensure_ascii=False, indent=2))
+    return target
+
+
+@functools.cache
+def gitea_token() -> str:
+    """读一次 Gitea 管理员令牌，理由同 [management_key]。"""
+    return Path(os.environ["GITEA_TOKEN_FILE"]).read_text().strip()
+
+
+def gitea(path: str, method: str = "GET", body: object = None) -> object:
+    """调 Gitea 接口；账号不存在时返回 `None`。"""
+    data = None if body is None else json.dumps(body, ensure_ascii=False).encode()
+    headers = {"Authorization": f"token {gitea_token()}", "Content-Type": "application/json"}
+    request = urllib.request.Request(f"{GITEA_URL}/api/v1/{path}", data, headers, method=method)
+    try:
+        with urllib.request.urlopen(request, timeout=60) as resp:
+            raw = resp.read()
+    except urllib.error.HTTPError as error:
+        if error.code == 404:
+            return None
+        raise RuntimeError(f"Gitea {method} {path} 返回 {error.code}：{error.read().decode(errors='replace')[:200]}") from error
+    return json.loads(raw) if raw else {}
+
+
+def gitea_add(name: str, cn: str, email: str, out: Path) -> Path:
+    """建 Gitea 账号，首次登录必须改密码，初始密码并进 `out/<name>.json`。"""
+    if "gitea_password" in load_creds(out, name):
+        raise FileExistsError(f"{out / f'{name}.json'} 里已有 Gitea 密码，先确认是不是开通过")
+    if gitea(f"users/{name}") is not None:
+        raise ValueError(f"Gitea 上已有用户 {name}")
+    password = secrets.token_urlsafe(18)
+    user = {"username": name, "full_name": cn, "email": email, "password": password, "must_change_password": True, "send_notify": False}
+    gitea("admin/users", "POST", user)
+    return save_creds(out, name, {"name": name, "cn": cn, "gitea_password": password})
+
+
+def gitea_disable(name: str) -> str:
+    """禁止这个人登录 Gitea；不删账号，他的提交、工单和评论都还在。"""
+    if gitea(f"users/{name}") is None:
+        return f"Gitea 上没有 {name}"
+    gitea(f"admin/users/{name}", "PATCH", {"login_name": name, "source_id": 0, "prohibit_login": True})
+    return "已禁止登录 Gitea，账号和提交记录保留"
+
+
+def aliyun(*args: str) -> dict:
+    """用本机 `aliyun` 命令行调阿里云接口，返回解析后的 JSON；资源不存在时返回空字典。"""
+    run = subprocess.run(["aliyun", *args, "-p", ALIYUN_PROFILE], capture_output=True, text=True, check=False)
+    if run.returncode != 0:
+        if "EntityNotExist" in run.stdout + run.stderr:
+            return {}
+        raise RuntimeError(f"aliyun {' '.join(args[:2])} 失败：{(run.stderr or run.stdout).strip()[-300:]}")
+    return json.loads(run.stdout) if run.stdout.strip() else {}
+
+
+def audit(*args: str, stdin: str | None = None) -> str:
+    """调路小飞仓库里 staff-audit 的名单脚本改正式服名单；它只把密钥的哈希写进 CPA 配置。"""
+    run = subprocess.run(["python3", "cpa-plugins/staff-audit/staff.py", "prod", *args], cwd=LUFFY_REPO,
+                         input=stdin, capture_output=True, text=True, check=False)
+    if run.returncode != 0:
+        raise RuntimeError(f"staff.py prod {args[0]} 失败（退出码 {run.returncode}）：{(run.stderr or run.stdout).strip()[-300:]}")
+    return run.stdout
+
+
+def audit_names_of(name: str, listing: str) -> list[str]:
+    """从 `staff.py prod list` 的输出里挑出属于 `name` 的名单名，即以「（英文名）」结尾的那一列。"""
+    names = [line.split()[0] for line in listing.splitlines() if line.split()]
+    return [entry for entry in names if entry.endswith(f"（{name}）")]
+
+
+def audit_rm(name: str) -> str:
+    """把这个人移出审计名单；他已有的记录留着，到 180 天自动删。"""
+    gone = audit_names_of(name, audit("list"))
+    for entry in gone:
+        audit("remove", entry)
+    return f"移出审计名单：{'、'.join(gone)}" if gone else f"审计名单里没有 {name}"
+
+
+def oss_user(name: str) -> str:
+    """同事 OSS 子账号的名字，和他在 Tailscale 里的设备名一致。"""
+    return f"staff-{name}"
+
+
+def oss_add(name: str, cn: str, out: Path) -> Path:
+    """建只能读写移交目录的子账号和它的 AccessKey，并进 `out/<name>.json`。"""
+    if "oss_access_key_secret" in load_creds(out, name):
+        raise FileExistsError(f"{out / f'{name}.json'} 里已有 OSS 密钥，先确认是不是开通过")
+    user = oss_user(name)
+    if aliyun("ram", "GetUser", "--UserName", user):
+        raise ValueError(f"阿里云上已有子账号 {user}")
+    if not aliyun("ram", "GetPolicy", "--PolicyName", HANDOFF_POLICY, "--PolicyType", "Custom"):
+        aliyun("ram", "CreatePolicy", "--PolicyName", HANDOFF_POLICY, "--PolicyDocument", json.dumps(HANDOFF_POLICY_DOCUMENT),
+               "--Description", f"同事的 superwork 会话移交：只能读写 {HANDOFF_BUCKET}/spx-handoff/")
+    aliyun("ram", "CreateUser", "--UserName", user, "--DisplayName", cn, "--Comments", "superwork 会话移交，只能读写 spx-handoff/")
+    aliyun("ram", "AttachPolicyToUser", "--PolicyType", "Custom", "--PolicyName", HANDOFF_POLICY, "--UserName", user)
+    key = aliyun("ram", "CreateAccessKey", "--UserName", user)["AccessKey"]
+    return save_creds(out, name, {
+        "name": name, "cn": cn, "oss_endpoint": HANDOFF_ENDPOINT, "oss_bucket": HANDOFF_BUCKET,
+        "oss_access_key_id": key["AccessKeyId"], "oss_access_key_secret": key["AccessKeySecret"],
+    })
+
+
+def oss_rm(name: str) -> str:
+    """删掉同事的 OSS 子账号：先删它的 AccessKey、摘掉策略，阿里云才允许删用户。"""
+    user = oss_user(name)
+    if not aliyun("ram", "GetUser", "--UserName", user):
+        return f"阿里云上没有 {user}"
+    for key in aliyun("ram", "ListAccessKeys", "--UserName", user)["AccessKeys"]["AccessKey"]:
+        aliyun("ram", "DeleteAccessKey", "--UserName", user, "--UserAccessKeyId", key["AccessKeyId"])
+    for policy in aliyun("ram", "ListPoliciesForUser", "--UserName", user)["Policies"]["Policy"]:
+        aliyun("ram", "DetachPolicyFromUser", "--PolicyType", policy["PolicyType"], "--PolicyName", policy["PolicyName"], "--UserName", user)
+    aliyun("ram", "DeleteUser", "--UserName", user)
+    return f"删掉阿里云子账号 {user} 和它的 AccessKey"
+
+
+def add(name: str, cn: str, models: list[str], out: Path) -> Path:
+    """开通 CPA 密钥和网关的两样凭据，并进 `out/<name>.json`。"""
+    if "cpa_key" in load_creds(out, name):
+        raise FileExistsError(f"{out / f'{name}.json'} 里已有 CPA 密钥，先确认是不是开通过")
     keys = host_keys()
     if keys_of(name, keys, resolve(keys)):
         raise ValueError(f"CPA 上已有备注属于 {name} 的密钥")
@@ -229,20 +438,19 @@ def add(name: str, cn: str, models: list[str], out: Path) -> Path:
         cpa("plugins/cpa-secret-manager/remarks", "PUT", {"key": cpa_key, "remark": remark_for(name, cn)})
         rule = {"key": cpa_key, "enabled": True, "strategy": "model", "window": "daily", "limit_value": 0, "allowed_models": models}
         cpa("plugins/cpa-secret-manager/quota", "PUT", rule)
+        audit("add", remark_for(name, cn), stdin=cpa_key + "\n")
         alphabet = string.ascii_letters + string.digits
         firecrawl_key = "fc-" + "".join(secrets.choice(alphabet) for _ in range(40))
         password = secrets.token_urlsafe(24)
         write_gateway(add_staff(gateway, name, cn, firecrawl_key, hash_password(password)), gateway)
     except (OSError, RuntimeError, ValueError) as error:
-        # 密钥已经加进 CPA 却没开完：不带备注就没法按名字收回，所以当场删掉
+        # 密钥已经加进 CPA 却没开完：不带备注就没法按名字收回，所以当场删掉，审计名单里加上的也一起撤
         cpa("api-keys", "PUT", [k for k in host_keys() if k != cpa_key])
+        audit_rm(name)
         raise RuntimeError(f"开通到一半失败，已撤回新加的 CPA 密钥：{error}") from error
 
     creds = {"name": name, "cn": cn, "models": models, "cpa_key": cpa_key, "firecrawl_key": firecrawl_key, "searxng_password": password}
-    out.mkdir(parents=True, exist_ok=True)
-    target.touch(mode=0o600)
-    target.write_text(json.dumps(creds, ensure_ascii=False, indent=2))
-    return target
+    return save_creds(out, name, creds)
 
 
 def rm(name: str) -> list[str]:
@@ -259,7 +467,13 @@ def rm(name: str) -> list[str]:
     if name in staff_in(gateway):
         write_gateway(remove_staff(gateway, name), gateway)
         done.append("删掉网关里的两行并重启 staff-gateway")
-    return done or [f"没找到 {name} 的凭据"]
+    done.append(audit_rm(name))
+    done.append(oss_rm(name) if shutil.which("aliyun") else "本机没有 aliyun 命令行，OSS 子账号没动")
+    if os.environ.get("GITEA_TOKEN_FILE"):
+        done.append(gitea_disable(name))
+    else:
+        done.append("没给 GITEA_TOKEN_FILE，Gitea 没动")
+    return done
 
 
 def list_staff() -> list[str]:
@@ -269,7 +483,8 @@ def list_staff() -> list[str]:
         f"CPA  {mask(k)}  {item.get('remark') or '（无备注）'}  {','.join((item.get('quota') or {}).get('allowed_models') or ['不限模型'])}"
         for k, item in zip(keys, resolve(keys))
     ]
-    return rows + [f"网关 {name}" for name in staff_in(ssh(f"cat {GATEWAY_CONF}"))]
+    audited = [f"审计 {line}" for line in audit("list").splitlines() if line.strip()]
+    return rows + [f"网关 {name}" for name in staff_in(ssh(f"cat {GATEWAY_CONF}"))] + audited
 
 
 def main() -> int:
@@ -279,6 +494,12 @@ def main() -> int:
         if len(args) in (4, 5) and args[0] == "add" and NAME_RE.fullmatch(args[1]):
             out = Path(args[4] if len(args) == 5 else ".").expanduser()
             print(add(args[1], args[2], args[3].split(","), out))
+        elif len(args) in (4, 5) and args[0] == "gitea-add" and NAME_RE.fullmatch(args[1]):
+            out = Path(args[4] if len(args) == 5 else ".").expanduser()
+            print(gitea_add(args[1], args[2], args[3], out))
+        elif len(args) in (3, 4) and args[0] == "oss-add" and NAME_RE.fullmatch(args[1]):
+            out = Path(args[3] if len(args) == 4 else ".").expanduser()
+            print(oss_add(args[1], args[2], out))
         elif len(args) == 2 and args[0] == "rm" and NAME_RE.fullmatch(args[1]):
             print("\n".join(rm(args[1])))
         elif args == ["list"]:
@@ -289,6 +510,13 @@ def main() -> int:
             if new != old:
                 write_gateway(new, old)
             print("网关配置的占位行已齐")
+        elif len(args) == 2 and args[0] == "ai-profiles":
+            creds = json.loads(Path(args[1]).expanduser().read_text())
+            if not creds.get("models"):
+                raise ValueError(f"{args[1]} 里没有 models，先用 add 开通 CPA 密钥")
+            print(ai_profiles_zsh(creds["models"], boss_command_names()), end="")
+        elif len(args) == 2 and args[0] == "superwork-env":
+            print(superwork_env(json.loads(Path(args[1]).expanduser().read_text())), end="")
         elif len(args) == 3 and args[0] == "claude-settings":
             boss = json.loads(Path(args[1]).expanduser().read_text())
             creds = json.loads(Path(args[2]).expanduser().read_text())

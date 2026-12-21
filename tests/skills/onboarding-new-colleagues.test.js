@@ -236,6 +236,79 @@ test('staff-access.py prints its usage for a bad command or name without touchin
   }
 });
 
+test("a colleague's credentials from add and gitea-add land in one owner-only file, and nothing is issued twice", () => {
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'creds-'));
+  try {
+    const result = staff(
+      `(lambda o: [m.save_creds(o, "zhangsan", {"name": "zhangsan", "cn": "张三", "cpa_key": "sk-Z"}) and None, m.save_creds(o, "zhangsan", {"name": "zhangsan", "cn": "张三", "gitea_password": "pw"}) and None, sorted(m.load_creds(o, "zhangsan"))])(__import__("pathlib").Path(${JSON.stringify(out)}))`
+    );
+    assert.deepStrictEqual(result[2], ['cn', 'cpa_key', 'gitea_password', 'name']);
+    assert.strictEqual(fs.statSync(path.join(out, 'zhangsan.json')).mode & 0o777, 0o600);
+    const code = `
+import importlib.util, sys, pathlib
+spec = importlib.util.spec_from_file_location("staff", sys.argv[1])
+m = importlib.util.module_from_spec(spec); sys.modules["staff"] = m; spec.loader.exec_module(m)
+m.save_creds(pathlib.Path(sys.argv[2]), "zhangsan", {"cpa_key": "sk-other"})
+`;
+    const run = spawnSync('python3', ['-I', '-c', code, staffScript, out], { encoding: 'utf8' });
+    assert.notStrictEqual(run.status, 0);
+    assert.match(run.stderr, /已有 cpa_key/);
+  } finally {
+    fs.rmSync(out, { recursive: true, force: true });
+  }
+});
+
+test("superwork's handoff storage gets the colleague's own OSS key as four exports a shell can source", () => {
+  const creds = { oss_endpoint: 'oss-cn-beijing.aliyuncs.com', oss_bucket: 'luffy-agent-platform', oss_access_key_id: 'LTAI5test', oss_access_key_secret: "a'b c$d" };
+  const text = staff(`m.superwork_env(json.loads(${JSON.stringify(JSON.stringify(creds))}))`);
+  const run = spawnSync('bash', ['-c', `${text}printf '%s|' "$SPX_HANDOFF_OSS_ENDPOINT" "$SPX_HANDOFF_OSS_BUCKET" "$SPX_HANDOFF_OSS_ACCESS_KEY_ID" "$SPX_HANDOFF_OSS_ACCESS_KEY_SECRET"`], {
+    encoding: 'utf8'
+  });
+  assert.strictEqual(run.stdout, "oss-cn-beijing.aliyuncs.com|luffy-agent-platform|LTAI5test|a'b c$d|", 'quoting survives spaces, quotes and dollars');
+});
+
+test("the colleague's OSS key can only reach the spx-handoff folder of the handoff bucket", () => {
+  const doc = staff('m.HANDOFF_POLICY_DOCUMENT');
+  const resources = doc.Statement.flatMap(s => s.Resource);
+  assert.deepStrictEqual(resources, ['acs:oss:*:*:luffy-agent-platform/spx-handoff/*', 'acs:oss:*:*:luffy-agent-platform']);
+  const listing = doc.Statement.find(s => s.Resource.includes('acs:oss:*:*:luffy-agent-platform'));
+  assert.deepStrictEqual(listing.Action, ['oss:ListObjects']);
+  assert.deepStrictEqual(listing.Condition, { StringLike: { 'oss:Prefix': ['spx-handoff/*'] } }, 'listing is limited to the folder');
+  assert.ok(!doc.Statement.some(s => s.Action.some(a => a === 'oss:*' || a.startsWith('ram:'))), 'no wildcard or RAM actions');
+  assert.strictEqual(staff('m.oss_user("zhangsan")'), 'staff-zhangsan');
+});
+
+test("the colleague's ai-profiles lists one claude command per allowed model, named like the boss's, in superwork's table format", () => {
+  const text = staff('m.ai_profiles_zsh(["gpt-6.2-sol", "grok-4.7"], {"gpt-6.2-sol": "cc-gpt62"})');
+  assert.match(text, /^function cc-gpt62 \{ claude --dangerously-skip-permissions --model 'gpt-6\.2-sol\[1m\]' "\$@"; \}$/m, 'the boss name is reused');
+  assert.match(text, /^function cc-grok47 \{ claude .*--model 'grok-4\.7\[1m\]'/m, 'an unknown model gets a derived name');
+  const run = spawnSync('zsh', ['-c', `${text}\nai-profiles`], { encoding: 'utf8' });
+  assert.strictEqual(run.status, 0, run.stderr);
+  const lines = run.stdout.trim().split('\n');
+  assert.match(lines[0], /^COMMAND\s*\|\s*CLI\s*\|/, 'the header superwork looks for');
+  assert.deepStrictEqual(
+    lines.slice(2).map(line => line.split('|').map(part => part.trim())),
+    [
+      ['cc-gpt62', 'claude', 'cliproxy gpt-6.2-sol'],
+      ['cc-grok47', 'claude', 'cliproxy grok-4.7']
+    ]
+  );
+});
+
+test("offboarding finds only that colleague's entries in the audit list", () => {
+  const listing = '王五（wangwu）  1a2b3c4d…\n张三（zhangsan）  0f1e2d3c…\nzhangsan2  9a8b7c6d…\n';
+  assert.deepStrictEqual(staff(`m.audit_names_of("zhangsan", ${JSON.stringify(listing)})`), ['张三（zhangsan）']);
+  assert.deepStrictEqual(staff(`m.audit_names_of("lisi", ${JSON.stringify(listing)})`), []);
+});
+
+test('the Mac login is an expect script file that takes the password from the environment', () => {
+  const exp = fs.readFileSync(path.join(skillDir, 'scripts', 'mac-ssh.exp'), 'utf8');
+  assert.match(exp, /send "\$env\(ONBOARD_PW\)\\r"/);
+  assert.match(exp, /ControlPersist=2h/);
+  assert.ok(!/expect -c/.test(body.replace(/inline in `expect -c`/, '')), 'the skill never tells you to inline the login in expect -c');
+  assert.match(body, /expect scripts\/mac-ssh\.exp/);
+});
+
 test('the zh-CN translation tracks the current SKILL.md', () => {
   const digest = crypto.createHash('sha256').update(fs.readFileSync(skillFile)).digest('hex');
   assert.match(translation, /^---\nname: onboarding-new-colleagues\ndescription: '[^'\n]+'\nlocale: zh-CN\n/);

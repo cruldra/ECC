@@ -1,9 +1,9 @@
 ---
 name: onboarding-new-colleagues
-description: '用于新同事入职、需要办理入职手续，同事离职、需要收回权限，或同事的电脑、Linux 服务器要加入公司 Tailscale 内网时：新同事入职, 新人入职, 入职流程, 新来了个同事, 拉进内网, 给同事开内网, 生成入网脚本, 加入内网失败, 服务器加入内网, 给同事配 Claude Code, 发 CPA 密钥, 同事离职, 收回权限。共四步，每步确认后再做下一步：用 scripts/tailscale-join/make.py 生成一次性入网文件加入 Tailscale 内网；用 scripts/staff-access.py 给同事开通他自己的正式服 CPA 密钥（只能用用户允许的模型），以及员工网关上他自己的 firecrawl 密钥和 searxng 密码；经 SSH 把他 Mac 上的 Claude Code 配成和用户一样（全局规则、插件、MCP 服务、Magpie 记忆），只用他自己的凭据；最后逐项验证。离职时只收回这一个人的凭据和设备，不动其他任何人的。'
+description: '用于新同事入职、需要办理入职手续，同事离职、需要收回权限，或同事的电脑、Linux 服务器要加入公司 Tailscale 内网时：新同事入职, 新人入职, 入职流程, 新来了个同事, 拉进内网, 给同事开内网, 生成入网脚本, 加入内网失败, 服务器加入内网, 给同事配 Claude Code, 发 CPA 密钥, 开 Gitea 账号, 同事离职, 收回权限。共四步：用 scripts/tailscale-join/make.py 生成一次性文件加入 Tailscale；用 scripts/staff-access.py 开通他自己的凭据（只能用允许模型的正式服 CPA 密钥、员工网关上的 firecrawl 和 searxng 登录、Gitea 账号、只能访问 superwork 移交目录的阿里云密钥）；经 SSH 把他的 Mac 配成和用户一样（Claude Code 的规则、插件、MCP 服务和 Magpie 记忆；VS Code 和 superwork），只用他自己的凭据；逐项验证。离职时只收回这一个人的凭据和设备。'
 locale: zh-CN
-source_hash: 5865d3c74930fc9f192ebe904c386c37ed7ae75ace2ffaa805333237c63fa783
-translated_at: 2026-12-21T05:04:41Z
+source_hash: 9a52f0314b28273500014c047afbec97f85b1097dad83c9270d8a0ced15753dc
+translated_at: 2026-12-21T06:03:34Z
 translation_model: claude-opus-5-5
 ---
 
@@ -78,7 +78,7 @@ Mac 的脚本用 `bash` 运行而不是双击：从聊天软件收到的脚本�
 
 `scripts/staff-access.py add` 一次开通三样凭据，写进只有用户自己能读的 `<输出目录>/<英文名>.json`，从不打印：
 
-- 一把正式服 CPA（`http://100.93.67.4:8317`）密钥，经 cpa-secret-manager 插件生成，备注为 `<中文名>（<英文名>）`，带模型白名单，调别的模型一律返回 403；
+- 一把正式服 CPA（`http://100.93.67.4:8317`）密钥，经 cpa-secret-manager 插件生成，备注为 `<中文名>（<英文名>）`，带模型白名单，调别的模型一律返回 403。同一个名字经路小飞仓库（`LUFFY_REPO`，默认 `~/Sources/luffy-agent-platform`）里的 `cpa-plugins/staff-audit/staff.py` 加进 staff-audit 插件的审计名单，名单只存密钥的哈希；此后他每次新输入的提问都保留 180 天，在 CPA 管理后台「插件 › 员工提问」里查看。同事已知道公司用途会被记录，不另行告知；
 - dify 主机（`100.107.222.118`）上员工网关的一把 firecrawl 密钥和一个 searxng 密码：firecrawl 走 13003，searxng 走 18101。网关是那台机器 `/app/staff-gateway` 下的 Caddy，用 `scripts/staff-gateway/` 搭建；每位同事在它的两个名单里各占一行。`grants` 只让 `tag:staff` 访问 dify 上这两个端口，访问不到 firecrawl 和 searxng 本身。
 
 ```bash
@@ -86,17 +86,28 @@ CPA_MANAGEMENT_KEY_FILE=<(awk '/^### 正式服用的/{f=1} f&&/^管理密钥:/{p
   scripts/staff-access.py add <英文名> <中文名> <模型,…> ~/Desktop/入职
 ```
 
-`staff-access.py list`（同样带这个变量）列出 CPA 上每把密钥的备注和允许的模型（密钥只露前后各 4 位），以及网关名单。没有备注的那把共用密钥是正式服业务在用的，不要动。
+`staff-access.py list`（同样带这个变量）列出 CPA 上每把密钥的备注和允许的模型（密钥只露前后各 4 位），以及网关名单和审计名单。没有备注的那把共用密钥是正式服业务在用的，不要动。
+
+`staff-access.py gitea-add` 在 Gitea（<https://gitea.ailoveworld.cn>）上给他建账号，初始密码随机生成、首次登录必须修改，并把这个密码并进同一个 `<英文名>.json`。邮箱用他提交代码时用的那个，即他 Mac 上 `git config --global user.email` 的值（第 3 步经 SSH 读，或直接问他），这样他的提交才会关联到账号。拉他进哪些仓库不在这里管。管理员令牌就是 `~/.config/tea/config.yml` 里 `tea` 的登录：
+
+```bash
+GITEA_TOKEN_FILE=<(awk '/token:/{print $2; exit}' ~/.config/tea/config.yml) \
+  scripts/staff-access.py gitea-add <英文名> <中文名> <邮箱> ~/Desktop/入职
+```
+
+把初始密码交给用户私下转给他，比如从文件里用 `pbcopy` 复制到剪贴板，不要打印出来。
+
+`staff-access.py oss-add <英文名> <中文名> ~/Desktop/入职` 给 superwork 的会话移交存储开一把他自己的密钥：用本机 `aliyun` 命令行的 `luxiaofei` 配置建阿里云子账号 `staff-<英文名>`，挂上自定义策略 `StaffSpxHandoff`（第一次用时自动创建，只能读写 `luffy-agent-platform/spx-handoff/`），再把新的 AccessKey 并进 `<英文名>.json`。这个阿里云账号下还有 `luffy-secret`、数据库备份等正式服的桶，所以绝不能给同事范围更大的密钥。新密钥至少实测一次：写 `spx-handoff/` 下能成功；写桶里别的路径、列整个桶、读 `luffy-secret` 都被拒。
 
 ### 3. 配置他 Mac 上的 Claude Code
 
-请同事打开「系统设置 › 通用 › 共享 › 远程登录」，并把开机密码告诉用户。用密码登录一次，本次会话里一直复用这条连接，不在他电脑上留下本机的密钥：
+请同事打开「系统设置 › 通用 › 共享 › 远程登录」，并把开机密码告诉用户。`scripts/mac-ssh.exp` 用这个密码登录一次（密码从环境变量取，不会出现在命令行参数里），连接保持两小时。它必须是脚本文件：同样的逻辑写进 `expect -c`，发完密码就直接收到 eof，连接建不起来。经这条连接把用户的 `~/.ssh/id_ed25519.pub` 追加到他的 `~/.ssh/authorized_keys`（目录 700、文件 600，不重复追加），再照其他同事的写法把他加进用户的 `~/.ssh/config`（先备份），之后一律用 `ssh <英文名>`：
 
 ```bash
-mkdir -p /tmp/onboard && chmod 700 /tmp/onboard
-# expect 从环境变量取密码发出去，密码不会出现在命令行参数里
-ONBOARD_PW='<password>' expect -c 'spawn ssh -o ControlMaster=yes -o ControlPath=/tmp/onboard/cm -o ControlPersist=2h -o PubkeyAuthentication=no <user>@<tailscale-ip> true; expect -re "(?i)password:" { send "$env(ONBOARD_PW)\r" }; expect eof'
-R() { ssh -o ControlPath=/tmp/onboard/cm <user>@<tailscale-ip> "zsh -lic '$1'"; }
+ONBOARD_PW='<password>' expect scripts/mac-ssh.exp <user>@<tailscale-ip> /tmp/onboard/cm
+# Host <英文名> / HostName <tailscale-ip> / User <user> / IdentityFile ~/.ssh/id_ed25519 / IdentitiesOnly yes
+ssh -o BatchMode=yes <英文名> true   # 确认免密登录可用，再用 ssh -O exit 关掉密码登录的那条连接
+R() { ssh <英文名> "zsh -lic '$1'"; }
 ```
 
 然后在他的 Mac 上：
@@ -105,26 +116,30 @@ R() { ssh -o ControlPath=/tmp/onboard/cm <user>@<tailscale-ip> "zsh -lic '$1'"; 
 2. 写他的设置：`scripts/staff-access.py claude-settings ~/.claude/settings.json <输出目录>/<英文名>.json` 打印一份 `settings.json`，带用户的规则、钩子、状态栏和插件，换成他自己的 CPA 密钥和模型，以及他自己的 searxng、firecrawl 凭据；用户的个人密钥（Context7、Stitch）不带过去。把它复制到他的 `~/.claude/settings.json`（权限 600），再复制 `cp -L ~/.claude/CLAUDE.md`、`~/.claude/rules/*.md` 和 `~/.claude/claude-hud.json`。
 3. 插件：对用户 `enabledPlugins` 里的每个插件，先 `claude plugin marketplace add <owner/repo>`（仓库地址在用户的 `~/.claude/plugins/known_marketplaces.json` 里），再 `claude plugin install <插件>@<市场>`。
 4. MCP 服务：`claude mcp add -s user serena -- serena start-mcp-server --context=claude-code --project-from-cwd`，以及 `claude mcp add -s user magpie-memory -- /Applications/magpie.app/Contents/MacOS/magpie mcp memory`。
-5. Magpie：`magpie provider add cpa url=http://100.93.67.4:8317/v1 responses=http://100.93.67.4:8317/v1 anthropic=http://100.93.67.4:8317 models=<模型>`，再从他自己的 `settings.json` 取出 CPA 密钥，用管道传给 `magpie provider key cpa -`。记忆 MCP 要 Magpie 在运行：`magpie autostart on`，再 `open -g -a /Applications/magpie.app --args tray`。
+5. VS Code 和 superwork：没装 VS Code 就装上（`brew install --cask visual-studio-code`），把最新的 `~/Sources/superwork/vscode/superpowers-vscode-clurdra-<版本>.vsix` 复制过去，执行 `code --install-extension <文件> --force`（`code` 命令在 `/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code`）。superwork 移交存储的 OSS 密钥用环境变量给，不走设置页面：`scripts/staff-access.py superwork-env <输出目录>/<英文名>.json` 打印四行 `export SPX_HANDOFF_OSS_*`，经 SSH 用管道写进他的 `~/.config/superwork/handoff-oss.env`（权限 600），再在他的 `~/.zprofile` 里引用这个文件。从程序坞启动的 VS Code 会读登录 shell 的环境变量，superwork（0.2.369 及以上；这四个变量优先于设置页面里填的值）在 VS Code 重新启动后就能用：VS Code 正开着的话，请同事用 ⌘Q 退出再打开，不要远程强行关掉，免得丢了没保存的文件。用 `zsh -lic env` 确认四个变量都在。不要复制用户自己的 superwork 设置：Webhook 名称这类值只属于用户自己的电脑。
+6. superwork 用的模型命令：superwork 用 `ai-profiles`（经 `zsh -ilc` 执行，输出命令、CLI、模型三列的表）列出能用的命令，每个会话都用其中一条命令启动；没有它就开不了会话。`scripts/staff-access.py ai-profiles <输出目录>/<英文名>.json` 打印一个 zsh 文件，每个允许的模型一条 claude 命令，命令名和用户自己 `ai-profiles` 里的一致（gpt-6.2-sol 叫 `cc-gpt62`），这样工单在两台电脑之间移交时能按原命令恢复；排第一的命令也是 superwork 新会话和审查会话的默认。用管道写进他的 `~/.config/superwork/ai-profiles.zsh`，再在他的 `~/.zshrc` 里引用这个文件。
+7. Magpie：`magpie provider add cpa url=http://100.93.67.4:8317/v1 responses=http://100.93.67.4:8317/v1 anthropic=http://100.93.67.4:8317 models=<模型>`，再从他自己的 `settings.json` 取出 CPA 密钥，用管道传给 `magpie provider key cpa -`。记忆 MCP 要 Magpie 在运行：`magpie autostart on`，再 `open -g -a /Applications/magpie.app --args tray`。
 
 ### 4. 验证
 
 在他 Mac 上的一个临时目录里做（做完删掉）：
 
 - `claude -p "只回复两个字：收到"` 能回答。前面那行 `unrecognized_model` 提示不影响使用。
+- `zsh -ilc ai-profiles` 打印出那张表，用同样方式执行表里第一条命令加 `-p "只回复两个字：收到"`，也能回答。
 - 让 `claude -p` 用 searxng 搜索、用 firecrawl 抓取 `https://example.com`，带 `--allowedTools "mcp__plugin_ecc_searxng__*" "mcp__plugin_ecc_firecrawl__*"`，两项都报告成功。
 - 让 `claude -p` 存一条测试记忆再搜出来，带 `--allowedTools "mcp__magpie-memory__*"`，能搜到；然后把这条测试记忆删掉。
 - 从他的 Mac 用 `nc -z` 连 `100.107.222.118` 的 3003 和 8101 端口，连不上：原始服务他访问不到。
+- 第一项检查发的测试提问，出现在 CPA 管理后台（`http://100.93.67.4:8317/management.html`，会自动读管理密钥；18317 上的 CPAMP 第一次要填它自己的面板密码）「插件 › 员工提问」里他的名下。
 
-然后删掉本机的 `<输出目录>/<英文名>.json`，用 `ssh -o ControlPath=/tmp/onboard/cm -O exit <user>@<tailscale-ip>` 断开连接。同事的网络连不上 Stitch 和 Tripo，Stitch 还要他自己的密钥；如实告诉用户，不要把用户自己的借给他。
+然后删掉本机的 `<输出目录>/<英文名>.json`。同事的网络连不上 Stitch 和 Tripo，Stitch 还要他自己的密钥；如实告诉用户，不要把用户自己的借给他。
 
 ### 同事离职时
 
-1. `CPA_MANAGEMENT_KEY_FILE=<(…) scripts/staff-access.py rm <英文名>` 删掉他的 CPA 密钥和网关里的两行，并重启网关。用 `list` 核对。
-2. 在 <https://login.tailscale.com/admin/machines> 删掉 `staff-<英文名>`（以及他的服务器）。
+1. `CPA_MANAGEMENT_KEY_FILE=<(…) GITEA_TOKEN_FILE=<(…) scripts/staff-access.py rm <英文名>` 删掉他的 CPA 密钥，把他移出审计名单（已记的提问保留到 180 天期满），删掉网关里的两行并重启网关，删掉他的阿里云子账号及其 AccessKey，并禁止他登录 Gitea；Gitea 账号、提交和工单都保留。用 `list` 核对。
+2. 在 <https://login.tailscale.com/admin/machines> 删掉 `staff-<英文名>`（以及他的服务器），并从 `~/.ssh/config` 删掉他的 `Host <英文名>` 条目。
 
 ## 示例
 
-- 「新来了个同事张三，用 Mac，只给 gpt-6.2-sol」：问英文名（`zhangsan`）和中文名的写法，发 `加入内网-zhangsan.sh`，等 `staff-zhangsan` 在线，执行 `staff-access.py add zhangsan 张三 gpt-6.2-sol ~/Desktop/入职`，经 SSH 配好 Claude Code，跑完四项验证。
+- 「新来了个同事张三，用 Mac，只给 gpt-6.2-sol」：问英文名（`zhangsan`）和中文名的写法，发 `加入内网-zhangsan.sh`，等 `staff-zhangsan` 在线，执行 `staff-access.py add zhangsan 张三 gpt-6.2-sol ~/Desktop/入职`，经 SSH 登录、读出他的 git 邮箱，执行 `staff-access.py gitea-add zhangsan 张三 <邮箱> ~/Desktop/入职`，配好 Claude Code，跑完四项验证。
 - 「lisi 的测试服也要连 CPA」：问服务器名字，比如 `lisi-test`，执行 `make.py lisi-test server ~/Desktop/加入内网`，让人用 root 在那台服务器上粘贴执行那行命令。
-- 「张三离职了」：执行 `staff-access.py rm zhangsan`，再到 Tailscale 后台删掉 `staff-zhangsan`。
+- 「张三离职了」：带上两个令牌文件执行 `staff-access.py rm zhangsan`，再到 Tailscale 后台删掉 `staff-zhangsan`。
