@@ -2,7 +2,7 @@
 name: producing-training-videos
 description: '当需要在无人值守键盘和麦克风的情况下制作 Web 应用的录屏产品导览、培训或演示视频时使用：录培训视频, 录演示视频, 录屏给甲方, 操作视频, 产品教程视频, 配音, AI 配音, 加字幕, 打码, 剪辑成片。使用 agent-browser 在看门狗进程守护下将浏览器录制成防崩溃分段，录制期间实时模糊个人数据，在需要用户操作时暂停，通过子 Agent 构建逐秒事实时间线，按固定格式编写带时间戳的配音脚本，从试听样本中选择音色，最后渲染成片：画面自适应每句旁白（Agent 工作过程加速，短暂操作定格保持）、AI 旁白、烧录字幕与打码遮罩。附带录制、时间线与渲染脚本；渲染需要支持 libass 的 ffmpeg。脚本格式见 references/voiceover-script.md。摄像头拍摄与单张截图请使用其他方式（agent-browser）。'
 locale: zh-CN
-source_hash: 01e2f10f92212a713e274af3643eeb8b84d0d5ece916703cf76c1890bf6fe9b3
+source_hash: 2eb4b481cdcc13c8c22f494e52a86e654e153d83b49f3855a6ec6221697f0258
 translated_at: 2026-12-20T03:33:41Z
 translation_model: gemini-4-neon-xhigh
 ---
@@ -66,7 +66,7 @@ scripts/rec.sh stop $S
 交付试听样本前，先自行检查：
 
 - 语速：每秒发声字数（用 `silencedetect` 去除静音段）。操作导览适合每秒约 4 到 4.5 个汉字；5.4 字/秒曾因过快而被否决。
-- 发音：用 Whisper（`medium`，`language="zh"`）转写每一句，按字错率与脚本比对。同音字（登录/登陆、路/陆）无妨，其余情况都属于误读。英文词最容易翻车：“todo”被读成了“土豆”，而“to-do list”能正确朗读，遇到这种情况直接改写台词。
+- 发音：用 Whisper（`medium`，`language="zh"`）转写每一句，按字错率与脚本比对。同音字（登录/登陆、路/陆）无妨，其余情况都属于误读。英文词最容易翻车：“todo”被读成了“土豆”，而“to-do list”能正确朗读，遇到这种情况直接改写台词。Whisper 按上下文写字，多音字读错也查不出来（“签到率”被念成 shuài，转写回来仍是“率”）：把脚本里的多音字列出来，有风险的标上读音（`<率|LV4>`，见 `references/voiceover-script.md`）。
 
 首个视频最终敲定的方案：在 Colab L4 上运行 IndexTTS-2.5，以 1.0 倍速克隆一段 13 秒的 Edge TTS Xiaoxiao（zh-CN-XiaoxiaoNeural）参考音频。语音克隆模型每个音色都需要一段参考音频；它会复制参考音频的音色与语速，但发音由模型自行决定，因此使用普通 TTS 朗读的平稳参考音频即可奏效。过程中淘汰的方案：直接用 Edge TTS 朗读（便宜，但读错了多音字）、豆包（句间音调跳变、过于活泼）、ElevenLabs 音色库（中文生硬卡顿，且免费版无法通过 API 调用）、Grok lux（音色不错，但语速偏急），以及在用户笔记本上本地运行 IndexTTS（让电脑高负载卡了好几分钟）。在往用户电脑下载模型或开通新的付费服务前，务必先征求同意。
 

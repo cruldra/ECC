@@ -120,7 +120,7 @@ test('render.py parses the script, renumbers parts, and fits footage to narratio
         '# Part one',
         '## 01-a.mkv',
         '【00:00–00:02 剪掉：old page】',
-        '00:03 first line(对应ui click)',
+        '00:03 签到<率|LV4>，first line(对应ui click)',
         '00:10 second line（对应ui result)',
         '# Part two',
         '00:30 still segment 01(对应ui later)',
@@ -140,7 +140,7 @@ plan = m.Renderer.plan(lines[:2], 2.0, 100.0)
 spread = m.Renderer.spread("登录，好", 0.0, 3.0)
 print(json.dumps({"titles": titles, "cut": segs[0].cut_start, "parts": [ln.part for s in segs for ln in s.lines],
   "times": [ln.t for ln in lines], "plan": [[round(x, 3) if isinstance(x, float) else None for x in p[:4]] for p in plan],
-  "spread": len(spread)}))
+  "spread": len(spread), "spoken": lines[0].text, "shown": lines[0].shown}))
 `;
     const r = run(python, ['-c', code, path.join(scripts, 'render.py'), md]);
     assert.strictEqual(r.status, 0, r.stderr);
@@ -155,6 +155,8 @@ print(json.dumps({"titles": titles, "cut": segs[0].cut_start, "parts": [ln.part 
     assert.strictEqual(out.plan[1][1], 10);
     assert.ok(Math.abs(out.plan[1][2] - 7 / 2.55) < 0.01);
     assert.strictEqual(out.spread, 3, 'punctuation gets time but no character slot');
+    assert.strictEqual(out.spoken, '签到<率|LV4>，first line', 'the voice gets the reading mark');
+    assert.strictEqual(out.shown, '签到率，first line', 'the subtitle drops the reading mark');
   } finally {
     fs.rmSync(work, { recursive: true, force: true });
   }

@@ -35,6 +35,7 @@ from pathlib import Path
 PUNCT = "，。；：！？、,.;:!?"
 LINE_RE = re.compile(r"^(\d\d):(\d\d(?:\.\d+)?) (.+?)[(（]对应ui")
 CUT_RE = re.compile(r"^【00:00[–-](\d\d:\d\d(?:\.\d+)?) 剪掉")
+READING_RE = re.compile(r"<([^|>\n]+)\|[^>\n]+>")
 
 
 @dataclass
@@ -45,6 +46,11 @@ class Line:
     audio: Path | None = None
     dur: float = 0.0
     chars: list[tuple[float, float]] = field(default_factory=list)
+
+    @property
+    def shown(self) -> str:
+        """The line as subtitled: a reading mark such as `<率|LV4>` is sent to the voice but shows as `率`."""
+        return READING_RE.sub(r"\1", self.text)
 
 
 @dataclass
@@ -201,7 +207,7 @@ class Renderer:
             if not ln.audio.exists():
                 self.speak(ln.text, voice, speed, ln.audio)
             ln.dur = self.duration(ln.audio)
-            ln.chars = self.spread(ln.text, *self.voiced_span(ln.audio))
+            ln.chars = self.spread(ln.shown, *self.voiced_span(ln.audio))
 
         with ThreadPoolExecutor(max_workers=4) as pool:
             list(pool.map(one, lines))
@@ -278,7 +284,7 @@ class Renderer:
 
     def cues(self, ln: Line, at: float) -> list[Cue]:
         """Split a line into one-row screens at punctuation; each screen spans its first to last character."""
-        parts = re.findall(rf"[^{PUNCT}]+[{PUNCT}]?", ln.text)
+        parts = re.findall(rf"[^{PUNCT}]+[{PUNCT}]?", ln.shown)
         chunks, cur = [], ""
         for p in parts:
             if cur and len(cur) + len(p) > self.cfg.max_sub_chars:
