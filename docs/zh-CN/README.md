@@ -83,7 +83,7 @@
 
 ### v2.2.108 — 新增 onboarding-new-colleagues：公司新同事入职和离职清单，四步逐项确认。① 入网：随附的 `scripts/tailscale-join/make.py`（从路小飞项目搬来）向 Tailscale 要一把只能用一次、7 天过期的入网密钥，生成 Windows 双击的 .bat、Mac 在终端里用 bash 运行的 .sh、Ubuntu/Debian 服务器用 root 粘贴的一行命令。② 独立凭据：`scripts/staff-access.py add` 一次开通同事自己的正式服 CPA 密钥（经 cpa-secret-manager 插件写备注、设模型白名单，别的模型返回 403，同名加进 staff-audit 插件的审计名单，只存密钥哈希），以及 dify 上员工网关（`scripts/staff-gateway/`，Caddy）里他自己的 firecrawl 密钥和 searxng 密码，凭据只写进权限 600 的文件、从不打印；`gitea-add` 给他开 Gitea 账号（首次登录必须改密码，进哪些仓库另行安排）；`oss-add` 给他开阿里云子账号，密钥只能读写 superwork 会话移交用的 `spx-handoff/` 目录；网关名单里留有占位行，删空时也不会变成放行所有人。③ 经 SSH 把同事 Mac 上的 Claude Code 配成和自己一样：`staff-access.py claude-settings` 照自己的 settings.json 生成他的那份（规则、钩子、状态栏、插件照搬，换成他自己的凭据，不带自己的个人密钥），再装插件、Serena、Magpie 记忆，以及 VS Code 和 superwork（`superwork-env` 生成移交存储的环境变量，`ai-profiles` 生成他能用的模型命令清单）；登录同事 Mac 用随附的 `mac-ssh.exp`，密码不进命令行，首次登录后放上自己的公钥、写进 `~/.ssh/config`。④ 逐项验证。离职时 `staff-access.py rm` 只收回这一个人的 CPA 密钥、审计名单、网关凭据和阿里云子账号，并禁止他登录 Gitea（账号和提交记录保留）。另外 producing-training-videos 的配音脚本可以用 `<率|LV4>` 标注多音字读音，字幕只显示原字。技能数从 38 变为 39。
 
-### v2.2.107 — 新增 producing-training-videos：不用人手动操作和开口，做出 Web 产品的培训、演示视频。用 agent-browser 分段录制（绝对路径、mkv、15 帧，看门狗盯编码进程，断了自动续录到下一段），录制时给个人信息加模糊，需要用户扫码、核身或拍板时先停录；再用子代理并行逐秒整理画面事实时间轴，按固定格式写带时间点的配音文案（`00:04 这里我们登录下(对应ui点登录)`，见 `references/voiceover-script.md`），先出几段样音让用户挑音色，最后用 `scripts/render.py` 按每句配音长度剪辑原片（智能体干活的长段加速、短操作停帧等念完），合成 AI 配音、烧录字幕并按 `video.json` 里的坐标打码。工程放在长期保留的目录（如 `~/Movies/<项目>/`），不放 tmp。渲染需要带 libass 的 `ffmpeg-full`。技能数从 37 变为 38。
+### v2.2.108 — 新增 producing-training-videos：不用人手动操作和开口，做出 Web 产品的培训、演示视频。用 agent-browser 分段录制（绝对路径、mkv、15 帧，看门狗盯编码进程，断了自动续录到下一段），录制时给个人信息加模糊，需要用户扫码、核身或拍板时先停录；再用子代理并行逐秒整理画面事实时间轴，按固定格式写带时间点的配音文案（`00:04 这里我们登录下(对应ui点登录)`，见 `references/voiceover-script.md`），先出几段样音让用户挑音色，最后用 `scripts/render.py` 按每句配音长度剪辑原片（智能体干活的长段加速、短操作停帧等念完），合成 AI 配音、烧录字幕并按 `video.json` 里的坐标打码。工程放在长期保留的目录（如 `~/Movies/<项目>/`），不放 tmp。渲染需要带 libass 的 `ffmpeg-full`。技能数从 37 变为 38。
 
 ### v2.2.106 — 新增 designing-extensible-kernels：面向数据驱动引擎、模拟系统、可模组化游戏、规则/工作流引擎和插件平台的架构技能。核心按存储形态收敛为 3～5 种原语，具体概念由数据与脚本以 `<module>.<name>` 声明并挂在领域中立的扩展位上，新增原语必须先写 ADR；附带 `references/guards.md` 的双向守卫测试模板（从模块清单动态扫描禁止核心硬编码模块前缀，并校验脚本键名声明与 800 行上限），同时明确拦住普通 CRUD 业务应用滥用 EAV / 内平台反模式，与 `organizing-code`、`applying-design-patterns` 划清分工。技能数从 36 变为 37。
 
@@ -1491,7 +1491,7 @@ ECC 是**第一个最大化利用每个主要 AI 编码工具的插件**。以�
 | **上下文文件** | CLAUDE.md + AGENTS.md | AGENTS.md | AGENTS.md | AGENTS.md |
 | **秘密检测** | 基于钩子                  | beforeSubmitPrompt 钩子 | 基于沙箱 | 基于钩子 |
 | **自动格式化** | PostToolUse 钩子        | afterFileEdit 钩子 | N/A | file.edited 钩子 |
-| **版本** | 插件 | 插件 | 参考配置 | 2.2.107 |
+| **版本** | 插件 | 插件 | 参考配置 | 2.2.108 |
 
 **关键架构决策：**
 
