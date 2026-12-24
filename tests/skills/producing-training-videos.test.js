@@ -2,6 +2,7 @@
 'use strict';
 
 const assert = require('assert');
+const crypto = require('crypto');
 const { spawnSync } = require('child_process');
 const fs = require('fs');
 const os = require('os');
@@ -102,6 +103,22 @@ test('watchdog watches the encoder process, not the file size', () => {
   assert.ok(!watch.includes('stat -f'), 'file size checks give false alarms on static pages');
 });
 
+test('keeps the two delivery rules: one video, and highlight what a line talks about', () => {
+  assert.ok(body.includes('**One video.**'), 'the walkthrough must not be split by audience');
+  assert.ok(body.includes('**Highlight what the line talks about.**'));
+  assert.ok(body.includes('--preview'), 'boxes are checked on stills before rendering');
+  assert.ok(scriptRef.includes('【框 00:05.6–00:07.5 新建赛事】'));
+  assert.ok(scriptRef.includes('【跟】'));
+});
+
+test('the zh-CN translation tracks the current SKILL.md', () => {
+  const translation = fs.readFileSync(path.join(skillDir, 'i18n', 'zh-CN.md'), 'utf8');
+  const digest = crypto.createHash('sha256').update(body).digest('hex');
+  assert.ok(translation.includes(`source_hash: ${digest}`), 're-sync i18n/zh-CN.md after editing SKILL.md');
+  const headings = text => text.split('\n').filter(line => /^#{2,3} /.test(line)).length;
+  assert.strictEqual(headings(translation), headings(body));
+});
+
 const python = run('python3', ['--version']).status === 0 ? 'python3' : null;
 
 test('render.py parses the script, renumbers parts, and fits footage to narration', () => {
@@ -157,6 +174,70 @@ print(json.dumps({"titles": titles, "cut": segs[0].cut_start, "parts": [ln.part 
     assert.strictEqual(out.spread, 3, 'punctuation gets time but no character slot');
     assert.strictEqual(out.spoken, '签到<率|LV4>，first line', 'the voice gets the reading mark');
     assert.strictEqual(out.shown, '签到率，first line', 'the subtitle drops the reading mark');
+  } finally {
+    fs.rmSync(work, { recursive: true, force: true });
+  }
+});
+
+test('render.py keeps the highlight on the spot until the line is nearly over', () => {
+  if (!python) {
+    console.log('    (python3 not found, skipped)');
+    return;
+  }
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'ptv-box-'));
+  try {
+    const md = path.join(work, 'voiceover.md');
+    fs.writeFileSync(
+      md,
+      [
+        '# Part one',
+        '## 01-a.mkv',
+        '00:01 click the button(对应ui button)【框 00:01.5–00:02 Save|Cancel l20】【框 00:02.5–00:03 坐标 10,20,300,900】',
+        '00:05 watch what opens(对应ui drawer)【框 00:05–00:05.5 Open】【跟】',
+        '00:09 no box here(对应ui page)【00:09–00:12 加速】',
+        ''
+      ].join('\n')
+    );
+    const code = `
+import importlib.util, json, pathlib, sys
+spec = importlib.util.spec_from_file_location("render", sys.argv[1])
+m = importlib.util.module_from_spec(spec); sys.modules["render"] = m; spec.loader.exec_module(m)
+work = pathlib.Path(sys.argv[2])
+(work / "video.json").write_text(json.dumps({"script": "voiceover.md", "size": [1000, 1000], "tts": {"model": "x"}}))
+r = m.Renderer(m.Config(work / "video.json"))
+_, segs = m.parse_script(work / "voiceover.md")
+lines = segs[0].lines
+for ln in lines: ln.dur = 6.0
+r.locate = lambda src, t0, t1, rule: ((10, 20, 300, 990 if rule.startswith("坐标") else 90), (1000, 1000))
+pieces = r.pieces(pathlib.Path("a.mkv"), r.plan(lines, 1.0, 20.0))
+gone, t, cur = {}, 0.0, None
+for p in pieces:
+    if p.line is not None: cur, start = p.line, t
+    t += p.seconds
+    if p.spot: gone[lines.index(cur)] = t - start
+error = ""
+lines[2].boxes = [(30.0, 31.0, "Late")]
+try: r.pieces(pathlib.Path("a.mkv"), r.plan(lines, 1.0, 20.0))
+except SystemExit as e: error = str(e)
+print(json.dumps({"boxes": [ln.boxes for ln in lines[:2]], "follow": [ln.follow for ln in lines], "text": lines[0].text,
+  "gone": gone, "spots": sum(1 for p in pieces if p.spot), "spoken": sum(1 for p in pieces if p.line is not None),
+  "top": [ln.on_top for ln in lines], "error": error}))
+`;
+    const r = run(python, ['-c', code, path.join(scripts, 'render.py'), work]);
+    assert.strictEqual(r.status, 0, r.stderr);
+    const out = JSON.parse(r.stdout);
+    assert.deepStrictEqual(out.boxes[0], [
+      [1.5, 2, 'Save|Cancel l20'],
+      [2.5, 3, '坐标 10,20,300,900']
+    ]);
+    assert.strictEqual(out.text, 'click the button', 'marks are never read aloud');
+    assert.deepStrictEqual(out.follow, [false, true, false]);
+    assert.strictEqual(out.spots, 3);
+    assert.strictEqual(out.spoken, 3, 'each line is spoken once however many pieces it is cut into');
+    assert.ok(out.gone[0] >= 0.15 + 6 - 0.7 - 0.01, `highlight left after ${out.gone[0]} s of a 6 s line`);
+    assert.ok(out.gone[1] < 4, 'a follow line lets the footage run on');
+    assert.deepStrictEqual(out.top, [true, false, false], 'subtitles move up only when a box sits under them');
+    assert.ok(out.error.includes('Late'), 'a box outside its line must fail loudly');
   } finally {
     fs.rmSync(work, { recursive: true, force: true });
   }

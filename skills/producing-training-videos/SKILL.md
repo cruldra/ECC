@@ -23,6 +23,8 @@ Put the project in a folder that survives reboots and cleanups, such as `~/Movie
 
 Agree the storyboard first: every step with its expected result ("click publish, expect: no deployment slot"). Prepare accounts, data and balances off camera: fund buyer test accounts with wallet balance through the platform's admin tools so every purchase on camera pays from balance, and never ask the user to scan a payment or face-verification QR mid-recording. List the personal data that could appear (real name, ID number, phone, payout account).
 
+**One video.** Everything goes into a single finished file, even when the viewers have different jobs (operators and contestants, buyers and sellers). Order the storyboard the way the work happens in real life and switch roles inside the video: each stage is one `# part` whose title card names the role ("第二部分 选手：报名和交作品"), and the first line after a switch says so out loud ("下面换成选手"). Splitting one walkthrough into a video per audience was rejected; do it only when the user asks for it.
+
 ### 2. Record in segments
 
 Load the `agent-browser` skill. Use one headed session per actor (seller, admin, tester) at the same viewport, e.g. 1600x900. agent-browser records the page through screencast, so only page content is captured; the window may be covered but not minimized.
@@ -55,6 +57,17 @@ Spawn subagents in parallel, one group of segments each, with the storyboard and
 
 Follow `references/voiceover-script.md`: `# part` headings, `## raw file` segments, lines like `00:04 这里我们登录下(对应ui点登录)`. Ask the user for one or two sample lines of their wording before writing the rest. Present the file for review.
 
+**Highlight what the line talks about.** Whenever a line mentions something on the page (a button, a field, a table, a dialog), end it with a `【框 …】` mark: the render puts a thick orange frame around that part and dims the rest, so the viewer never has to search for it. Name the part by the words on screen, or by pixels when it has none:
+
+```markdown
+00:05.5 这里是所有赛事，点右上角新建赛事(对应ui点新建赛事)【框 00:05.6–00:07.5 新建赛事】
+```
+
+- End the mark just before the click. The picture waits on the framed spot until the line is nearly over and only then moves on; without that wait, the click happened while the narration was still explaining what to look at.
+- Add `【跟】` to a line that describes what happens after the click (the drawer that opens, the text being typed), so the footage runs on instead of waiting.
+- Frame the whole thing the line is about: the field with its label, the entire dialog, the full row of numbers. A frame around one word is hard to notice.
+- Leave out the mark only when a line is about the whole page or about nothing on screen.
+
 ### 5. Choose a voice
 
 Any OpenAI-compatible `/v1/audio/speech` endpoint works: an internal API gateway, a model proxy, or a voice-cloning model on a rented GPU behind a temporary tunnel. Make 3 to 5 samples, each the same 5 script lines synthesized separately and concatenated with 0.9 s gaps, so the user hears whether the voice drifts between lines, and let the user pick.
@@ -86,17 +99,21 @@ A mask is `[segment number, raw start s, raw end s, x, y, w, h]` on the recordin
 
 ```bash
 export TTS_API_KEY=...                        # from the user's secret store; never echo it
-python3 scripts/render.py --part 1            # first part only, for a quick listen
-python3 scripts/render.py                     # all parts -> out/<name>.mp4, subtitles in work/render/
+uv run scripts/render.py --preview 04 05      # highlight boxes of these segments (default: all) on stills -> work/render/preview/
+uv run scripts/render.py --part 1             # first part only, for a quick listen
+uv run scripts/render.py                      # all parts -> out/<name>.mp4, subtitles in work/render/
 ```
+
+Look at every preview sheet before rendering: a box can match the same word elsewhere on the page. The command exits with an error and names each mark whose words are not on screen; the usual cause is the cursor covering them, so give that box as pixels.
 
 An endpoint whose address changes (a GPU VM behind a temporary tunnel) goes in the environment instead: replace `base_url` with `"base_url_env": "TTS_BASE_URL"` and export that variable before rendering.
 
-Between two lines the footage is sped up if it is longer than the narration and the last frame is held if shorter. Narration is cached per line, voice and speed: changing a line re-synthesizes only that line.
+Between two lines the footage is sped up if it is longer than the narration and held if shorter: on the highlighted spot when the line has one, otherwise on the last frame. A subtitle moves to the top while its line's box sits at the bottom of the page. Narration is cached per line, voice and speed: changing a line re-synthesizes only that line.
 
 ### 7. Check before showing
 
 - Extract frames across every mask range from `work/render/chunk-*.mp4` and look at each one.
+- Sample the finished video every four seconds and compare picture with subtitle: the frame is on what the line names, and the page has not moved on before the line is over.
 - Play part of the result: one subtitle layer (subtitle files stay out of `out/`, because players auto-load a same-named `.srt` and draw it twice), no misread words, no long frozen frames.
 - Open it for the user (`open out/<name>.mp4`) and ask for notes as timestamps ("3:20 holds too long").
 
@@ -108,12 +125,17 @@ Between two lines the footage is sped up if it is longer than the narration and 
 **User:** 声音太活泼了，句子之间像换了个人。
 **Agent:** Generates four calm voices from the same five lines, opens the samples folder, and re-renders with the chosen voice from cache: only narration is re-synthesized.
 
+**User:** 不要把视频拆开。讲到页面上的某一块时高亮标注一下，更醒目。
+**Agent:** Merges the two scripts into one in the order the work happens, with a title card per role, adds a `【框 …】` mark to every line that names something on the page, checks the preview sheets, and re-renders: only the new linking lines are synthesized.
+
 **User:** 07:05 这里打下码。
 **Agent:** Maps 07:05 back to its raw segment, finds every other frame range with the same data, adds masks, re-renders, and checks every masked frame before reopening the video.
 
 ## Before You Finish
 
 - The project lives in a long-term folder; `raw/` is read-only and backed up.
+- There is one finished video, not one per audience, unless the user asked for separate ones.
+- Every line that names something on the page has its highlight, and every box was looked at in the preview sheets.
 - Every mask range was checked frame by frame in the rendered chunks.
 - The final file is in `out/`; subtitle files are not next to it.
 - The progress file records the voice, the render command and open issues found while recording.

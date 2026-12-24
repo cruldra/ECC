@@ -7,7 +7,7 @@
 ```markdown
 # Training video voiceover          <- a heading with no lines under it is ignored (document title)
 
-Times are seconds inside each raw segment (mm:ss). 【加速】【剪掉】【打码】 are notes for the edit, never read.
+Times are seconds inside each raw segment (mm:ss). Anything in 【】 is for the edit, never read.
 
 # 第一部分 应用开发与部署             <- every other `# heading` is a part and becomes a 2.5 s title card
 
@@ -37,6 +37,23 @@ A segment may continue into the next part: lines after the next `# heading` belo
 - When the word must stay (it is a label on screen), mark its reading for IndexTTS-2.5: `签到<率|LV4>`. Pinyin is upper case with a tone number and ü written as V; valid entries are in `checkpoints/pinyin.vocab`. The mark is sent to the voice and the subtitle shows `签到率`.
 - Prices and numbers in test environments (¥0.01 deployment slots) are not real; describe the step without the figure.
 - Where the recording is missing a stretch, bridge it with one honest line (`后面它会先请我们确认发布……重新提交的时候完整看一遍`) rather than freeze-frames.
+
+## Highlight marks
+
+A line that names something on the page ends with one or more marks. Each frames that part and dims the rest:
+
+```markdown
+00:05.5 这里是所有赛事，点右上角新建赛事(对应ui点新建赛事)【框 00:05.6–00:07.5 新建赛事】
+00:00.7 左边一共五组，从上往下填就行(对应ui编辑赛事)【框 00:00.8–00:01.6 基本信息与赛程|首页推广 l55 R772】
+00:11.3 补票是给作品补录票数，有专门的权限(对应ui打开补票)【框 00:11.8–00:12.1 坐标 1482,880,1562,948】【跟】
+```
+
+- `【框 start–end what】`: raw-segment times like every other time in this file, inside the line's own stretch. The picture waits at `end`, so put it just before the click or page change.
+- `what` is text on screen, matched by OCR (macOS), without spaces; `a|b` frames everything from `a` to `b`. `=保存` matches only a text that is exactly 保存.
+- Options after the words, separated by spaces: `#2` the second match from the top, `末` the last; `x>1333` or `x<380` look only right or left of that pixel; `l55 t20 r40 b68` widen that side by so many pixels (a label to its input box below: `b68`); `R1868` or `B982` draw the right or bottom edge at that pixel.
+- `坐标 x1,y1,x2,y2` gives the box in pixels of the recording. Use it for icons and for words the cursor covers.
+- Two marks on one line are shown one after the other, for "check this, then click that".
+- `【跟】` lets the footage run on after the last box; use it when the line describes what the click opens.
 
 ## Where facts come from
 

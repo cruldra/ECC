@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.10"
+# dependencies = ["pillow", "ocrmac; sys_platform == 'darwin'"]
+# ///
 """Cut raw browser recordings into a narrated, subtitled training video, driven by a voiceover script.
 
 Every script line carries the second in its raw segment where it should be spoken. The stretch of raw
@@ -9,11 +13,15 @@ per line, cached by text and voice so editing a line only re-synthesizes that li
 per screen at punctuation and timed by spreading each line's voiced span over its characters, written
 as ASS and burned in with libass; an SRT copy is written next to the ASS for upload sites.
 
-Needs an ffmpeg with libass (Homebrew: `brew install ffmpeg-full`, keg-only, used automatically).
-Standard library only.
+A line can also carry `【框 mm:ss–mm:ss words】` marks: that part of the page is framed and the rest dimmed
+while the line talks about it, and the picture waits there until the line is nearly over.
+
+Needs an ffmpeg with libass (Homebrew: `brew install ffmpeg-full`, keg-only, used automatically). Standard
+library only, except that `【框 …】` marks need the packages listed above; `uv run` installs them.
 
 Usage (from the video project directory, which holds video.json):
-  python3 render.py [--config video.json] [--part 1|2|...|all] [--voice NAME] [--speed 1.0]
+  uv run render.py [--config video.json] [--part 1|2|...|all] [--voice NAME] [--speed 1.0]
+  uv run render.py --preview [SEGMENT ...]     draw every highlight box on a still, render nothing
 """
 
 from __future__ import annotations
@@ -25,6 +33,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import time
 import urllib.error
 import urllib.request
@@ -36,6 +45,10 @@ PUNCT = "，。；：！？、,.;:!?"
 LINE_RE = re.compile(r"^(\d\d):(\d\d(?:\.\d+)?) (.+?)[(（]对应ui")
 CUT_RE = re.compile(r"^【00:00[–-](\d\d:\d\d(?:\.\d+)?) 剪掉")
 READING_RE = re.compile(r"<([^|>\n]+)\|[^>\n]+>")
+BOX_RE = re.compile(r"【框 (\d\d:\d\d(?:\.\d+)?)[–-](\d\d:\d\d(?:\.\d+)?) ([^】]+)】")
+FOLLOW = "【跟】"
+MIN_SHOW = 1.5  # seconds a highlight stays up, however short the footage under it
+TAIL = 0.7  # the last highlight of a line may leave at most this long before the line ends
 
 
 @dataclass
@@ -46,6 +59,9 @@ class Line:
     audio: Path | None = None
     dur: float = 0.0
     chars: list[tuple[float, float]] = field(default_factory=list)
+    boxes: list[tuple[float, float, str]] = field(default_factory=list)
+    follow: bool = False
+    on_top: bool = False
 
     @property
     def shown(self) -> str:
@@ -66,6 +82,32 @@ class Cue:
     end: float
     text: str
     style: str = "Sub"
+    top: bool = False
+
+
+@dataclass
+class Spot:
+    """A highlight over one piece: the box on a recording of that size, and when in the piece it appears."""
+
+    box: tuple[int, int, int, int]
+    size: tuple[int, int]
+    show_from: float
+
+
+@dataclass
+class Piece:
+    """A stretch of raw footage as it is cut: `line` is set on the piece where that line starts to be spoken."""
+
+    start: float
+    end: float
+    speed: float
+    hold: float
+    line: Line | None = None
+    spot: Spot | None = None
+
+    @property
+    def seconds(self) -> float:
+        return (self.end - self.start) / self.speed + self.hold
 
 
 class Config:
@@ -103,7 +145,7 @@ class Config:
 
 def parse_script(path: Path) -> tuple[list[str], list[Segment]]:
     """`# title` starts a part (it becomes a title card), `## file` a raw segment, `mm:ss line(对应ui…)` a line,
-    `【00:00–mm:ss 剪掉…】` drops the start of the segment."""
+    `【00:00–mm:ss 剪掉…】` drops the start of the segment, `【框 …】` after a line highlights part of the page."""
     titles: list[str] = []
     segs: list[Segment] = []
     for raw in path.read_text(encoding="utf-8").splitlines():
@@ -114,7 +156,11 @@ def parse_script(path: Path) -> tuple[list[str], list[Segment]]:
         elif m := CUT_RE.match(raw):
             segs[-1].cut_start = mmss(m.group(1))
         elif m := LINE_RE.match(raw):
-            segs[-1].lines.append(Line(int(m.group(1)) * 60 + float(m.group(2)), m.group(3).strip(), len(titles)))
+            boxes = [(mmss(a), mmss(b), rule.strip()) for a, b, rule in BOX_RE.findall(raw)]
+            if len(boxes) != raw.count("【框"):
+                raise SystemExit(f"cannot read a 【框 mm:ss–mm:ss …】 mark in: {raw}")
+            segs[-1].lines.append(Line(int(m.group(1)) * 60 + float(m.group(2)), m.group(3).strip(), len(titles),
+                                       boxes=boxes, follow=FOLLOW in raw))
     # A `# heading` with no lines under it (the document title, say) is not a part; renumber the rest 1..n.
     used = sorted({ln.part for s in segs for ln in s.lines})
     renumber = {old: new for new, old in enumerate(used, start=1)}
@@ -132,6 +178,7 @@ def mmss(s: str) -> float:
 class Renderer:
     def __init__(self, cfg: Config):
         self.cfg = cfg
+        self._locator = None
 
     def run(self, cmd: list[str]) -> str:
         r = subprocess.run(cmd, capture_output=True, text=True)
@@ -241,15 +288,77 @@ class Renderer:
             label = f"[m{k}]"
         return (";".join(chain) + ";" + label) if chain else "[0:v]"
 
-    def piece(self, src: Path, seg: str, a: float, b: float, speed: float, hold: float, out: Path) -> float:
+    @property
+    def locator(self):
+        if self._locator is None:
+            sys.path.insert(0, str(Path(__file__).resolve().parent))
+            from highlight import Locator
+
+            self._locator = Locator(self.cfg.ffmpeg, self.cfg.work / "highlight")
+        return self._locator
+
+    def locate(self, src: Path, t0: float, t1: float, rule: str) -> tuple[tuple[int, int, int, int], tuple[int, int]]:
+        return self.locator.find(src, t0, t1, rule)
+
+    def under_subtitles(self, spot: Spot) -> bool:
+        """Whether the box reaches into the bottom strip where subtitles are drawn."""
         c = self.cfg
-        vf = (f"{self.mask_chain(seg, a, b)}setpts=(PTS-STARTPTS)/{speed:.4f},fps={c.fps},"
-              f"scale={c.w}:{c.h}:flags=lanczos,format=yuv420p")
-        if hold > 0:
-            vf += f",tpad=stop_mode=clone:stop_duration={hold:.3f}"
-        self.run([c.ffmpeg, "-v", "error", "-y", "-ss", f"{a:.3f}", "-to", f"{b:.3f}", "-i", str(src),
-                  "-filter_complex", vf + "[v]", "-map", "[v]", "-an", "-c:v", "libx264", "-preset", "veryfast",
-                  "-crf", "18", "-r", str(c.fps), str(out)])
+        x1, _, x2, y2 = spot.box
+        half = c.max_sub_chars * 21 + 12
+        return (y2 * c.h / spot.size[1] > c.h - 115
+                and x1 * c.w / spot.size[0] < c.w / 2 + half and x2 * c.w / spot.size[0] > c.w / 2 - half)
+
+    def pieces(self, src: Path, plan: list[tuple[float, float, float, float, Line | None]]) -> list[Piece]:
+        """Cut each planned stretch at its highlights, so the picture waits on the box and only then moves on.
+
+        Without this the footage reaches the click while the line is still explaining what to look at. A line marked
+        `【跟】` is not held back: what it describes is what happens after the click.
+        """
+        out = []
+        for a, b, speed, hold, ln in plan:
+            boxes = ln.boxes if ln else []
+            if not boxes:
+                out.append(Piece(a, b, speed, hold, ln))
+                continue
+            for t0, t1, rule in boxes:
+                if t1 <= a or t0 >= b:
+                    raise SystemExit(f"【框 … {rule}】 ({t0}-{t1}s) is outside its line in {src.name} ({a:.1f}-{b:.1f}s)")
+            marks = [(max(t0, a), min(max(t1, a + 0.1), b), rule) for t0, t1, rule in sorted(boxes)]
+            holds = [max(0.0, MIN_SHOW - (t1 - t0) / speed) for t0, t1, _ in marks]
+            spare = max(0.0, hold - sum(holds)) / len(marks)
+            holds = [h + spare for h in holds]
+            if not ln.follow:
+                gone = (marks[-1][1] - a) / speed + sum(holds)
+                holds[-1] += max(0.0, 0.15 + ln.dur - TAIL - gone)
+            prev, speaks = a, ln
+            for (t0, t1, rule), wait in zip(marks, holds):
+                t1 = max(t1, prev + 0.1)
+                box, size = self.locate(src, t0, t1, rule)
+                spot = Spot(box, size, max(0.0, (t0 - prev) / speed))
+                ln.on_top = ln.on_top or self.under_subtitles(spot)
+                out.append(Piece(prev, t1, speed, wait, speaks, spot))
+                prev, speaks = t1, None
+            if b - prev > 0.08:
+                out.append(Piece(prev, b, speed, 0.0))
+        return out
+
+    def piece(self, src: Path, seg: str, p: Piece, out: Path) -> float:
+        c = self.cfg
+        inputs = ["-ss", f"{p.start:.3f}", "-to", f"{p.end:.3f}", "-i", str(src)]
+        vf = (f"{self.mask_chain(seg, p.start, p.end)}setpts=(PTS-STARTPTS)/{p.speed:.5f},fps={c.fps},"
+              f"tpad=stop_mode=clone:stop_duration={p.hold + 1:.3f},trim=duration={p.seconds:.3f},setpts=PTS-STARTPTS")
+        if p.spot:
+            from highlight import spotlight
+
+            png = out.with_suffix(".png")
+            spotlight(p.spot.box, p.spot.size).save(png)
+            inputs += ["-loop", "1", "-framerate", str(c.fps), "-t", f"{p.seconds:.3f}", "-i", str(png)]
+            on, off = p.spot.show_from, max(p.seconds - 0.18, p.spot.show_from + 0.3)
+            vf += (f"[v0];[1:v]format=rgba,fade=t=in:st={on:.3f}:d=0.25:alpha=1,fade=t=out:st={off:.3f}:d=0.18:alpha=1[box];"
+                   f"[v0][box]overlay=0:0:enable='gte(t,{on:.3f})'")
+        self.run([c.ffmpeg, "-v", "error", "-y", *inputs, "-filter_complex",
+                  f"{vf},scale={c.w}:{c.h}:flags=lanczos,format=yuv420p[v]", "-map", "[v]", "-an", "-c:v", "libx264",
+                  "-preset", "veryfast", "-crf", "18", "-r", str(c.fps), "-t", f"{p.seconds:.3f}", str(out)])
         return self.duration(out)
 
     def chunk(self, seg: Segment, lines: list[Line], start: float, end: float, out: Path) -> list[Cue]:
@@ -260,11 +369,11 @@ class Renderer:
         tmp = c.work / out.stem
         tmp.mkdir(parents=True, exist_ok=True)
         files, t, said = [], 0.0, []
-        for k, (a, b, speed, hold, ln) in enumerate(self.plan(lines, start, end)):
+        for k, p in enumerate(self.pieces(src, self.plan(lines, start, end))):
             f = tmp / f"p{k:03d}.mp4"
-            d = self.piece(src, seg_no, a, b, speed, hold, f)
-            if ln is not None:
-                said.append((t + 0.15, ln))
+            d = self.piece(src, seg_no, p, f)
+            if p.line is not None:
+                said.append((t + 0.15, p.line))
             files.append(f)
             t += d
         lst = tmp / "list.txt"
@@ -301,7 +410,7 @@ class Renderer:
             else:
                 s, e = 0.0, ln.dur
             idx += n
-            out.append(Cue(at + s, at + e, chunk.rstrip(PUNCT)))
+            out.append(Cue(at + s, at + e, chunk.rstrip(PUNCT), top=ln.on_top))
         for j in range(len(out) - 1):
             out[j].end = out[j + 1].start
         out[0].start = at
@@ -344,13 +453,29 @@ class Renderer:
             if cue.style == "Title" and c.kicker:
                 events.append(f"Dialogue: 0,{at(cue.start)},{at(cue.end)},Kicker,,0,0,0,,"
                               f"{{\\pos({c.w // 2},{c.h // 2 + 70})}}{c.kicker}")
-            events.append(f"Dialogue: 0,{at(cue.start)},{at(cue.end)},{cue.style},,0,0,0,,{cue.text}")
+            events.append(f"Dialogue: 0,{at(cue.start)},{at(cue.end)},{cue.style},,0,0,0,,"
+                          + (r"{\an8}" if cue.top else "") + cue.text)
         ass.write_text(head + "\n".join(events) + "\n", encoding="utf-8")
         subs = [cue for cue in cues if cue.style == "Sub"]
         srt.write_text("".join(f"{i}\n{st(cue.start)} --> {st(cue.end)}\n{cue.text}\n\n"
                                for i, cue in enumerate(subs, 1)), encoding="utf-8")
 
     # ---- whole video -----------------------------------------------------------------------------
+
+    def preview(self, only: list[str]) -> None:
+        """Every highlight box on a still, to be looked at before minutes of rendering; exits 1 if a box finds nothing."""
+        c = self.cfg
+        _, segs = parse_script(c.script)
+        marks = [(c.source(s.name), max(t0, ln.t), max(t1, ln.t + 0.1), rule, f"{s.name.split('-')[0]} {ln.t:.1f}s {ln.shown[:22]}")
+                 for s in segs if not only or s.name.split("-")[0] in only
+                 for ln in s.lines for t0, t1, rule in ln.boxes]
+        locator = self.locator
+        from highlight import preview
+
+        sheets, misses = preview(locator, marks, c.work / "preview", Path(c.fonts_dir) / f"{c.font}.ttc")
+        print("\n".join(map(str, sheets)))
+        if misses:
+            raise SystemExit("\n".join(misses))
 
     def render(self, parts_arg: str, voice: str, speed: float) -> dict:
         c = self.cfg
@@ -378,7 +503,7 @@ class Renderer:
                 out = c.work / f"chunk-{p}-{Path(seg.name).stem}.mp4"
                 print(f"rendering {out.name} ({len(lines)} lines)", flush=True)
                 for cue in self.chunk(seg, lines, start, end, out):
-                    cues.append(Cue(t + cue.start, t + cue.end, cue.text))
+                    cues.append(Cue(t + cue.start, t + cue.end, cue.text, top=cue.top))
                 clips.append(out)
                 t += self.duration(out)
         name = c.name if parts_arg == "all" else f"{c.name}-part{parts[0]}"
@@ -402,6 +527,8 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--config", default="video.json")
     ap.add_argument("--part", default="all", help="part number (1-based, one per `# title` in the script) or all")
+    ap.add_argument("--preview", nargs="*", metavar="SEGMENT",
+                    help="draw the highlight boxes of these segments (default: all) on stills and stop")
     ap.add_argument("--voice", help="override tts.voice from video.json")
     ap.add_argument("--speed", type=float, help="override tts.speed from video.json")
     args = ap.parse_args()
@@ -410,6 +537,9 @@ def main() -> None:
     speed = args.speed if args.speed is not None else cfg.tts.get("speed", 1.0)
     if not shutil.which(cfg.ffmpeg) and not Path(cfg.ffmpeg).exists():
         raise SystemExit(f"ffmpeg not found: {cfg.ffmpeg}")
+    if args.preview is not None:
+        Renderer(cfg).preview(args.preview)
+        return
     print(json.dumps(Renderer(cfg).render(args.part, voice, speed), ensure_ascii=False))
 
 

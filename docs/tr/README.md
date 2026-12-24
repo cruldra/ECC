@@ -79,6 +79,8 @@ Bu repository yalnızca ham kodu içerir. Rehberler her şeyi açıklıyor.
 
 ## Yenilikler
 
+### v2.2.110 — Two new rules in `producing-training-videos`. (1) One video: order it the way the work happens and switch roles inside it instead of cutting one video per audience. (2) Highlight what the line talks about: end a script line with `【框 00:05.6–00:07.5 新建赛事】` and `scripts/render.py` finds those words on screen (OCR on macOS, or give pixels), puts a thick orange frame around that part, dims the rest, and waits there until the line is nearly over; the subtitle moves to the top when the box sits at the bottom. The new `--preview` draws every box on a still before rendering and fails when words are not found. With highlights, run it as `uv run scripts/render.py`, which installs the dependencies.
+
 ### v2.2.109 — OpenPencil is now called OP Studio, and the skills follow: `ui-prototyping`, `writing-code-comments`, `using-spx-cli` and the 7 stitch skills use the new product name and the new CLI path `/Applications/OP Studio.app/Contents/MacOS/op` (it contains a space, so every command quotes it), and `export-component.py` defaults to it. The `docs/prototype/<feature>/openpencil/` directories, `.op` files and `OPENPENCIL_*` environment variables keep their names, so existing prototypes still work; both 用 openpencil 画 and 用 op studio 画 trigger the skill.
 
 ### v2.2.109 — `gpt-image` now saves images returned as links: models such as Seedream answer with an image URL instead of base64 data, and the script downloads it to the requested path.

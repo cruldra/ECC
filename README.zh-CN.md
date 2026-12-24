@@ -80,6 +80,8 @@
 
 ## 最新动态
 
+### v2.2.110 — `producing-training-videos` 新增两条规则。① 只出一个视频：按工作发生的先后排，在视频里切换角色，不按观众拆成几个。② 讲到页面哪一块就高亮哪一块：配音文案句末写 `【框 00:05.6–00:07.5 新建赛事】`，`scripts/render.py` 会按屏幕文字找到位置（macOS 文字识别，也可以直接写像素坐标），加橙色粗框并压暗其余部分，画面停在那里等这句快讲完再往下走；框在页面底部时字幕移到顶部。新增 `--preview`，渲染前先把所有框画在静帧上检查，找不到文字会报错。用到高亮时改用 `uv run scripts/render.py` 运行，依赖会自动装好。
+
 ### v2.2.109 — OpenPencil 改名为 OP Studio，技能跟着换：`ui-prototyping`、`writing-code-comments`、`using-spx-cli` 和 7 个 stitch 技能里的产品名改成 OP Studio，命令行路径改成 `/Applications/OP Studio.app/Contents/MacOS/op`（路径带空格，命令里都加了引号），`export-component.py` 的默认路径同步更新。`docs/prototype/<功能>/openpencil/` 目录、`.op` 文件和 `OPENPENCIL_*` 环境变量不变，原有原型照常可用；说「用 openpencil 画」或「用 op studio 画」都会触发。
 
 ### v2.2.109 — `gpt-image` 能保存以链接返回的图片：Seedream 等模型不给 base64、只给图片链接，脚本现在会把图下载到指定路径。
