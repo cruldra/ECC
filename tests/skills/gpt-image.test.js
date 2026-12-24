@@ -101,6 +101,27 @@ test("images are decoded from base64 into the requested files", () => {
   assert.strictEqual(fs.readFileSync(target, "utf8"), "hello");
 });
 
+test("images returned as links are downloaded, and an image with neither form is named in the error", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gpt-image-"));
+  const target = path.join(dir, "sub", "linked.png");
+  const result = py(`
+import http.server, threading
+class Handler(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200); self.end_headers(); self.wfile.write(b"from-link")
+    def log_message(self, *args): pass
+server = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+threading.Thread(target=server.serve_forever, daemon=True).start()
+m.save_images({"data": [{"b64_json": None, "url": f"http://127.0.0.1:{server.server_port}/x.png"}]}, [${JSON.stringify(target)}])
+try:
+    m.save_images({"data": [{}, {}]}, [${JSON.stringify(path.join(dir, "a.png"))}, ${JSON.stringify(path.join(dir, "b.png"))}])
+except ValueError as error:
+    print(json.dumps(str(error)))
+`, { no_proxy: "127.0.0.1", NO_PROXY: "127.0.0.1" });
+  assert.strictEqual(fs.readFileSync(target, "utf8"), "from-link");
+  assert.strictEqual(result, "image 1 has neither b64_json nor url");
+});
+
 test("the script refuses to run without a key and never needs one on the command line", () => {
   const env = { ...process.env };
   delete env.OPENAI_API_KEY;

@@ -104,17 +104,23 @@ def build_request(options: dict, base_url: str, api_key: str) -> urllib.request.
 
 
 def save_images(response: dict, paths: list[str]) -> list[str]:
-    """Decode the base64 images in `response` into `paths`, creating parent folders.
+    """Write the images in `response` into `paths`, creating parent folders: base64 images are decoded, and image links, which models such as Seedream return instead, are downloaded.
 
     @return the paths written
-    @throws ValueError when the response holds fewer images than `paths`
+    @throws ValueError when the response holds fewer images than `paths`, or an image has neither base64 data nor a link
     """
     data = response.get("data") or []
     if len(data) < len(paths):
         raise ValueError(f"expected {len(paths)} image(s), response has {len(data)}")
-    for item, path in zip(data, paths):
+    for number, (item, path) in enumerate(zip(data, paths), start=1):
         Path(path).parent.mkdir(parents=True, exist_ok=True)
-        Path(path).write_bytes(base64.b64decode(item["b64_json"]))
+        if item.get("b64_json"):
+            Path(path).write_bytes(base64.b64decode(item["b64_json"]))
+        elif item.get("url"):
+            with urllib.request.urlopen(item["url"], timeout=300) as image:
+                Path(path).write_bytes(image.read())
+        else:
+            raise ValueError(f"image {number} has neither b64_json nor url")
     return paths
 
 
