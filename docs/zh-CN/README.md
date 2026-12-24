@@ -83,7 +83,7 @@
 
 ### v2.2.109 — OpenPencil 改名为 OP Studio，技能跟着换：`ui-prototyping`、`writing-code-comments`、`using-spx-cli` 和 7 个 stitch 技能里的产品名改成 OP Studio，命令行路径改成 `/Applications/OP Studio.app/Contents/MacOS/op`（路径带空格，命令里都加了引号），`export-component.py` 的默认路径同步更新。`docs/prototype/<功能>/openpencil/` 目录、`.op` 文件和 `OPENPENCIL_*` 环境变量不变，原有原型照常可用；说「用 openpencil 画」或「用 op studio 画」都会触发。
 
-### v2.2.108 — `gpt-image` 能保存以链接返回的图片：Seedream 等模型不给 base64、只给图片链接，脚本现在会把图下载到指定路径。
+### v2.2.109 — `gpt-image` 能保存以链接返回的图片：Seedream 等模型不给 base64、只给图片链接，脚本现在会把图下载到指定路径。
 
 ### v2.2.108 — 新增 onboarding-new-colleagues：公司新同事入职和离职清单，四步逐项确认。① 入网：随附的 `scripts/tailscale-join/make.py`（从路小飞项目搬来）向 Tailscale 要一把只能用一次、7 天过期的入网密钥，生成 Windows 双击的 .bat、Mac 在终端里用 bash 运行的 .sh、Ubuntu/Debian 服务器用 root 粘贴的一行命令。② 独立凭据：`scripts/staff-access.py add` 一次开通同事自己的正式服 CPA 密钥（经 cpa-secret-manager 插件写备注、设模型白名单，别的模型返回 403，同名加进 staff-audit 插件的审计名单，只存密钥哈希），以及 dify 上员工网关（`scripts/staff-gateway/`，Caddy）里他自己的 firecrawl 密钥和 searxng 密码，凭据只写进权限 600 的文件、从不打印；`gitea-add` 给他开 Gitea 账号（首次登录必须改密码，进哪些仓库另行安排）；`oss-add` 给他开阿里云子账号，密钥只能读写 superwork 会话移交用的 `spx-handoff/` 目录；网关名单里留有占位行，删空时也不会变成放行所有人。③ 经 SSH 把同事 Mac 上的 Claude Code 配成和自己一样：`staff-access.py claude-settings` 照自己的 settings.json 生成他的那份（规则、钩子、状态栏、插件照搬，换成他自己的凭据，不带自己的个人密钥），再装插件、Serena、Magpie 记忆，以及 VS Code 和 superwork（`superwork-env` 生成移交存储的环境变量，`ai-profiles` 生成他能用的模型命令清单）；登录同事 Mac 用随附的 `mac-ssh.exp`，密码不进命令行，首次登录后放上自己的公钥、写进 `~/.ssh/config`。④ 逐项验证。离职时 `staff-access.py rm` 只收回这一个人的 CPA 密钥、审计名单、网关凭据和阿里云子账号，并禁止他登录 Gitea（账号和提交记录保留）。另外 producing-training-videos 的配音脚本可以用 `<率|LV4>` 标注多音字读音，字幕只显示原字。技能数从 38 变为 39。
 
