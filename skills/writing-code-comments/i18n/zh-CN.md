@@ -1,11 +1,11 @@
 ---
 name: writing-code-comments
-description: '用于在任何语言中编写或编辑代码注释或 docstring。只做一件事：阅读给定的代码并写出其注释；从不决定注释是否应该存在，从不删除注释，从不更改代码。以费曼方式解释代码，用新人能理解的一句平实的话；重写时忽略旧注释，从代码出发写；完成前对写过的每条注释检查每条规则。注释遵循 Kotlin KDoc Markdown：反引号、`[Name]` 和 `[plain name](repo/path#Symbol)` 链接、`@param` / `@return` / `@throws`；绝不使用 reST、Google 风格 `Args`、Javadoc HTML 或 JSDoc `{Type}`。前端组件的 doc 注释嵌入 OpenPencil 原型里属于它自己的一张图：页面除了标记 `<path>#<Component>` 的节点以外都压暗，由技能自带的脚本导出到 exports/<board>--<Component>.png。还涵盖中文名字标记（`Comment("…")`、`# @Comment 名字`），供代码阅读预览使用；预览以 `<path>:<start>-<end>` 形式调用它，只取注释正文。'
+description: '用于在任何语言中编写或编辑代码注释或 docstring。只做一件事：阅读给定的代码并写出其注释；从不决定注释是否应该存在，从不删除注释，从不更改代码。以费曼方式解释代码，用新人能理解的一句平实的话；重写时忽略旧注释，从代码出发写；完成前对写过的每条注释检查每条规则。注释遵循 Kotlin KDoc Markdown：反引号、`[Name]` 和 `[plain name](repo/path#Symbol)` 链接、`@param` / `@return` / `@throws`；绝不使用 reST、Google 风格 `Args`、Javadoc HTML 或 JSDoc `{Type}`。前端组件的 doc 注释嵌入 OP Studio 原型里属于它自己的一张图：页面除了标记 `<path>#<Component>` 的节点以外都压暗，由技能自带的脚本导出到 exports/<board>--<Component>.png。还涵盖中文名字标记（`Comment("…")`、`# @Comment 名字`），供代码阅读预览使用；预览以 `<path>:<start>-<end>` 形式调用它，只取注释正文。'
 argument-hint: '<path>:<start>-<end>'
 locale: zh-CN
-source_hash: 7b355e102fd1f417f83280053533640b6640e2640c5dcf655ce75bc6b510d7dc
-translated_at: 2026-10-18T06:20:48Z
-translation_model: claude-opus-5-5
+source_hash: f4209558bc8c9270acb9596cb08969a5e810f88c415d103823fada6e431fbfb9
+translated_at: 2026-12-24T06:38:58Z
+translation_model: claude-opus-5-6
 ---
 
 # 编写代码注释
@@ -26,7 +26,7 @@ translation_model: claude-opus-5-5
   - **新注释**，当范围两者都没有时。预览会给需要文档注释的声明添加一条：Python 函数或类的文档字符串，TypeScript 或 JavaScript 函数、类、枚举、常量或变量的 `/** */`，Rust 条目的 `///`。其他任何情况都写普通行注释（`#` 或 `//`）。写那种注释。
   - 文件头注释保持为文件头注释。
 - 前端组件的 doc 注释携带自己的一张图，如同前端组件部分所述。嵌入出图脚本写在 `docs/prototype/<feature>/openpencil/exports/` 下的 PNG。
-- 你的工具：在工作的目录中使用 Read、Grep 和 Glob；使用 Bash 执行 OpenPencil 的 `op` 以及 `uv run ${CLAUDE_SKILL_DIR}/scripts/export-component.py`；只允许在 `docs/prototype/<feature>/openpencil/` 下使用 Write 和 Edit。其他一切都会被拒绝：不能改动源文件，也不能运行其他命令。不要寻找绕过的方法。
+- 你的工具：在工作的目录中使用 Read、Grep 和 Glob；使用 Bash 执行 OP Studio 的 `op` 以及 `uv run ${CLAUDE_SKILL_DIR}/scripts/export-component.py`；只允许在 `docs/prototype/<feature>/openpencil/` 下使用 Write 和 Edit。其他一切都会被拒绝：不能改动源文件，也不能运行其他命令。不要寻找绕过的方法。
 - 用中文写。代码名、参数名、字面量和链接保持代码中的原样。
 - 只写注释，不要写别的：不要中文名字标记（`@Comment`），不要更改代码。
 - 回答只是注释正文：不要 `#`、`//`、`/* */`、`/** */`、行首 ` * ` 或 `"""`，正文外面不要加缩进，不要外层代码围栏，前后都不要。复杂流程必须在正文里用 `mermaid` 围栏块；保留它的围栏、换行和图内缩进。预览把它放进结构化输出的 `body` 字段，并用正确的注释语法写进文件。
@@ -195,7 +195,7 @@ function release(sessionId: string, token: string): boolean
 
 ## 前端组件：展示其外观
 
-前端组件的文档注释在摘要句之后嵌入一张组件图片。读者一眼就能看出代码绘制的是屏幕的哪一部分：图是该页面 OpenPencil 原型里的整页，除了这个组件都压暗，组件本身描框并贴上组件名。
+前端组件的文档注释在摘要句之后嵌入一张组件图片。读者一眼就能看出代码绘制的是屏幕的哪一部分：图是该页面 OP Studio 原型里的整页，除了这个组件都压暗，组件本身描框并贴上组件名。
 
 ```tsx
 /**
@@ -221,7 +221,7 @@ export function SiteNav() {
 
 ### 使用 `op` 绘制
 
-按照 `ui-prototyping` 技能那样驱动 `op`：阅读其 [OpenPencil 路由](../ui-prototyping/references/openpencil.md) 和它捆绑的设计参考，然后按步骤 1 到 7 执行，并做以下更改：
+按照 `ui-prototyping` 技能那样驱动 `op`：阅读其 [OP Studio 路由](../ui-prototyping/references/openpencil.md) 和它捆绑的设计参考，然后按步骤 1 到 7 执行，并做以下更改：
 
 - 文件放在 `docs/prototype/<feature>/openpencil/`：`build.js`、`<feature>.op` 和 `exports/`。绝不放临时目录。
 - 先运行 `op status`。已经在运行的编辑器不是你的：可能是用户或别的会话开的，`op start` 只会把它原样交回来，不管它打开的是哪个文件。不要停掉它，也不要在里面删画板、运行 `op design` 或保存。只有 `op get --depth 1` 列出的正是这份原型的画板、而且不需要重建时，才用它导出；否则请用户先关掉它，从预览调用时则这次不放图。`op stop` 只停你自己启动的编辑器。
@@ -230,8 +230,8 @@ export function SiteNav() {
 - 跳过第 8 步。不要在编辑器中打开绘图。
 
 ```bash
-OP=/Applications/OpenPencil.app/Contents/MacOS/op
-export OPENPENCIL_DESKTOP_BIN=/Applications/OpenPencil.app/Contents/MacOS/openpencil-desktop
+OP="/Applications/OP Studio.app/Contents/MacOS/op"
+export OPENPENCIL_DESKTOP_BIN="/Applications/OP Studio.app/Contents/MacOS/openpencil-desktop"
 "$OP" status                          # 已经在运行：不是你的，见上
 "$OP" start --headless --file "$PWD/docs/prototype/<feature>/openpencil/<feature>.op" > /tmp/openpencil-start.log 2>&1 &
 "$OP" get --depth 1
@@ -252,7 +252,7 @@ uv run ${CLAUDE_SKILL_DIR}/scripts/export-component.py docs/prototype/<feature>/
 
 使用代码范围调用时，每条 Bash 命令都按所写的形式进行检查，因此上述命令要改为：
 
-- 使用完整路径调用 `op`，脚本写成 `uv run ${CLAUDE_SKILL_DIR}/scripts/export-component.py`，每次 Bash 调用只放一条命令：不要 shell 变量、`export`、重定向、`&`、`&&` 或 `;`。这个 `op` 会在旁边找到桌面应用，无需 `OPENPENCIL_DESKTOP_BIN`。`op start --headless` 会在编辑器启动后立即返回。
+- 使用完整路径调用 `op`，路径里有空格，要加双引号；脚本写成 `uv run ${CLAUDE_SKILL_DIR}/scripts/export-component.py`，每次 Bash 调用只放一条命令：不要 shell 变量、`export`、重定向、`&`、`&&` 或 `;`。这个 `op` 会在旁边找到桌面应用，无需 `OPENPENCIL_DESKTOP_BIN`。`op start --headless` 会在编辑器启动后立即返回。
 - 用 Write 工具把 `build.js` 写到 `docs/prototype/<feature>/openpencil/build.js`，或在那里用 Edit 追加标记。`.op` 留在同一目录。完成后两者都保留。
 - 这里不运行 Node：不要先在 Node 下试运行 `build.js`，而是检查 `op design` 是否为每块画板打印了一个根 id。标记已经齐了时，不要运行 `op design`。
 - 每条仓库内路径都相对仓库根目录，跟下面的命令一样。除了脚本，不要绝对路径，不要 `$PWD`，不要 `cd`。不要照抄「使用 `op` 绘制」里带 `$PWD` 的例子。
@@ -260,26 +260,26 @@ uv run ${CLAUDE_SKILL_DIR}/scripts/export-component.py docs/prototype/<feature>/
 标记已经齐了：
 
 ```bash
-/Applications/OpenPencil.app/Contents/MacOS/op status
-/Applications/OpenPencil.app/Contents/MacOS/op start --headless --file docs/prototype/<feature>/openpencil/<feature>.op
-/Applications/OpenPencil.app/Contents/MacOS/op get --depth 1
+"/Applications/OP Studio.app/Contents/MacOS/op" status
+"/Applications/OP Studio.app/Contents/MacOS/op" start --headless --file docs/prototype/<feature>/openpencil/<feature>.op
+"/Applications/OP Studio.app/Contents/MacOS/op" get --depth 1
 uv run ${CLAUDE_SKILL_DIR}/scripts/export-component.py docs/prototype/<feature>/openpencil desktop <path>#<Component>
-/Applications/OpenPencil.app/Contents/MacOS/op stop
+"/Applications/OP Studio.app/Contents/MacOS/op" stop
 ```
 
 `build.js` 新写或改过：
 
 ```bash
-/Applications/OpenPencil.app/Contents/MacOS/op status
-/Applications/OpenPencil.app/Contents/MacOS/op start --headless --file docs/prototype/<feature>/openpencil/<feature>.op
-/Applications/OpenPencil.app/Contents/MacOS/op get --depth 1
-/Applications/OpenPencil.app/Contents/MacOS/op delete <id>
-/Applications/OpenPencil.app/Contents/MacOS/op design @docs/prototype/<feature>/openpencil/build.js
-/Applications/OpenPencil.app/Contents/MacOS/op design:refine --root-id <id>
-/Applications/OpenPencil.app/Contents/MacOS/op layout --depth 2
-/Applications/OpenPencil.app/Contents/MacOS/op save docs/prototype/<feature>/openpencil/<feature>.op
+"/Applications/OP Studio.app/Contents/MacOS/op" status
+"/Applications/OP Studio.app/Contents/MacOS/op" start --headless --file docs/prototype/<feature>/openpencil/<feature>.op
+"/Applications/OP Studio.app/Contents/MacOS/op" get --depth 1
+"/Applications/OP Studio.app/Contents/MacOS/op" delete <id>
+"/Applications/OP Studio.app/Contents/MacOS/op" design @docs/prototype/<feature>/openpencil/build.js
+"/Applications/OP Studio.app/Contents/MacOS/op" design:refine --root-id <id>
+"/Applications/OP Studio.app/Contents/MacOS/op" layout --depth 2
+"/Applications/OP Studio.app/Contents/MacOS/op" save docs/prototype/<feature>/openpencil/<feature>.op
 uv run ${CLAUDE_SKILL_DIR}/scripts/export-component.py docs/prototype/<feature>/openpencil desktop <path>#<Component>
-/Applications/OpenPencil.app/Contents/MacOS/op stop
+"/Applications/OP Studio.app/Contents/MacOS/op" stop
 ```
 
 ## 完成之前：检查你写的每条注释

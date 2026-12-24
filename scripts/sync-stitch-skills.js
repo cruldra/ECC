@@ -21,7 +21,7 @@ const EXCLUDED_SKILLS = new Set([
   'code-to-design', 'extract-static-html', 'extract-design-md', 'shadcn-ui'
 ]);
 // Stitch cannot read code, so a screen it draws of an existing page drifts from that page; this sentence on every description keeps it to new projects and visual specs.
-const SCOPE_NOTE = 'Use only for a new project that has no UI code yet, or for the look of a visual spec (DESIGN.md and a component sheet); a prototype of an existing page is drawn from its code with OpenPencil through the ui-prototyping skill.';
+const SCOPE_NOTE = 'Use only for a new project that has no UI code yet, or for the look of a visual spec (DESIGN.md and a component sheet); a prototype of an existing page is drawn from its code with OP Studio through the ui-prototyping skill.';
 const NAME_END = '(?![\\w-])';
 
 /**

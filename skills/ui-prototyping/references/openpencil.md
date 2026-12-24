@@ -1,12 +1,14 @@
-# OpenPencil Route
+# OP Studio Route
 
-Prototype = a `build.js` script in the repo that the `op` command line runs against an OpenPencil document (`.op`). Boards are drawn headless, without a window, then exported to PNG and checked by eye. When the boards are done, the `.op` is opened in OpenPencil for the user.
+Prototype = a `build.js` script in the repo that the `op` command line runs against an OP Studio document (`.op`). Boards are drawn headless, without a window, then exported to PNG and checked by eye. When the boards are done, the `.op` is opened in OP Studio for the user.
+
+OP Studio is the app that was called OpenPencil. Only the app was renamed: the `openpencil/` directory under `docs/prototype/<feature>/`, the `openpencil-desktop` binary, and the `OPENPENCIL_DESKTOP_BIN` variable keep the old word, so do not rename them. Its path now holds a space, so quote it in every command.
 
 ## Read the bundled design reference
 
-Read [openpencil-design.md](openpencil-design.md) before drawing. It contains the official node schema (`PenNode`), script and DSL syntax, semantic roles, layout rules, and typography. It is copied verbatim from OpenPencil **v0.8.4**, `crates/op-cli/assets/skill-bundle.json`, key `files["skills/openpencil-design/SKILL.md"]`:
+Read [openpencil-design.md](openpencil-design.md) before drawing. It contains the official node schema (`PenNode`), script and DSL syntax, semantic roles, layout rules, and typography. It is copied verbatim from OP Studio **v0.10.2** (unchanged since v0.8.4; the text still says OpenPencil), `crates/op-cli/assets/skill-bundle.json`, key `files["skills/openpencil-design/SKILL.md"]`:
 
-<https://github.com/ZSeven-W/openpencil/blob/v0.8.4/crates/op-cli/assets/skill-bundle.json>
+<https://github.com/ZSeven-W/op-studio/blob/v0.10.2/crates/op-cli/assets/skill-bundle.json>
 
 SHA-256: `ae6f7b4bb5bc88dced2b7cb9228b99de3b4fb869e2949a6bbe0f211e3c74aca9`.
 
@@ -17,11 +19,11 @@ This reference is part of ECC and can be read in the current session. No additio
 Always run the `op` that ships inside the installed desktop app:
 
 ```bash
-OP=/Applications/OpenPencil.app/Contents/MacOS/op
-export OPENPENCIL_DESKTOP_BIN=/Applications/OpenPencil.app/Contents/MacOS/openpencil-desktop
+OP="/Applications/OP Studio.app/Contents/MacOS/op"
+export OPENPENCIL_DESKTOP_BIN="/Applications/OP Studio.app/Contents/MacOS/openpencil-desktop"
 ```
 
-Use the same `OP` path for every command below, including the examples in `openpencil-design.md`. The shell's default `op` can be a separate Homebrew or `~/.local/bin` copy that lags behind the app. If `"$OP"` does not exist, stop and report that OpenPencil is not installed.
+Use the same `OP` path for every command below, including the examples in `openpencil-design.md`. The shell's default `op` can be a separate Homebrew or `~/.local/bin` copy that lags behind the app. If `"$OP"` does not exist, stop and report that OP Studio is not installed.
 
 ## Layout in the target repo
 
@@ -71,12 +73,12 @@ Do the shared steps in `SKILL.md` first (decision, tokens, data). Then:
 
    When the file already held boards before this task, copy it to `/tmp/<feature>.before.op` before step 2. After the session, write back only what this task drew: load the `before` copy, replace the `children` of this task's pages (or append its new pages) with the ones from `/tmp/<feature>.saved.op`, and save that as the `.op`. Check with `git diff` that boards on the other pages did not change.
 
-8. **Open OpenPencil, no question.** After step 7, run `"$OP" start --file "<abs path>.op"` to open the desktop editor on the file. Same for every later round of fixes: close the editor (step 1), rebuild headless, save, restore, reopen.
+8. **Open OP Studio, no question.** After step 7, run `"$OP" start --file "<abs path>.op"` to open the desktop editor on the file. Same for every later round of fixes: close the editor (step 1), rebuild headless, save, restore, reopen.
 9. **Check what the editor loaded.** The PNGs from step 6 come from the headless instance's memory, not from the file, so they can look right while the editor shows something else. Run `"$OP" read-nodes --depth 40` against the open editor and confirm the styling you set survived: count the nodes that carry `cornerRadius` (and any other property you just fixed) and compare with `/tmp/<feature>.saved.op`. Do not report the prototype, or a fix to it, as done until the counts match. On a large document `read-nodes` can fail with `timed out waiting for UI snapshot ack`; then count per page in the `.op` file itself, after the editor has had it open for a minute, and say in the reply that the editor was not read.
 
 ## Traps
 
-- **`op start` from `~/.local/bin/op` fails** with `OpenPencil desktop binary not found; set OPENPENCIL_DESKTOP_BIN`. That copy cannot find the app next to it. Set `OPENPENCIL_DESKTOP_BIN` as in step 2. Commands that talk to a running editor (`design`, `layout`, `export`, `save`, `stop`) work from either copy.
+- **`op start` from an old `~/.local/bin/op` fails** with `OpenPencil desktop binary not found; set OPENPENCIL_DESKTOP_BIN`. That copy (seen with 0.8.4) looks for the app under its old name. Run the `op` inside `OP Studio.app`, or set `OPENPENCIL_DESKTOP_BIN` as above. Commands that talk to a running editor (`design`, `layout`, `export`, `save`, `stop`) work from either copy.
 - **`design:refine` reports pre-layout sizes.** Its `layoutSnapshot` showed a root 48 px tall with 100 × 100 text boxes, while `op layout` and the export showed the real 182 px card. Trust `op layout` and the PNG, not the refine snapshot.
 - **`op export` needs `--item` when headless.** Without it, `op export` exports the selection, and a headless editor has none: `no node is selected on the Live Canvas`.
 - **Script mode inserts new boards on every run.** To rebuild during this task, delete only the recorded root ids created by the previous run with `"$OP" delete <id>`, then rerun `build.js`. Do not clear the whole document or replace the user's existing `.op`. Ask before modifying or replacing boards that predate this task. A failed design command may have inserted partial content; inspect the document before retrying.
@@ -87,9 +89,9 @@ Do the shared steps in `SKILL.md` first (decision, tokens, data). Then:
 - **`design:refine` resets a `layout:"none"` root's height.** A root with `height: 0` or `"fit_content"` gets "Adjusted root height to fit content" from its pre-layout pass, which can crop the page to an overlay's height. Give such roots an explicit height measured from `op layout` and rebuild when content changes.
 - **A runtime error in `build.js` is silent.** `op design @build.js` stops at the first thrown error and reports only the boards inserted so far, with no error. Run the script under Node first with a stub `I` (`const I = () => "id"`) and assert the root count matches the expected boards.
 - **`op page add` puts a stray frame on the new page.** The page arrives with a default 1200 × 800 frame named `Frame`. Create pages by writing the `pages` array into the `.op` while no editor holds the file, or delete that frame before drawing.
-- **A headless session damages boards on pages it never touched.** About half a minute after the last change, OpenPencil saves, reloads, and renumbers every node id; on a 66-board document the reload dropped about 460 `cornerRadius` values from boards that predated the task. Node ids recorded earlier stop working (`host rejected command: DeleteNode`), so look boards up again with `"$OP" layout --depth 0 --page <id>` before deleting or updating, and run a page's delete, rebuild, refine, and export in one script. Write the result back with the page splice in step 7 so the older pages come from the untouched copy.
+- **A headless session damages boards on pages it never touched.** About half a minute after the last change, OP Studio saves, reloads, and renumbers every node id; on a 66-board document the reload dropped about 460 `cornerRadius` values from boards that predated the task. Node ids recorded earlier stop working (`host rejected command: DeleteNode`), so look boards up again with `"$OP" layout --depth 0 --page <id>` before deleting or updating, and run a page's delete, rebuild, refine, and export in one script. Write the result back with the page splice in step 7 so the older pages come from the untouched copy.
 - **Images need a data URI.** `image.src` does not load a local path or `file://` URL in headless export, and the script sandbox cannot read files. Embed the picture as `data:image/jpeg;base64,…` (shrink it first; the script limit is 256 KiB).
 
 ## Handoff
 
-Tell the user: the `.op` path, the board names in order, and the exported PNGs, and that the file is open in OpenPencil.
+Tell the user: the `.op` path, the board names in order, and the exported PNGs, and that the file is open in OP Studio.

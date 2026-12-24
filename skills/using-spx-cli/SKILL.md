@@ -84,7 +84,7 @@ spx keeps metadata in HTML comment lines in the issue or PR body:
 <!-- spx:review=1 -->
 ```
 
-`issue marker` replaces the existing marker of that type in place, or appends it; other markers stay. It also merges the value into the state JSON (`specFile` / `planFile` / `prototypeFile`, all shared fields). The value is checked against the pattern of that field in the schema before any request: `specFile` and `planFile` look like `dir/.../name.md`; `prototypeFile` looks like `dir/.../manifest.json` for a Figma plugin or `dir/.../name.op` for an OpenPencil board, and the kanban picks the tool that opens it from that suffix.
+`issue marker` replaces the existing marker of that type in place, or appends it; other markers stay. It also merges the value into the state JSON (`specFile` / `planFile` / `prototypeFile`, all shared fields). The value is checked against the pattern of that field in the schema before any request: `specFile` and `planFile` look like `dir/.../name.md`; `prototypeFile` looks like `dir/.../manifest.json` for a Figma plugin or `dir/.../name.op` for an OP Studio board, and the kanban picks the tool that opens it from that suffix.
 
 ### 5. Commands
 

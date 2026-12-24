@@ -1,6 +1,6 @@
 ---
 name: stitch-enhance-prompt
-description: 'Transforms vague UI ideas into polished, Stitch-optimized prompts. Enhances specificity, adds UI/UX keywords, injects design system context, and structures output for better generation results. Use only for a new project that has no UI code yet, or for the look of a visual spec (DESIGN.md and a component sheet); a prototype of an existing page is drawn from its code with OpenPencil through the ui-prototyping skill.'
+description: 'Transforms vague UI ideas into polished, Stitch-optimized prompts. Enhances specificity, adds UI/UX keywords, injects design system context, and structures output for better generation results. Use only for a new project that has no UI code yet, or for the look of a visual spec (DESIGN.md and a component sheet); a prototype of an existing page is drawn from its code with OP Studio through the ui-prototyping skill.'
 allowed-tools:
   - "Read"
   - "Write"

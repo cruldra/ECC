@@ -82,13 +82,13 @@ test("a code range may draw with op but change no source file; later messages re
 
 test("from the preview op and the export script run one command per call, into the prototype directory", () => {
   assert.ok(body.includes("#### From the Code-Reading Preview"));
-  assert.ok(body.includes("Bash for OpenPencil's `op` and for `uv run ${CLAUDE_SKILL_DIR}/scripts/export-component.py`"));
+  assert.ok(body.includes("Bash for OP Studio's `op` and for `uv run ${CLAUDE_SKILL_DIR}/scripts/export-component.py`"));
   assert.ok(body.includes("no shell variables, `export`, redirects, `&`, `&&`, or `;`"));
   assert.ok(body.includes("without `OPENPENCIL_DESKTOP_BIN`"));
   assert.ok(body.includes("docs/prototype/<feature>/openpencil/build.js"));
   assert.ok(body.includes("With the markers already in place, do not run `op design`."));
-  assert.ok(body.includes("/Applications/OpenPencil.app/Contents/MacOS/op start --headless --file docs/prototype/<feature>/openpencil/<feature>.op"));
-  assert.ok(body.includes("/Applications/OpenPencil.app/Contents/MacOS/op delete <id>"));
+  assert.ok(body.includes('"/Applications/OP Studio.app/Contents/MacOS/op" start --headless --file docs/prototype/<feature>/openpencil/<feature>.op'));
+  assert.ok(body.includes('"/Applications/OP Studio.app/Contents/MacOS/op" delete <id>'));
   assert.ok(body.includes("uv run ${CLAUDE_SKILL_DIR}/scripts/export-component.py docs/prototype/<feature>/openpencil desktop <path>#<Component>"));
   assert.doesNotMatch(body, /op export --item|mkdir -p/, "every picture goes through the script, which makes exports/ itself");
 });
@@ -193,13 +193,13 @@ test("the export script ships in the skill with Pillow declared inline", () => {
   assert.ok(script.includes('MARK_SEPARATOR = " · "'), "the script splits names the way the skill writes markers");
 });
 
-test("op usage points at the ui-prototyping OpenPencil route that exists", () => {
+test("op usage points at the ui-prototyping OP Studio route that exists", () => {
   const link = "../ui-prototyping/references/openpencil.md";
   assert.ok(body.includes(`(${link})`));
   assert.ok(fs.existsSync(path.join(path.dirname(skillFile), link)), `missing ${link}`);
   assert.ok(body.includes("Skip step 8."));
   const route = fs.readFileSync(path.join(path.dirname(skillFile), link), "utf8");
-  assert.ok(route.includes("8. **Open OpenPencil"), "step 8 of the route is still the one that opens the editor");
+  assert.ok(route.includes("8. **Open OP Studio"), "step 8 of the route is still the one that opens the editor");
 });
 
 test("names in this file or its imports are [Name]; everything else is a full link", () => {

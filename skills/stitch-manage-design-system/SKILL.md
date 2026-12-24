@@ -1,6 +1,6 @@
 ---
 name: stitch-manage-design-system
-description: 'Manage design systems in Stitch using MCP tools. Includes retrieval of assets, creating/updating design systems in Stitch, and applying them to screens. Use only for a new project that has no UI code yet, or for the look of a visual spec (DESIGN.md and a component sheet); a prototype of an existing page is drawn from its code with OpenPencil through the ui-prototyping skill.'
+description: 'Manage design systems in Stitch using MCP tools. Includes retrieval of assets, creating/updating design systems in Stitch, and applying them to screens. Use only for a new project that has no UI code yet, or for the look of a visual spec (DESIGN.md and a component sheet); a prototype of an existing page is drawn from its code with OP Studio through the ui-prototyping skill.'
 allowed-tools:
   - "stitch*:*"
   - "Bash"

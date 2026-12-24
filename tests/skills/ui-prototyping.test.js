@@ -35,12 +35,12 @@ test("frontmatter names the skill and quotes the description", () => {
 test("picks the tool from the code instead of asking", () => {
   assert.ok(skill.includes("The code decides; do not ask."));
   assert.ok(!skill.includes("AskUserQuestion"), "no tool question");
-  assert.ok(skill.includes("| A page or screen that already has UI code: a change, a new state, a redraw | OpenPencil |"));
-  assert.ok(skill.includes("| A new page inside a product that has UI code | OpenPencil,"));
+  assert.ok(skill.includes("| A page or screen that already has UI code: a change, a new state, a redraw | OP Studio |"));
+  assert.ok(skill.includes("| A new page inside a product that has UI code | OP Studio,"));
   assert.ok(skill.includes("| The first screens of a new project that has no UI code yet | Stitch |"));
-  assert.ok(skill.includes("| A visual spec, for a new or an existing product | Stitch for `DESIGN.md` and the component sheet only; its screens with OpenPencil"));
+  assert.ok(skill.includes("| A visual spec, for a new or an existing product | Stitch for `DESIGN.md` and the component sheet only; its screens with OP Studio"));
   assert.ok(skill.includes("with one exception: Stitch named for a page that already has UI code"));
-  assert.ok(skill.includes("draw it with OpenPencil unless the user asks for Stitch again"));
+  assert.ok(skill.includes("draw it with OP Studio unless the user asks for Stitch again"));
 });
 
 test("description triggers on visual-spec requests and covers game and native UIs", () => {
@@ -51,7 +51,7 @@ test("description triggers on visual-spec requests and covers game and native UI
   }
   assert.ok(description.includes("game or native UI"));
   assert.ok(description.includes("Picks the tool from the code instead of asking"));
-  assert.ok(description.includes("a page that already has UI code is drawn from that code with OpenPencil"));
+  assert.ok(description.includes("a page that already has UI code is drawn from that code with OP Studio"));
   assert.ok(description.includes("never converted from Stitch''s HTML"));
 });
 
@@ -61,7 +61,7 @@ test("a visual spec is written from the reference and handed to non-web code by 
   assert.ok(skill.includes("only the words go to Stitch"));
   assert.ok(skill.includes("A component sheet is product UI, not a legend"));
   assert.ok(skill.includes("Draw nothing else in Stitch"));
-  assert.ok(skill.includes("**The screens, in OpenPencil.**"));
+  assert.ok(skill.includes("**The screens, in OP Studio.**"));
   assert.ok(skill.includes("structure, fields, and data from the code; colours, type, and frames from `DESIGN.md`"));
   assert.ok(skill.includes("never convert that HTML into UI code"));
   assert.ok(skill.includes("one constant per token"));
@@ -82,9 +82,10 @@ test("routes each tool to a reference that exists", () => {
   }
 });
 
-test("OpenPencil route drives the editor with the app-bundled op command line", () => {
-  assert.ok(openpencil.includes("OP=/Applications/OpenPencil.app/Contents/MacOS/op"));
-  assert.ok(openpencil.includes("OPENPENCIL_DESKTOP_BIN"));
+test("OP Studio route drives the editor with the app-bundled op command line", () => {
+  assert.ok(openpencil.includes('OP="/Applications/OP Studio.app/Contents/MacOS/op"'));
+  assert.ok(openpencil.includes('export OPENPENCIL_DESKTOP_BIN="/Applications/OP Studio.app/Contents/MacOS/openpencil-desktop"'));
+  assert.ok(!/OpenPencil\.app/.test(openpencil), "no path to the app under its old name");
   assert.ok(openpencil.includes('"$OP" start --headless --file'));
   assert.ok(openpencil.includes('"$OP" design @build.js'));
   assert.ok(openpencil.includes('"$OP" export --item <id>'));
@@ -92,7 +93,7 @@ test("OpenPencil route drives the editor with the app-bundled op command line", 
   assert.ok(!/Require version/.test(openpencil), "no version gate on the bundled CLI");
 });
 
-test("OpenPencil design reference is bundled verbatim and pinned by hash", () => {
+test("OP Studio design reference is bundled verbatim and pinned by hash", () => {
   const match = openpencil.match(/SHA-256: `([0-9a-f]{64})`/);
   assert.ok(match, "openpencil.md records the SHA-256 of the bundled reference");
   const bundled = fs.readFileSync(path.join(skillDir, "references", "openpencil-design.md"));
@@ -100,11 +101,11 @@ test("OpenPencil design reference is bundled verbatim and pinned by hash", () =>
   assert.strictEqual(digest, match[1]);
 });
 
-test("OpenPencil editor is closed while drawing and opened without asking when done", () => {
+test("OP Studio editor is closed while drawing and opened without asking when done", () => {
   assert.ok(openpencil.includes("Close a running editor"));
-  assert.ok(openpencil.includes("Open OpenPencil, no question"));
-  assert.ok(!openpencil.includes("Ask before opening OpenPencil"));
-  assert.ok(skill.includes("When the boards are done, open them without asking: OpenPencil opens the saved `.op`"));
+  assert.ok(openpencil.includes("Open OP Studio, no question"));
+  assert.ok(!openpencil.includes("Ask before opening OP Studio"));
+  assert.ok(skill.includes("When the boards are done, open them without asking: OP Studio opens the saved `.op`"));
   assert.ok(stitch.includes("open \"https://stitch.withgoogle.com/projects/<projectId>\"` without asking"));
 });
 
@@ -124,7 +125,7 @@ test("large modules group boards into pages and each issue gets its own page", (
   assert.ok(skill.includes("never add boards to a page that predates the task"));
 });
 
-test("OpenPencil route draws one page per run and writes back only this task's pages", () => {
+test("OP Studio route draws one page per run and writes back only this task's pages", () => {
   assert.ok(openpencil.includes('"pages": [{ "id", "name", "children": [boards] }]'), "documents the page format of the .op file");
   assert.ok(openpencil.includes('"$OP" design @/tmp/<feature>-<page id>.js --page <page id>'));
   assert.ok(openpencil.includes("replace the `children` of this task's pages"));
@@ -155,7 +156,7 @@ test("Stitch route keeps the product's look and every screen in the repo", () =>
 
 test("Stitch route draws only a new project's first screens and a visual spec's component sheet", () => {
   assert.ok(stitch.includes("This route draws two things only"));
-  assert.ok(stitch.includes("A page that already has UI code is drawn with OpenPencil"));
+  assert.ok(stitch.includes("A page that already has UI code is drawn with OP Studio"));
   assert.ok(stitch.includes("Never write `DESIGN.md` from an existing page's code for Stitch"));
   assert.ok(stitch.includes("| Approved screens → `DESIGN.md` | `stitch-design-md` |"));
   for (const gone of ["stitch-code-to-design", "stitch-extract-design-md", "stitch-extract-static-html", "stitch-shadcn-ui"]) {

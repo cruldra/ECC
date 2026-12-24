@@ -1,6 +1,6 @@
 ---
 name: writing-code-comments
-description: 'Use when writing or editing code comments or docstrings in any language. Does one thing: read the given code and write its comment; never decides whether a comment should exist, never deletes a comment, never changes code. Explains code the Feynman way, in one plain sentence a newcomer understands; when rewriting, ignores the old comment and writes from the code; checks every comment against every rule before finishing. Comments follow Kotlin KDoc Markdown: backticks, `[Name]` and `[plain name](repo/path#Symbol)` links, `@param` / `@return` / `@throws`; never reST, Google-style `Args`, Javadoc HTML, or JSDoc `{Type}`. Doc comments on front-end components embed their own picture from the OpenPencil prototype: the page dimmed except the nodes marked `<path>#<Component>`, which the bundled script exports to exports/<board>--<Component>.png. Also covers Chinese name marks (`Comment("…")`, `# @Comment 名字`) for the code-reading preview, which calls it as `<path>:<start>-<end>` and takes only the comment body.'
+description: 'Use when writing or editing code comments or docstrings in any language. Does one thing: read the given code and write its comment; never decides whether a comment should exist, never deletes a comment, never changes code. Explains code the Feynman way, in one plain sentence a newcomer understands; when rewriting, ignores the old comment and writes from the code; checks every comment against every rule before finishing. Comments follow Kotlin KDoc Markdown: backticks, `[Name]` and `[plain name](repo/path#Symbol)` links, `@param` / `@return` / `@throws`; never reST, Google-style `Args`, Javadoc HTML, or JSDoc `{Type}`. Doc comments on front-end components embed their own picture from the OP Studio prototype: the page dimmed except the nodes marked `<path>#<Component>`, which the bundled script exports to exports/<board>--<Component>.png. Also covers Chinese name marks (`Comment("…")`, `# @Comment 名字`) for the code-reading preview, which calls it as `<path>:<start>-<end>` and takes only the comment body.'
 argument-hint: '<path>:<start>-<end>'
 ---
 
@@ -22,7 +22,7 @@ When the arguments start with `<path>:<start>-<end>`, the call comes from the co
   - **A new comment**, when the range has neither. The preview adds a doc comment to a declaration that takes one: a docstring for a Python function or class, `/** */` for a TypeScript or JavaScript function, class, enum, constant, or variable, `///` for a Rust item. Anything else gets a plain line comment (`#` or `//`). Write that kind.
   - A file-header comment stays a file-header comment.
 - A front-end component's doc comment carries its own picture, as in Front-End Components. Embed the PNG the export script writes under `docs/prototype/<feature>/openpencil/exports/`.
-- Your tools: Read, Grep, and Glob in the working directories; Bash for OpenPencil's `op` and for `uv run ${CLAUDE_SKILL_DIR}/scripts/export-component.py`; Write and Edit only under `docs/prototype/<feature>/openpencil/`. Everything else is refused: no source file can be changed and no other command runs. Do not look for a way around it.
+- Your tools: Read, Grep, and Glob in the working directories; Bash for OP Studio's `op` and for `uv run ${CLAUDE_SKILL_DIR}/scripts/export-component.py`; Write and Edit only under `docs/prototype/<feature>/openpencil/`. Everything else is refused: no source file can be changed and no other command runs. Do not look for a way around it.
 - Write it in Chinese. Code names, parameter names, literals, and links stay as they are in the code.
 - Write the comment and nothing else: no Chinese name marks (`@Comment`), no code changes.
 - The answer is the comment body only: no `#`, `//`, `/* */`, `/** */`, leading ` * `, or `"""`, no indentation added around the body, no outer code fence, nothing before or after it. Fenced `mermaid` blocks inside the body are required for complex flows; preserve their fences, line breaks, and diagram indentation. The preview puts it in the `body` field of its structured output and writes it into the file with the right comment syntax.
@@ -191,7 +191,7 @@ A product, library, framework, service, protocol, or standard a comment names li
 
 ## Front-End Components: Show What It Looks Like
 
-A front-end component's doc comment embeds a picture of the component, right after the summary sentence. The reader sees at a glance which part of the screen the code draws: the page from its OpenPencil prototype, dimmed except for this component, which is framed and tagged with its name.
+A front-end component's doc comment embeds a picture of the component, right after the summary sentence. The reader sees at a glance which part of the screen the code draws: the page from its OP Studio prototype, dimmed except for this component, which is framed and tagged with its name.
 
 ```tsx
 /**
@@ -217,7 +217,7 @@ export function SiteNav() {
 
 ### Drawing With `op`
 
-Drive `op` the way the `ui-prototyping` skill does: read its [OpenPencil route](../ui-prototyping/references/openpencil.md) and the design reference it bundles, then follow steps 1 to 7 with these changes:
+Drive `op` the way the `ui-prototyping` skill does: read its [OP Studio route](../ui-prototyping/references/openpencil.md) and the design reference it bundles, then follow steps 1 to 7 with these changes:
 
 - The files live at `docs/prototype/<feature>/openpencil/`: `build.js`, `<feature>.op`, and `exports/`. Never a temporary directory.
 - Run `op status` first. An editor that is already running is not yours: it may be the user's or another session's, and `op start` only hands it back, whatever it has open. Do not stop it, and do not delete, design, or save in it. Export from it only when `op get --depth 1` lists this prototype's boards and no rebuild is needed; otherwise ask the user to close it, or, called from the preview, leave the picture out. `op stop` only an editor you started.
@@ -226,8 +226,8 @@ Drive `op` the way the `ui-prototyping` skill does: read its [OpenPencil route](
 - Skip step 8. Do not open the drawing in the editor.
 
 ```bash
-OP=/Applications/OpenPencil.app/Contents/MacOS/op
-export OPENPENCIL_DESKTOP_BIN=/Applications/OpenPencil.app/Contents/MacOS/openpencil-desktop
+OP="/Applications/OP Studio.app/Contents/MacOS/op"
+export OPENPENCIL_DESKTOP_BIN="/Applications/OP Studio.app/Contents/MacOS/openpencil-desktop"
 "$OP" status                          # already running: not yours, see above
 "$OP" start --headless --file "$PWD/docs/prototype/<feature>/openpencil/<feature>.op" > /tmp/openpencil-start.log 2>&1 &
 "$OP" get --depth 1
@@ -248,7 +248,7 @@ After a new drawing, look at the pictures and fix `build.js` until the page matc
 
 Called with a code range, every Bash command is checked as written, so the commands above change:
 
-- Call `op` by its full path and the script as `uv run ${CLAUDE_SKILL_DIR}/scripts/export-component.py`, one command per Bash call: no shell variables, `export`, redirects, `&`, `&&`, or `;`. This `op` finds the desktop app next to it without `OPENPENCIL_DESKTOP_BIN`. `op start --headless` returns as soon as the editor is up.
+- Call `op` by its full path in double quotes, because the path holds a space, and the script as `uv run ${CLAUDE_SKILL_DIR}/scripts/export-component.py`, one command per Bash call: no shell variables, `export`, redirects, `&`, `&&`, or `;`. This `op` finds the desktop app next to it without `OPENPENCIL_DESKTOP_BIN`. `op start --headless` returns as soon as the editor is up.
 - Write `build.js` with the Write tool at `docs/prototype/<feature>/openpencil/build.js`, or Edit it there to add markers. The `.op` stays in that directory. Leave both.
 - Node does not run here: instead of trying `build.js` under Node first, check that `op design` printed one root id for each board. With the markers already in place, do not run `op design`.
 - Every repo path is relative to the repository root, as in the commands below. No absolute path besides the script's, no `$PWD`, and no `cd`. Do not copy the `$PWD` examples from Drawing With `op`.
@@ -256,26 +256,26 @@ Called with a code range, every Bash command is checked as written, so the comma
 Markers already in place:
 
 ```bash
-/Applications/OpenPencil.app/Contents/MacOS/op status
-/Applications/OpenPencil.app/Contents/MacOS/op start --headless --file docs/prototype/<feature>/openpencil/<feature>.op
-/Applications/OpenPencil.app/Contents/MacOS/op get --depth 1
+"/Applications/OP Studio.app/Contents/MacOS/op" status
+"/Applications/OP Studio.app/Contents/MacOS/op" start --headless --file docs/prototype/<feature>/openpencil/<feature>.op
+"/Applications/OP Studio.app/Contents/MacOS/op" get --depth 1
 uv run ${CLAUDE_SKILL_DIR}/scripts/export-component.py docs/prototype/<feature>/openpencil desktop <path>#<Component>
-/Applications/OpenPencil.app/Contents/MacOS/op stop
+"/Applications/OP Studio.app/Contents/MacOS/op" stop
 ```
 
 New or changed `build.js`:
 
 ```bash
-/Applications/OpenPencil.app/Contents/MacOS/op status
-/Applications/OpenPencil.app/Contents/MacOS/op start --headless --file docs/prototype/<feature>/openpencil/<feature>.op
-/Applications/OpenPencil.app/Contents/MacOS/op get --depth 1
-/Applications/OpenPencil.app/Contents/MacOS/op delete <id>
-/Applications/OpenPencil.app/Contents/MacOS/op design @docs/prototype/<feature>/openpencil/build.js
-/Applications/OpenPencil.app/Contents/MacOS/op design:refine --root-id <id>
-/Applications/OpenPencil.app/Contents/MacOS/op layout --depth 2
-/Applications/OpenPencil.app/Contents/MacOS/op save docs/prototype/<feature>/openpencil/<feature>.op
+"/Applications/OP Studio.app/Contents/MacOS/op" status
+"/Applications/OP Studio.app/Contents/MacOS/op" start --headless --file docs/prototype/<feature>/openpencil/<feature>.op
+"/Applications/OP Studio.app/Contents/MacOS/op" get --depth 1
+"/Applications/OP Studio.app/Contents/MacOS/op" delete <id>
+"/Applications/OP Studio.app/Contents/MacOS/op" design @docs/prototype/<feature>/openpencil/build.js
+"/Applications/OP Studio.app/Contents/MacOS/op" design:refine --root-id <id>
+"/Applications/OP Studio.app/Contents/MacOS/op" layout --depth 2
+"/Applications/OP Studio.app/Contents/MacOS/op" save docs/prototype/<feature>/openpencil/<feature>.op
 uv run ${CLAUDE_SKILL_DIR}/scripts/export-component.py docs/prototype/<feature>/openpencil desktop <path>#<Component>
-/Applications/OpenPencil.app/Contents/MacOS/op stop
+"/Applications/OP Studio.app/Contents/MacOS/op" stop
 ```
 
 ## Before You Finish: Check Every Comment You Wrote

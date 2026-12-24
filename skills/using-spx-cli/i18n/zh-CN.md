@@ -2,9 +2,9 @@
 name: using-spx-cli
 description: '当你需要在使用 spx CLI（superwork / superpowers-vscode 看板工作流）的 GitHub 或 Gitea 仓库中查看或创建工单、给工单发普通评论（可带附件）、更新其 spec/plan/prototype 标记、读取或合并工单的状态 JSON、查看或创建 PR，或发布 PR 审查评论时使用。涵盖 spx 如何根据 git origin 选择代码托管平台和凭据、隐藏的状态评论、spx 写入 <git common dir>/superwork/local-issue-state.json 而非工单的本机字段（会话 ID、配置文件路径、worktreePath、prDiffFile），以及 references/state-json.schema.json 中严格的字段 schema。'
 locale: zh-CN
-source_hash: 360784dd6504927513de57e8c8ab9a11f014e1748cb0ea001720cabbdfaa9d02
-translated_at: 2026-11-24T05:52:55Z
-translation_model: claude-opus-5-5
+source_hash: d003c78c69038fe8e8ddb800d0366374814bcecc95f3a0ca9e438a67749a1d69
+translated_at: 2026-12-24T06:38:58Z
+translation_model: claude-opus-5-6
 ---
 
 # 使用 spx CLI
@@ -88,7 +88,7 @@ spx 会在工单或 PR 正文的 HTML 注释行中保存元数据：
 <!-- spx:review=1 -->
 ```
 
-`issue marker` 会在原位替换该类型的现有标记；若不存在，则追加标记。其他标记保持不变。它还会将值合并到状态 JSON 中（`specFile` / `planFile` / `prototypeFile`，均为共享字段）。在发送任何请求之前，会根据 schema 中对应字段的模式检查该值：`specFile` 和 `planFile` 的格式类似 `dir/.../name.md`；`prototypeFile` 对 Figma 插件类似 `dir/.../manifest.json`，对 OpenPencil 画板类似 `dir/.../name.op`，看板按这个后缀选打开它的工具。
+`issue marker` 会在原位替换该类型的现有标记；若不存在，则追加标记。其他标记保持不变。它还会将值合并到状态 JSON 中（`specFile` / `planFile` / `prototypeFile`，均为共享字段）。在发送任何请求之前，会根据 schema 中对应字段的模式检查该值：`specFile` 和 `planFile` 的格式类似 `dir/.../name.md`；`prototypeFile` 对 Figma 插件类似 `dir/.../manifest.json`，对 OP Studio 画板类似 `dir/.../name.op`，看板按这个后缀选打开它的工具。
 
 ### 5. 命令
 

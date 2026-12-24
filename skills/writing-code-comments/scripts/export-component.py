@@ -25,7 +25,7 @@ import tempfile
 
 from PIL import Image, ImageDraw, ImageFont
 
-OP = os.environ.get("OPENPENCIL_CLI", "/Applications/OpenPencil.app/Contents/MacOS/op")
+OP = os.environ.get("OPENPENCIL_CLI", "/Applications/OP Studio.app/Contents/MacOS/op")
 MARK_SEPARATOR = " · "
 SCALE = 2
 SCREEN_HEIGHT = 900
