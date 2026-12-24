@@ -27,22 +27,23 @@ Agree the storyboard first: every step with its expected result ("click publish,
 
 ### 2. Record in segments
 
-Load the `agent-browser` skill. Use one headed session per actor (seller, admin, tester) at the same viewport, e.g. 1600x900. agent-browser records the page through screencast, so only page content is captured; the window may be covered but not minimized.
+Load the `agent-browser` skill. Use one session per actor (seller, admin, tester) at the same viewport, e.g. 1920x1080. The recorder takes the frames Chrome itself pushes, so only page content is captured and a headless session, which never gets in the user's way, records just as well.
 
 ```bash
 S=demo-seller
-scripts/rec.sh $S 01-login-and-build          # absolute path, .mkv, 15 fps, cursor; writes record_start
+scripts/rec.sh $S 01-login-and-build          # raw/01-login-and-build.mkv, 60 fps, drawn cursor; writes record_start
 scripts/watch.sh $S 01-login-and-build &      # run as a background task; exits (and notifies) if recording drops
 scripts/mark.sh "click publish"               # one mark per storyboard step into steps.tsv
 scripts/poll.sh $S "停止（连按两次 Esc）" 900    # wait while the agent works, then show the page
-scripts/rec.sh stop $S
+scripts/glide.sh $S 900                        # smooth scroll by 900 px
+scripts/rec.sh stop $S                        # encodes; prints the distinct frames in the busiest second
 ```
 
 Rules learned the hard way:
 
-- Always absolute paths: a relative path resolves against the agent-browser daemon's cwd and writes nothing, silently.
-- Always `.mkv` at 15 fps: an mp4 whose encoder aborts has no index and will not play; a cut-off mkv still plays. Lower fps keeps the encoder up under load.
-- The encoder can fall behind under load and agent-browser stops writing without telling you until `record stop`. `watch.sh` checks the ffmpeg process (file size is useless: recording is variable frame rate and a static page writes nothing for minutes) and restarts into `<name>-p2.mkv`.
+- **60 fps, and measured.** A client turned down a 15 fps video as too choppy. Before the first segment, record a few seconds of mouse movement and scrolling: `rec.sh stop` prints the distinct frames in the busiest second. Expect 50 to 60; under 30 do not start, find out what is loading the computer first. Do not go back to `agent-browser record`: asked for 60 it delivers 22 to 31 distinct frames and fills up with repeats, so the file's own frame rate proves nothing.
+- Give the 60 fps something to show. A scroll that jumps is one frame at any rate: scroll with `glide.sh`. The drawn cursor glides for up to 0.7 s, so `hover` the target, wait 0.7 s, then click; a plain `click` fires before the cursor has arrived.
+- Frames are written to `raw/<name>.frames/` as they arrive and encoded when the recording stops, so a recorder that dies loses nothing. `watch.sh` checks the recorder process (file size is useless: a static page sends no frames for minutes), encodes what is there and restarts into `<name>-p2.mkv`.
 - Stop recording whenever the user must act (a one-time identity check the platform cannot skip, a decision) and start a new segment after. If any step fails, stop and report the cause before going on.
 - Blur before personal data can appear: CSS on inputs (`agent-browser eval` injecting `<style>input[id^=verify-]{filter:blur(7px)!important}</style>`) and `blur-text.js` for text (`window.__BLUR_TERMS=[...]` in the same eval). Re-inject after every full page load. Anything that slipped through goes on the mask list with its time range.
 - A recording follows the tab it started in. A link that opens a new tab (an app's 打开 button) is not captured: close the new tab and `open` its URL in the recorded tab.
@@ -51,7 +52,7 @@ Rules learned the hard way:
 
 ### 3. Build the fact timeline
 
-Spawn subagents in parallel, one group of segments each, with the storyboard and `steps.tsv`. Each returns, per segment, `mm:ss` for every visible action and page change with the on-screen text, stretches marked `(可剪)` or `(可加速)`, and every frame range with unmasked personal data plus its pixel box. They sample one frame per second around actions (`scenes.sh` finds big changes but misses tab switches and typing) and must not touch `raw/` or the browser. A file whose recording was cut off needs `ffmpeg -i in.mkv -c copy out.mkv` first so it can seek.
+Spawn subagents in parallel, one group of segments each, with the storyboard and `steps.tsv`. Each returns, per segment, `mm:ss` for every visible action and page change with the on-screen text, stretches marked `(可剪)` or `(可加速)`, and every frame range with unmasked personal data plus its pixel box. They sample one frame per second around actions (`scenes.sh` finds big changes but misses tab switches and typing) and must not touch `raw/` or the browser.
 
 ### 4. Write the voiceover script
 
@@ -95,6 +96,8 @@ What the first video settled on: IndexTTS-2.5 on a Colab L4, cloning a 13-second
 }
 ```
 
+The video is 1600x900 at 60 fps unless `"size"` and `"fps"` say otherwise; set `"size"` to the viewport you recorded.
+
 A mask is `[segment number, raw start s, raw end s, x, y, w, h]` on the recording's pixels. Measure boxes on full-size frames, and run each mask until the page actually changes (check the switch frame by frame): a mask that ends half a second early shows the name.
 
 ```bash
@@ -133,6 +136,7 @@ Between two lines the footage is sped up if it is longer than the narration and 
 
 ## Before You Finish
 
+- The recordings had at least 30, normally 50 to 60, distinct frames in their busiest second.
 - The project lives in a long-term folder; `raw/` is read-only and backed up.
 - There is one finished video, not one per audience, unless the user asked for separate ones.
 - Every line that names something on the page has its highlight, and every box was looked at in the preview sheets.

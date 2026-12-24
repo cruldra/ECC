@@ -123,7 +123,7 @@ class Config:
         self.out = self._path(d.get("out_dir", "out"))
         self.name = d.get("name", "final")
         self.w, self.h = d.get("size", [1600, 900])
-        self.fps = d.get("fps", 30)
+        self.fps = d.get("fps", 60)
         self.kicker = d.get("kicker", "")
         self.title_secs = d.get("title_secs", 2.5)
         self.font = d.get("font", "Hiragino Sans GB")

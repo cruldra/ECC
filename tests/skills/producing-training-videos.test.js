@@ -49,8 +49,8 @@ test('keeps the sections in order', () => {
 
 test('keeps the recording rules that lost footage before', () => {
   assert.ok(body.includes('never a repo `tmp/`'), 'project folder must be long-term');
-  assert.ok(body.includes('Always absolute paths'));
-  assert.ok(body.includes('Always `.mkv` at 15 fps'));
+  assert.ok(body.includes('**60 fps, and measured.**'), 'a 15 fps video was turned down as choppy');
+  assert.ok(!/at 15 fps|15 fps,/.test(body));
   assert.ok(body.includes('file size is useless'), 'watchdog must not rely on file size');
   assert.ok(body.includes('Stop recording whenever the user must act'));
   assert.ok(body.includes('same-named `.srt`'), 'subtitle files must stay out of out/');
@@ -65,42 +65,95 @@ test('voiceover reference fixes the line format and the misread-word lesson', ()
 });
 
 test('shell scripts parse and are executable', () => {
-  for (const f of ['rec.sh', 'watch.sh', 'mark.sh', 'poll.sh', 'scenes.sh']) {
+  for (const f of ['rec.sh', 'watch.sh', 'mark.sh', 'poll.sh', 'scenes.sh', 'glide.sh']) {
     const p = path.join(scripts, f);
     assert.ok(fs.statSync(p).mode & 0o111, `${f} must be executable`);
     const r = run('bash', ['-n', p]);
     assert.strictEqual(r.status, 0, `${f}: ${r.stderr}`);
   }
-  const js = run(process.execPath, ['--check', path.join(scripts, 'blur-text.js')]);
-  assert.strictEqual(js.status, 0, js.stderr);
+  for (const f of ['blur-text.js', 'cursor.js', 'record.mjs']) {
+    const js = run(process.execPath, ['--check', path.join(scripts, f)]);
+    assert.strictEqual(js.status, 0, js.stderr);
+  }
 });
 
-test('rec.sh starts part 1 and restarts into -p2 against a stub agent-browser', () => {
+// Stands in for agent-browser and for `node record.mjs`: the fake recorder runs until SIGTERM and then "encodes".
+function fakeRecorder() {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ptv-rec-'));
   const bin = path.join(tmp, 'bin');
   fs.mkdirSync(bin);
-  const log = path.join(tmp, 'calls.log');
-  fs.writeFileSync(path.join(bin, 'agent-browser'), `#!/bin/bash\necho "$@" >> "${log}"\n`, { mode: 0o755 });
-  const env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, VIDEO_DIR: tmp };
+  fs.writeFileSync(path.join(bin, 'agent-browser'), '#!/bin/bash\necho "ws://stub/$4"\n', { mode: 0o755 });
+  const node = `#!/bin/bash
+echo "$@" >> "${path.join(tmp, 'calls.log')}"
+if [ "$2" = --encode ]; then echo video > "$3"; echo "saved $3"; exit 0; fi
+mkdir -p "\${3%.mkv}.frames"
+date +%s > "\${3%.mkv}.frames/start"
+trap 'echo video > "$3"; echo "saved $3: 9 frames"; exit 0' TERM
+while true; do sleep 0.05; done
+`;
+  fs.writeFileSync(path.join(bin, 'node'), node, { mode: 0o755 });
+  return { tmp, env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, VIDEO_DIR: tmp, WATCH_INTERVAL: '0.2' } };
+}
+
+test('rec.sh records a segment, never overwrites one, and stops cleanly', () => {
+  const { tmp, env } = fakeRecorder();
+  const rec = args => run('bash', [path.join(scripts, 'rec.sh'), ...args], { env, timeout: 20000 });
   try {
-    const first = run('bash', [path.join(scripts, 'rec.sh'), 'demo', '01-login'], { env });
-    assert.strictEqual(first.status, 0, `part 1 exited ${first.status}: ${first.stderr}`);
-    const second = run('bash', [path.join(scripts, 'rec.sh'), 'demo', '01-login', '2'], { env });
-    assert.strictEqual(second.status, 0, `part 2 exited ${second.status}: ${second.stderr}`);
-    const calls = fs.readFileSync(log, 'utf8');
-    assert.ok(calls.includes(`record start ${path.join(tmp, 'raw', '01-login.mkv')}`), calls);
-    assert.ok(calls.includes(`record restart ${path.join(tmp, 'raw', '01-login-p2.mkv')}`), calls);
-    const steps = fs.readFileSync(path.join(tmp, 'steps.tsv'), 'utf8');
-    assert.ok(steps.includes('# 01-login.mkv') && steps.includes('# 01-login-p2.mkv'), steps);
+    const first = rec(['demo', '01-login']);
+    assert.strictEqual(first.status, 0, `start exited ${first.status}: ${first.stderr}`);
+    const stop = rec(['stop', 'demo']);
+    assert.strictEqual(stop.status, 0, stop.stderr);
+    assert.ok(stop.stdout.includes('9 frames'), 'stop shows what the recorder measured');
+    assert.ok(fs.existsSync(path.join(tmp, 'raw', '01-login.mkv')));
+    assert.notStrictEqual(rec(['demo', '01-login']).status, 0, 'a finished segment must not be overwritten');
+    assert.notStrictEqual(rec(['stop', 'demo']).status, 0, 'nothing is recording any more');
+    assert.ok(fs.readFileSync(path.join(tmp, 'steps.tsv'), 'utf8').includes('# 01-login.mkv'));
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 });
 
-test('watchdog watches the encoder process, not the file size', () => {
-  const watch = fs.readFileSync(path.join(scripts, 'watch.sh'), 'utf8');
-  assert.ok(watch.includes('pgrep -f "ffmpeg.*$BASE"'));
-  assert.ok(!watch.includes('stat -f'), 'file size checks give false alarms on static pages');
+test('watch.sh saves what a dead recorder left and goes on in part 2', () => {
+  const { tmp, env } = fakeRecorder();
+  try {
+    assert.strictEqual(run('bash', [path.join(scripts, 'rec.sh'), 'demo', '01-login'], { env, timeout: 20000 }).status, 0);
+    process.kill(Number(fs.readFileSync(path.join(tmp, '.rec-demo'), 'utf8').split('\n')[0]), 'SIGKILL');
+    const watch = run('bash', [path.join(scripts, 'watch.sh'), 'demo', '01-login'], { env, timeout: 20000 });
+    assert.strictEqual(watch.status, 3, watch.stderr);
+    const calls = fs.readFileSync(path.join(tmp, 'calls.log'), 'utf8');
+    assert.ok(calls.includes(`--encode ${path.join(tmp, 'raw', '01-login.mkv')}`), calls);
+    assert.ok(fs.readFileSync(path.join(tmp, '.rec-demo'), 'utf8').includes('01-login-p2.mkv'));
+    assert.strictEqual(run('bash', [path.join(scripts, 'rec.sh'), 'stop', 'demo'], { env, timeout: 20000 }).status, 0);
+    const idle = run('bash', [path.join(scripts, 'watch.sh'), 'demo', '01-login', '2'], { env, timeout: 20000 });
+    assert.strictEqual(idle.status, 0, 'an intended stop is not a dropped recording');
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('record.mjs --encode turns leftover frames into a video and reports the real frame rate', () => {
+  if (run('ffmpeg', ['-version']).status !== 0) {
+    console.log('    (ffmpeg not found, skipped)');
+    return;
+  }
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ptv-enc-'));
+  try {
+    const frames = path.join(tmp, 'a.frames');
+    fs.mkdirSync(frames);
+    const made = run('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'testsrc=s=64x48:r=30:d=0.5', path.join(frames, '%06d.jpg')]);
+    assert.strictEqual(made.status, 0, made.stderr);
+    const files = fs.readdirSync(frames).sort();
+    fs.writeFileSync(path.join(frames, 'times.tsv'), files.map((f, i) => `${1000.1 + i / 30}\t${f}\n`).join('') + '1000.9\tmissing.jpg\n');
+    fs.writeFileSync(path.join(frames, 'start'), '1000');
+    const out = path.join(tmp, 'a.mkv');
+    const r = run(process.execPath, [path.join(scripts, 'record.mjs'), '--encode', out]);
+    assert.strictEqual(r.status, 0, r.stderr);
+    assert.ok(r.stdout.includes(`${files.length} frames, ${files.length} in the busiest second`), r.stdout);
+    assert.ok(fs.statSync(out).size > 0);
+    assert.ok(!fs.existsSync(frames), 'frames are removed once the video exists');
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
 });
 
 test('keeps the two delivery rules: one video, and highlight what a line talks about', () => {
