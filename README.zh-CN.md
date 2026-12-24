@@ -80,7 +80,7 @@
 
 ## 最新动态
 
-### v2.2.108 — OpenPencil 改名为 OP Studio，技能跟着换：`ui-prototyping`、`writing-code-comments`、`using-spx-cli` 和 7 个 stitch 技能里的产品名改成 OP Studio，命令行路径改成 `/Applications/OP Studio.app/Contents/MacOS/op`（路径带空格，命令里都加了引号），`export-component.py` 的默认路径同步更新。`docs/prototype/<功能>/openpencil/` 目录、`.op` 文件和 `OPENPENCIL_*` 环境变量不变，原有原型照常可用；说「用 openpencil 画」或「用 op studio 画」都会触发。
+### v2.2.109 — OpenPencil 改名为 OP Studio，技能跟着换：`ui-prototyping`、`writing-code-comments`、`using-spx-cli` 和 7 个 stitch 技能里的产品名改成 OP Studio，命令行路径改成 `/Applications/OP Studio.app/Contents/MacOS/op`（路径带空格，命令里都加了引号），`export-component.py` 的默认路径同步更新。`docs/prototype/<功能>/openpencil/` 目录、`.op` 文件和 `OPENPENCIL_*` 环境变量不变，原有原型照常可用；说「用 openpencil 画」或「用 op studio 画」都会触发。
 
 ### v2.2.108 — `gpt-image` 能保存以链接返回的图片：Seedream 等模型不给 base64、只给图片链接，脚本现在会把图下载到指定路径。
 

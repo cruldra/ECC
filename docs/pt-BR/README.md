@@ -79,7 +79,7 @@ Este repositório contém apenas o código. Os guias explicam tudo.
 
 ## O Que Há de Novo
 
-### v2.2.108 — OpenPencil is now called OP Studio, and the skills follow: `ui-prototyping`, `writing-code-comments`, `using-spx-cli` and the 7 stitch skills use the new product name and the new CLI path `/Applications/OP Studio.app/Contents/MacOS/op` (it contains a space, so every command quotes it), and `export-component.py` defaults to it. The `docs/prototype/<feature>/openpencil/` directories, `.op` files and `OPENPENCIL_*` environment variables keep their names, so existing prototypes still work; both 用 openpencil 画 and 用 op studio 画 trigger the skill.
+### v2.2.109 — OpenPencil is now called OP Studio, and the skills follow: `ui-prototyping`, `writing-code-comments`, `using-spx-cli` and the 7 stitch skills use the new product name and the new CLI path `/Applications/OP Studio.app/Contents/MacOS/op` (it contains a space, so every command quotes it), and `export-component.py` defaults to it. The `docs/prototype/<feature>/openpencil/` directories, `.op` files and `OPENPENCIL_*` environment variables keep their names, so existing prototypes still work; both 用 openpencil 画 and 用 op studio 画 trigger the skill.
 
 ### v2.2.108 — `gpt-image` now saves images returned as links: models such as Seedream answer with an image URL instead of base64 data, and the script downloads it to the requested path.
 
