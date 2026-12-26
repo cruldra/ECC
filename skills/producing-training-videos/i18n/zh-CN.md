@@ -2,8 +2,8 @@
 name: producing-training-videos
 description: '当需要在无人值守键盘和麦克风的情况下制作 Web 应用的录屏产品导览、培训或演示视频时使用：录培训视频, 录演示视频, 录屏给甲方, 操作视频, 产品教程视频, 配音, AI 配音, 加字幕, 打码, 剪辑成片。使用 agent-browser 在看门狗进程守护下将浏览器录制成防崩溃分段，录制期间实时模糊个人数据，在需要用户操作时暂停，通过子 Agent 构建逐秒事实时间线，按固定格式编写带时间戳的配音脚本，从试听样本中选择音色，最后渲染成片：画面自适应每句旁白（Agent 工作过程加速，短暂操作定格保持）、AI 旁白、烧录字幕与打码遮罩。附带录制、时间线与渲染脚本；渲染需要支持 libass 的 ffmpeg。脚本格式见 references/voiceover-script.md。摄像头拍摄与单张截图请使用其他方式（agent-browser）。'
 locale: zh-CN
-source_hash: 42c4c8fc543aafd05b918accfbfd7366925f3f69c79d4ba9ca76aa32c080fdc4
-translated_at: 2026-12-26T12:25:00Z
+source_hash: 5d8f8b5cc265822f8b141ee627491167daa966f48a9f6fe8dbab2c5d7b1a67e6
+translated_at: 2026-12-26T12:55:00Z
 translation_model: claude-opus-5-6
 ---
 
@@ -37,7 +37,7 @@ translation_model: claude-opus-5-6
 S=demo-seller
 scripts/rec.sh $S 01-login-and-build          # raw/01-login-and-build.mkv，60 fps，自绘光标；写入 record_start
 scripts/watch.sh $S 01-login-and-build &      # 作为后台任务运行；若录制中断则退出（并通知）
-scripts/mark.sh "click publish" [$S "#publish-btn"]  # 每个分镜步骤在 steps.tsv 中打一个标记（可选顺手记录 DOM 像素框）
+scripts/mark.sh "click publish" [$S "#publish-btn"]  # 记录步骤并把精确 CDP DOM 像素框写入 raw/<seg>.boxes.json（供 【框 … @click publish】 引用）
 scripts/poll.sh $S "停止（连按两次 Esc）" 900    # 在 Agent 运行期间等待，然后展示页面
 scripts/glide.sh $S 900                        # 平滑滚动 900 像素
 scripts/rec.sh stop $S                        # 合成视频；打印最忙那一秒有多少个不同画面
@@ -62,15 +62,16 @@ scripts/rec.sh stop $S                        # 合成视频；打印最忙那�
 
 遵循 `references/voiceover-script.md`：`# part` 章节标题、`## raw file` 分段标题，以及类似 `00:04 这里我们登录下(对应ui点登录)` 的行格式。在撰写其余部分之前，先请用户提供一两句符合其说话风格的示例台词。写完后提交文件供审阅。
 
-**讲到哪里，就高亮哪里。** 只要一句台词提到页面上的某个东西（按钮、输入框、表格、弹窗），就在句末加一个 `【框 …】` 标记：渲染时会给那一块加上橙色粗框，并把其余部分压暗，观众不用自己找。用屏幕上的文字指明位置，没有文字时用像素坐标：
+**讲到哪里，就高亮哪里。** 只要一句台词提到页面上的某个东西（按钮、输入框、表格、弹窗），就在句末加一个 `【框 …】` 标记：渲染时会给那一块加上橙色粗框，并把其余部分压暗，观众不用自己找。**所有高亮框都直接来自 CDP DOM 几何坐标，不再使用 OCR**：`record.mjs` 通过 CDP 附着在页面上，会自动把每次点击元素的精确视口像素框记进 `raw/<segment>.boxes.json`；`mark.sh "<name>" $S "<css-selector>"` 也能将任意单元素或多元素 CSS 选择器合并框（`querySelectorAll`）写入同一文件。文案里直接用 `@click` 或 `@<name>` 引用（调整已有素材时也可以直接写 `坐标 x1,y1,x2,y2`）：
 
 ```markdown
-00:05.5 这里是所有赛事，点右上角新建赛事(对应ui点新建赛事)【框 00:05.6–00:07.5 新建赛事】
+00:05.5 这里是所有赛事，点右上角新建赛事(对应ui点新建赛事)【框 00:05.6–00:07.5 @click】
+00:09.5 看这张卡：线上未配额度立刻默认封闭(对应ui线上会员态卡片)【框 00:09.6–00:11.6 @线上会员态卡片】
 ```
 
 - 标记的结束时间放在点击之前。画面会停在框住的位置，等这句快讲完才继续；不这样等，旁白还在讲该看哪里，画面就已经点下去了。
 - 如果一句讲的是点击之后的事（打开的抽屉、正在输入的文字），加上 `【跟】`，让画面接着往下走，不停下来等。
-- 框住这句话讲的整个对象：连同标签的输入框、整个弹窗、整排数字。只框一个词很难注意到。录制时可给 `mark.sh` 传入会话名与 CSS 选择器，直接把真实 DOM 像素框 `坐标 x1,y1,x2,y2` 记进 `steps.tsv`，避免录完再靠 OCR 猜容器边框。
+- 框住这句话讲的整个对象：连同标签的输入框、整个弹窗、整排数字。只框一个词很难注意到。录制时给 `mark.sh` 传入会话名与 CSS 选择器（多张卡片或多行表格直接用逗号分隔选择器），把精确 DOM 合并框直接存进 `.boxes.json`。
 - 只有讲整个页面，或讲的内容不在屏幕上时，才不加标记。
 
 ### 5. 选择音色
@@ -111,7 +112,7 @@ uv run scripts/render.py --part 1             # 仅渲染第一部分，用于�
 uv run scripts/render.py                      # 渲染全部 -> out/<name>.mp4（自带章节标记），字幕位于 work/render/
 ```
 
-渲染前逐张看预览总览图以及 `work/render/preview/crops/` 下的 1:1 带刻度裁剪图：文字规则可能匹配到页面别处的同一个词，或把整行左侧前缀切掉（加 `行` 选项保留整行 OCR 框），而且看着 800×450 缩略图手估像素坐标很容易偏 50 到 100 像素。标记里的文字不在屏幕上时，命令会报错退出并列出是哪几个；常见原因是鼠标正好挡住文字，这种框改用像素坐标。
+渲染前逐张看预览总览图以及 `work/render/preview/crops/` 下的 1:1 带刻度裁剪图：看着 800×450 缩略图手估像素坐标很容易偏 50 到 100 像素，而 1:1 裁剪图在四周标有精确的 100 像素刻度。若有 `@<name>` 在 `.boxes.json` 中不存在，命令会报错退出并列出全部可用名称。
 
 地址会变动的接口（例如临时隧道后的 GPU 虚拟机）应改为环境变量配置：把 `base_url` 替换为 `"base_url_env": "TTS_BASE_URL"`，并在渲染前导出该变量。单卡自托管 TTS（如 Colab T4 上的 IndexTTS-2.5）务必在 `tts` 下配置 `"concurrency": 1`，避免多路并发在单卡锁前排队超时。
 

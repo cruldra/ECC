@@ -1,7 +1,8 @@
-"""Find the part of the page a script line talks about, and draw the frame that points at it.
+"""Resolve CDP-captured DOM highlight boxes and draw the spotlight frame around them.
 
-Loaded by `render.py` only when the script carries `【框 …】` marks. Needs Pillow; finding a box by the words on
-screen also needs `ocrmac` (macOS). Elsewhere, give the box as `坐标 x1,y1,x2,y2`.
+Loaded by `render.py` only when the script carries `【框 …】` marks. Needs Pillow only (no OCR).
+Every highlight uses deterministic pixel coordinates from CDP DOM capture (`raw/<segment>.boxes.json`
+via `@<name>` or `@click`) or explicit `坐标 x1,y1,x2,y2`.
 """
 
 from __future__ import annotations
@@ -16,16 +17,6 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 ORANGE = (255, 122, 26)
 Box = tuple[int, int, int, int]
-
-
-def advance(text: str) -> float:
-    """Rough printed width in CJK characters, enough to place a word inside a longer run of text."""
-    return sum(1.0 if ord(c) > 0x2E80 else 0.55 for c in text)
-
-
-def normal(text: str) -> str:
-    """Text as it is compared: OCR is unsure about spaces, dots, asterisks and the width of parentheses."""
-    return re.sub(r"[\s·•*＊]", "", text).replace("(", "（").replace(")", "）")
 
 
 class Locator:
@@ -44,88 +35,66 @@ class Locator:
                             "-frames:v", "1", str(out)], check=True)
         return out
 
-    def texts(self, image: Path) -> list[tuple[str, float, float, float, float]]:
-        cached = image.with_suffix(".json")
-        if not cached.exists():
-            try:
-                from ocrmac import ocrmac
-            except ImportError as e:
-                raise SystemExit("finding a box by its words needs ocrmac (macOS): run `uv run render.py`, "
-                                 "or write the box as 坐标 x1,y1,x2,y2") from e
-            w, h = Image.open(image).size
-            found = ocrmac.OCR(str(image), language_preference=["zh-Hans", "en-US"]).recognize()
-            cached.write_text(json.dumps([[s, x * w, (1 - y - bh) * h, (x + bw) * w, (1 - y) * h]
-                                          for s, _, (x, y, bw, bh) in found], ensure_ascii=False), encoding="utf-8")
-        return json.loads(cached.read_text(encoding="utf-8"))
-
-    def find(self, src: Path, t0: float, t1: float, rule: str) -> tuple[Box, tuple[int, int]]:
-        """The box and the recording's size; tries several moments, because the cursor often covers the words it clicks."""
-        miss: LookupError | None = None
-        for t in (t1, t0, (t0 + t1) / 2, t0 + (t1 - t0) / 4):
-            image = self.frame(src, round(t, 2))
-            try:
-                return self.box(image, rule), Image.open(image).size
-            except LookupError as e:
-                miss = e
-        raise LookupError(f"{src.name} {t0:.1f}-{t1:.1f}s: {miss}")
-
-    def box(self, image: Path, rule: str) -> Box:
-        if m := re.fullmatch(r"坐标 (\d+),(\d+),(\d+),(\d+)", rule):
-            return tuple(int(v) for v in m.groups())
-        w, h = Image.open(image).size
-        words, *options = rule.split()
-        nth, full_line = 1, False
-        xlo, xhi, ylo, yhi = 0, w, 0, h
-        pad, edge = {"l": 14, "t": 12, "r": 14, "b": 12}, {}
-        for o in options:
-            m = re.fullmatch(r"(末|行)|(#|x>|x<|y>|y<|[ltrbLTRB])(\d+)", o)
-            if not m:
-                raise SystemExit(f"unknown option {o!r} in 【框 … {rule}】")
-            kind, n = m.group(1) or m.group(2), int(m.group(3) or 0)
-            if kind == "末":
-                nth = 0
-            elif kind == "行":
-                full_line = True
-            elif kind == "#":
-                nth = n
-            elif kind == "x>":
-                xlo = n
-            elif kind == "x<":
-                xhi = n
-            elif kind == "y>":
-                ylo = n
-            elif kind == "y<":
-                yhi = n
-            elif kind in "LTRB":
+    @staticmethod
+    def _parse_adjustments(tokens: list[str]) -> tuple[list[str], dict[str, int], dict[str, int]]:
+        """Peel trailing `l/t/r/b` padding and `L/T/R/B` absolute-edge overrides off a rule."""
+        rest = list(tokens)
+        pad, edge = {"l": 0, "t": 0, "r": 0, "b": 0}, {}
+        while len(rest) > 1 and re.fullmatch(r"([ltrbLTRB])(\d+)", rest[-1]):
+            opt = rest.pop()
+            kind, n = opt[0], int(opt[1:])
+            if kind in "LTRB":
                 edge[kind] = n
             else:
                 pad[kind] = n
-        rects = []
-        for word in words.split("|"):
-            exact, word = word.startswith("="), normal(word.lstrip("="))
-            hits = []
-            for text, x1, y1, x2, y2 in self.texts(image):
-                text = normal(text)
-                at = text.find(word)
-                if at < 0 or (exact and text != word):
-                    continue
-                if full_line:
-                    left, right = x1, x2
-                else:
-                    unit = (x2 - x1) / (advance(text) or 1)
-                    left = x1 + advance(text[:at]) * unit
-                    right = left + advance(word) * unit
-                if xlo <= left and right <= xhi and ylo <= y1 and y2 <= yhi:
-                    hits.append((left, y1, right, y2))
-            hits.sort(key=lambda r: (round(r[1] / 12), r[0]))
-            if len(hits) < max(nth, 1):
-                raise LookupError(f"「{word}」 is not on screen")
-            rects.append(hits[nth - 1])
-        x1, y1 = min(r[0] for r in rects) - pad["l"], min(r[1] for r in rects) - pad["t"]
-        x2, y2 = max(r[2] for r in rects) + pad["r"], max(r[3] for r in rects) + pad["b"]
-        x1, y1 = edge.get("L", x1), edge.get("T", y1)
-        x2, y2 = edge.get("R", x2), edge.get("B", y2)
+        return rest, pad, edge
+
+    @staticmethod
+    def _apply_box(box: Box, pad: dict[str, int], edge: dict[str, int], size: tuple[int, int]) -> Box:
+        w, h = size
+        x1, y1, x2, y2 = box
+        x1, y1 = edge.get("L", x1 - pad["l"]), edge.get("T", y1 - pad["t"])
+        x2, y2 = edge.get("R", x2 + pad["r"]), edge.get("B", y2 + pad["b"])
         return int(max(x1, 5)), int(max(y1, 5)), int(min(x2, w - 5)), int(min(y2, h - 5))
+
+    def cdp_box(self, src: Path, t0: float, t1: float, rule: str, size: tuple[int, int]) -> Box:
+        """Resolve `@<name>` or `@click` from CDP-recorded `raw/<segment>.boxes.json`."""
+        boxes_path = src.with_suffix(".boxes.json")
+        if not boxes_path.exists():
+            raise LookupError(f"CDP boxes file not found: {boxes_path.name}")
+        data = json.loads(boxes_path.read_text(encoding="utf-8"))
+        head, pad, edge = self._parse_adjustments(rule.split())
+        key = " ".join(head)[1:].strip()
+        if key == "click":
+            clicks = data.get("clicks") or []
+            if not clicks:
+                raise LookupError(f"no CDP click boxes recorded in {boxes_path.name}")
+            target = min(clicks, key=lambda c: min(abs(c["t"] - t1), abs(c["t"] - t0)))
+            raw = tuple(int(v) for v in target["box"])
+        else:
+            named = data.get("named") or {}
+            if key not in named:
+                avail = ", ".join(sorted(named)) or "(none)"
+                raise LookupError(f"「@{key}」 not in {boxes_path.name}; available: {avail}")
+            raw = tuple(int(v) for v in named[key]["box"])
+        return self._apply_box(raw, pad, edge, size)
+
+    def find(self, src: Path, t0: float, t1: float, rule: str) -> tuple[Box, tuple[int, int]]:
+        """Resolve a CDP `@<name>` / `@click` rule or exact `坐标 x1,y1,x2,y2` box and the recording's size."""
+        size = Image.open(self.frame(src, round(t1, 2))).size
+        if rule.startswith("@"):
+            try:
+                return self.cdp_box(src, t0, t1, rule, size), size
+            except LookupError as e:
+                raise LookupError(f"{src.name} {t0:.1f}-{t1:.1f}s: {e}") from e
+        head, pad, edge = self._parse_adjustments(rule.split())
+        if m := re.fullmatch(r"坐标 (\d+),(\d+),(\d+),(\d+)", " ".join(head)):
+            raw = tuple(int(v) for v in m.groups())
+            return self._apply_box(raw, pad, edge, size), size
+        raise SystemExit(
+            f"unsupported highlight rule {rule!r} in {src.name} ({t0:.1f}-{t1:.1f}s); "
+            "use @click, @<name> from CDP boxes.json, or 坐标 x1,y1,x2,y2"
+        )
 
 
 def spotlight(box: Box, size: tuple[int, int]) -> Image.Image:

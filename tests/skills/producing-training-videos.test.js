@@ -160,8 +160,11 @@ test('keeps the two delivery rules: one video, and highlight what a line talks a
   assert.ok(body.includes('**One video.**'), 'the walkthrough must not be split by audience');
   assert.ok(body.includes('**Highlight what the line talks about.**'));
   assert.ok(body.includes('--preview'), 'boxes are checked on stills before rendering');
-  assert.ok(scriptRef.includes('【框 00:05.6–00:07.5 新建赛事】'));
+  assert.ok(scriptRef.includes('【框 00:05.6–00:07.5 @click】'));
+  assert.ok(scriptRef.includes('【框 00:00.8–00:01.6 @左侧分组导航】'));
   assert.ok(scriptRef.includes('【跟】'));
+  assert.ok(!fs.readFileSync(path.join(scripts, 'render.py'), 'utf8').includes('ocrmac'), 'OCR dependency must stay removed');
+  assert.ok(!fs.readFileSync(path.join(scripts, 'highlight.py'), 'utf8').includes('ocrmac'), 'highlight.py uses CDP DOM boxes only');
 });
 
 test('the zh-CN translation tracks the current SKILL.md', () => {
@@ -245,8 +248,8 @@ test('render.py keeps the highlight on the spot until the line is nearly over', 
       [
         '# Part one',
         '## 01-a.mkv',
-        '00:01 click the button(对应ui button)【框 00:01.5–00:02 Save|Cancel l20】【框 00:02.5–00:03 坐标 10,20,300,900】',
-        '00:05 watch what opens(对应ui drawer)【框 00:05–00:05.5 Open】【跟】',
+        '00:01 click the button(对应ui button)【框 00:01.5–00:02 @click l20】【框 00:02.5–00:03 坐标 10,20,300,900】',
+        '00:05 watch what opens(对应ui drawer)【框 00:05–00:05.5 @drawer】【跟】',
         '00:09 no box here(对应ui page)【00:09–00:12 加速】',
         ''
       ].join('\n')
@@ -280,7 +283,7 @@ print(json.dumps({"boxes": [ln.boxes for ln in lines[:2]], "follow": [ln.follow 
     assert.strictEqual(r.status, 0, r.stderr);
     const out = JSON.parse(r.stdout);
     assert.deepStrictEqual(out.boxes[0], [
-      [1.5, 2, 'Save|Cancel l20'],
+      [1.5, 2, '@click l20'],
       [2.5, 3, '坐标 10,20,300,900']
     ]);
     assert.strictEqual(out.text, 'click the button', 'marks are never read aloud');
@@ -296,27 +299,35 @@ print(json.dumps({"boxes": [ln.boxes for ln in lines[:2]], "follow": [ln.follow 
   }
 });
 
-test('mark.sh logs DOM pixel box when session and selector are passed', () => {
+test('mark.sh logs DOM pixel box to steps.tsv and raw/<seg>.boxes.json', () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ptv-mark-'));
   const bin = path.join(tmp, 'bin');
+  const rawDir = path.join(tmp, 'raw');
   fs.mkdirSync(bin);
+  fs.mkdirSync(rawDir);
   fs.writeFileSync(path.join(tmp, 'record_start'), String(Date.now() / 1000 - 2.5));
-  fs.writeFileSync(path.join(bin, 'agent-browser'), '#!/bin/bash\necho "\\"坐标 214,589,575,755\\""\n', { mode: 0o755 });
+  const segMkv = path.join(rawDir, '01-demo.mkv');
+  fs.writeFileSync(path.join(tmp, '.rec-demo'), `99999\n${segMkv}\n`);
+  fs.writeFileSync(path.join(bin, 'agent-browser'), '#!/bin/bash\necho "\\"214,589,575,755\\""\n', { mode: 0o755 });
   const env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, VIDEO_DIR: tmp };
   try {
     const r1 = run('bash', [path.join(scripts, 'mark.sh'), 'plain step'], { env });
     assert.strictEqual(r1.status, 0, r1.stderr);
-    const r2 = run('bash', [path.join(scripts, 'mark.sh'), 'with box', 'demo', '.popover'], { env });
+    const r2 = run('bash', [path.join(scripts, 'mark.sh'), 'with box', 'demo', '.popover, .extra'], { env });
     assert.strictEqual(r2.status, 0, r2.stderr);
     const lines = fs.readFileSync(path.join(tmp, 'steps.tsv'), 'utf8').trim().split('\n');
     assert.strictEqual(lines[0].split('\t').length, 2);
     assert.strictEqual(lines[1].split('\t')[2], '坐标 214,589,575,755');
+    const boxes = JSON.parse(fs.readFileSync(path.join(rawDir, '01-demo.boxes.json'), 'utf8'));
+    assert.deepStrictEqual(boxes.named['with box'].box, [214, 589, 575, 755]);
+    assert.ok(Array.isArray(boxes.clicks));
+    assert.ok(fs.readFileSync(path.join(scripts, 'mark.sh'), 'utf8').includes('querySelectorAll'));
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 });
 
-test('highlight.py supports full-line matching, L/T/y filters, and 1:1 ruled crops', () => {
+test('highlight.py resolves CDP @<name>, @click, and exact 坐标 with 1:1 ruled crops', () => {
   if (!python) {
     console.log('    (python3 not found, skipped)');
     return;
@@ -325,6 +336,21 @@ test('highlight.py supports full-line matching, L/T/y filters, and 1:1 ruled cro
   const pyCmd = hasPillow ? [python] : ['uv', 'run', '--with', 'pillow', 'python3'];
   const work = fs.mkdtempSync(path.join(os.tmpdir(), 'ptv-hl-'));
   try {
+    const seg = path.join(work, '01-demo.mkv');
+    fs.writeFileSync(seg, '');
+    fs.writeFileSync(
+      path.join(work, '01-demo.boxes.json'),
+      JSON.stringify({
+        named: {
+          '线上会员态卡片': { t: 9.5, box: [974, 274, 1811, 580] },
+          'click publish': { t: 12.0, box: [100, 200, 300, 260] }
+        },
+        clicks: [
+          { t: 2.0, label: 'Early', box: [10, 10, 80, 50] },
+          { t: 7.5, label: 'Target', box: [400, 120, 560, 168] }
+        ]
+      })
+    );
     const code = `
 import importlib.util, json, pathlib, sys
 from PIL import Image
@@ -335,26 +361,43 @@ img = work / "frame.png"
 Image.new("RGB", (1920, 1080), (245, 240, 234)).save(img)
 loc = hl.Locator("ffmpeg", work / "cache")
 loc.frame = lambda src, t: img
-loc.texts = lambda p: [
-    ("「栖居 · 民宿管家」本月 AI 总预算已用完", 230.0, 610.0, 560.0, 640.0),
-    ("顶部标题本月 AI 总预算已用完", 100.0, 40.0, 480.0, 70.0),
-]
-sub_box = loc.box(img, "本月AI总预算已用完 y>200")
-full_box = loc.box(img, "本月AI总预算已用完 行 y>200 L214 R575 T589 B755")
-sheets, misses = hl.preview(loc, [(img, 1.0, 2.0, "坐标 214,589,575,755", "02 7.6s 提醒")], work / "preview", pathlib.Path("/nonexistent"))
+seg = work / "01-demo.mkv"
+b_named, _ = loc.find(seg, 9.6, 11.6, "@线上会员态卡片")
+b_spaced, _ = loc.find(seg, 12.0, 12.5, "@click publish l10 r10")
+b_click, _ = loc.find(seg, 5.6, 7.4, "@click B180")
+b_coord, _ = loc.find(seg, 1.0, 2.0, "坐标 214,589,575,755")
+miss_err = ""
+try:
+    loc.find(seg, 1.0, 2.0, "@不存在")
+except LookupError as e:
+    miss_err = str(e)
+bad_err = ""
+try:
+    loc.find(seg, 1.0, 2.0, "旧OCR文字")
+except SystemExit as e:
+    bad_err = str(e)
+sheets, misses = hl.preview(loc, [(seg, 9.6, 11.6, "@线上会员态卡片", "01 9.5s 卡片")], work / "preview", pathlib.Path("/nonexistent"))
 crops = sorted(p.name for p in (work / "preview" / "crops").glob("*.jpg"))
 crop_size = Image.open(work / "preview" / "crops" / crops[0]).size if crops else None
-print(json.dumps({"sub_box": sub_box, "full_box": full_box, "sheets": len(sheets), "misses": misses, "crops": crops, "crop_size": crop_size}))
+print(json.dumps({
+    "named": b_named, "spaced": b_spaced, "click": b_click, "coord": b_coord,
+    "miss": miss_err, "bad": bad_err, "sheets": len(sheets), "misses": misses,
+    "crops": crops, "crop_size": crop_size
+}))
 `;
     const r = run(pyCmd[0], [...pyCmd.slice(1), '-c', code, path.join(scripts, 'highlight.py'), work]);
     assert.strictEqual(r.status, 0, r.stderr);
     const out = JSON.parse(r.stdout);
-    assert.ok(out.sub_box[0] > 300, 'substring mode slices after prefix');
-    assert.deepStrictEqual(out.full_box, [214, 589, 575, 755], 'full-line + L/T/R/B + y> aligns exactly');
+    assert.deepStrictEqual(out.named, [974, 274, 1811, 580]);
+    assert.deepStrictEqual(out.spaced, [90, 200, 310, 260]);
+    assert.deepStrictEqual(out.click, [400, 120, 560, 180]);
+    assert.deepStrictEqual(out.coord, [214, 589, 575, 755]);
+    assert.ok(out.miss.includes('线上会员态卡片'), out.miss);
+    assert.ok(out.bad.includes('unsupported highlight rule'), out.bad);
     assert.strictEqual(out.sheets, 1);
     assert.deepStrictEqual(out.misses, []);
     assert.strictEqual(out.crops.length, 1);
-    assert.ok(out.crop_size[0] > 361 && out.crop_size[1] > 166, '1:1 crop preserves full pixel resolution plus margin and ruler');
+    assert.ok(out.crop_size[0] > 837 && out.crop_size[1] > 306, '1:1 crop preserves full pixel resolution plus margin and ruler');
   } finally {
     fs.rmSync(work, { recursive: true, force: true });
   }

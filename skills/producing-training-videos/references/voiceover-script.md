@@ -40,18 +40,20 @@ A segment may continue into the next part: lines after the next `# heading` belo
 
 ## Highlight marks
 
-A line that names something on the page ends with one or more marks. Each frames that part and dims the rest:
+A line that names something on the page ends with one or more marks. Each frames that part using its exact CDP DOM box and dims the rest (no OCR):
 
 ```markdown
-00:05.5 这里是所有赛事，点右上角新建赛事(对应ui点新建赛事)【框 00:05.6–00:07.5 新建赛事】
-00:00.7 左边一共五组，从上往下填就行(对应ui编辑赛事)【框 00:00.8–00:01.6 基本信息与赛程|首页推广 l55 R772】
+00:05.5 这里是所有赛事，点右上角新建赛事(对应ui点新建赛事)【框 00:05.6–00:07.5 @click】
+00:00.7 左边一共五组，从上往下填就行(对应ui编辑赛事)【框 00:00.8–00:01.6 @左侧分组导航】
 00:11.3 补票是给作品补录票数，有专门的权限(对应ui打开补票)【框 00:11.8–00:12.1 坐标 1482,880,1562,948】【跟】
 ```
 
 - `【框 start–end what】`: raw-segment times like every other time in this file, inside the line's own stretch. The picture waits at `end`, so put it just before the click or page change.
-- `what` is text on screen, matched by OCR (macOS), without spaces; `a|b` frames everything from `a` to `b`. `=保存` matches only a text that is exactly 保存.
-- Options after the words, separated by spaces: `行` keeps the full OCR line instead of slicing out only the matched substring (prevents clipping prefixes like `「应用名」` on the left); `#2` the second match from the top, `末` the last; `x>1333`, `x<380`, `y>200`, or `y<900` filter to a region of the frame; `l55 t20 r40 b68` widen that side by so many pixels (a label to its input box below: `b68`); `L214`, `T589`, `R1868`, or `B982` pin that edge to an exact pixel.
-- `坐标 x1,y1,x2,y2` gives the box in pixels of the recording. Use it for icons, containers (popovers, cards, dialogs), and words the cursor covers; you can log exact DOM boxes during capture with `mark.sh "step" $S "<selector>"`, and verify alignment on the 1:1 ruled crops under `work/render/preview/crops/`.
+- `@<name>`: looks up the exact union `getBoundingClientRect()` saved into `raw/<segment>.boxes.json` by `mark.sh "<name>" $S "<css-selector>"` (a comma-separated selector frames multiple cards or rows together).
+- `@click`: picks the clicked element's exact DOM box auto-recorded by `record.mjs` nearest to `start–end`.
+- `坐标 x1,y1,x2,y2`: exact pixel bounds on the recording (the same format `mark.sh` also writes to `steps.tsv`).
+- Optional trailing adjustments work on any rule: `l10 t8 r10 b8` widen a side by N pixels (defaults to `0` since DOM rects already sit flush on the border), and `L214`, `T589`, `R1868`, `B982` pin an edge to an exact pixel.
+- Verify every box on the 1:1 ruled crops under `work/render/preview/crops/` before rendering.
 - Two marks on one line are shown one after the other, for "check this, then click that".
 - `【跟】` lets the footage run on after the last box; use it when the line describes what the click opens.
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.10"
-# dependencies = ["pillow", "ocrmac; sys_platform == 'darwin'"]
+# dependencies = ["pillow"]
 # ///
 """Cut raw browser recordings into a narrated, subtitled training video, driven by a voiceover script.
 
@@ -13,8 +13,9 @@ per line, cached by text and voice so editing a line only re-synthesizes that li
 per screen at punctuation and timed by spreading each line's voiced span over its characters, written
 as ASS and burned in with libass; an SRT copy is written next to the ASS for upload sites.
 
-A line can also carry `【框 mm:ss–mm:ss words】` marks: that part of the page is framed and the rest dimmed
-while the line talks about it, and the picture waits there until the line is nearly over.
+A line can also carry `【框 mm:ss–mm:ss @name】` (or `@click` / `坐标 x1,y1,x2,y2`) marks: that part of the
+page is framed using its exact CDP DOM box and the rest dimmed while the line talks about it, and the picture
+waits there until the line is nearly over.
 
 Needs an ffmpeg with libass (Homebrew: `brew install ffmpeg-full`, keg-only, used automatically). Standard
 library only, except that `【框 …】` marks need the packages listed above; `uv run` installs them.

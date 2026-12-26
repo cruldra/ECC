@@ -33,7 +33,7 @@ Load the `agent-browser` skill. Use one session per actor (seller, admin, tester
 S=demo-seller
 scripts/rec.sh $S 01-login-and-build          # raw/01-login-and-build.mkv, 60 fps, drawn cursor; writes record_start
 scripts/watch.sh $S 01-login-and-build &      # run as a background task; exits (and notifies) if recording drops
-scripts/mark.sh "click publish" [$S "#publish-btn"]  # one mark per storyboard step into steps.tsv (optional DOM pixel box)
+scripts/mark.sh "click publish" [$S "#publish-btn"]  # logs step + exact CDP DOM pixel box into raw/<seg>.boxes.json (for 【框 … @click publish】)
 scripts/poll.sh $S "停止（连按两次 Esc）" 900    # wait while the agent works, then show the page
 scripts/glide.sh $S 900                        # smooth scroll by 900 px
 scripts/rec.sh stop $S                        # encodes; prints the distinct frames in the busiest second
@@ -58,15 +58,16 @@ Spawn subagents in parallel, one group of segments each, with the storyboard and
 
 Follow `references/voiceover-script.md`: `# part` headings, `## raw file` segments, lines like `00:04 这里我们登录下(对应ui点登录)`. Ask the user for one or two sample lines of their wording before writing the rest. Present the file for review.
 
-**Highlight what the line talks about.** Whenever a line mentions something on the page (a button, a field, a table, a dialog), end it with a `【框 …】` mark: the render puts a thick orange frame around that part and dims the rest, so the viewer never has to search for it. Name the part by the words on screen, or by pixels when it has none:
+**Highlight what the line talks about.** Whenever a line mentions something on the page (a button, a field, a table, a dialog), end it with a `【框 …】` mark: the render puts a thick orange frame around that part and dims the rest, so the viewer never has to search for it. **All highlight boxes come from CDP DOM geometry, never OCR**: `record.mjs` attaches to the page over CDP and auto-records every clicked element's exact viewport pixel box into `raw/<segment>.boxes.json`, and `mark.sh "<name>" $S "<css-selector>"` records any element or multi-element CSS selector union (`querySelectorAll`) into the same file. Reference those directly as `@click` or `@<name>` (or pass explicit `坐标 x1,y1,x2,y2` pixel bounds when adjusting an existing recording):
 
 ```markdown
-00:05.5 这里是所有赛事，点右上角新建赛事(对应ui点新建赛事)【框 00:05.6–00:07.5 新建赛事】
+00:05.5 这里是所有赛事，点右上角新建赛事(对应ui点新建赛事)【框 00:05.6–00:07.5 @click】
+00:09.5 看这张卡：线上未配额度立刻默认封闭(对应ui线上会员态卡片)【框 00:09.6–00:11.6 @线上会员态卡片】
 ```
 
 - End the mark just before the click. The picture waits on the framed spot until the line is nearly over and only then moves on; without that wait, the click happened while the narration was still explaining what to look at.
 - Add `【跟】` to a line that describes what happens after the click (the drawer that opens, the text being typed), so the footage runs on instead of waiting.
-- Frame the whole thing the line is about: the field with its label, the entire dialog, the full row of numbers. A frame around one word is hard to notice. Pass `mark.sh` the session and a CSS selector while recording to log exact DOM `坐标 x1,y1,x2,y2` into `steps.tsv` instead of guessing container bounds with OCR later.
+- Frame the whole thing the line is about: the field with its label, the entire dialog, the full row of numbers. A frame around one word is hard to notice. During capture, pass `mark.sh` the session and a CSS selector (even a comma-separated selector for multiple cards/rows) so the exact DOM union rect is saved in `.boxes.json`.
 - Leave out the mark only when a line is about the whole page or about nothing on screen.
 
 ### 5. Choose a voice
@@ -107,7 +108,7 @@ uv run scripts/render.py --part 1             # first part only, for a quick lis
 uv run scripts/render.py                      # all parts -> out/<name>.mp4 (with chapter markers), subtitles in work/render/
 ```
 
-Look at every preview sheet and the 1:1 ruled crops under `work/render/preview/crops/` before rendering: a word rule can match the same word elsewhere on the page or slice off the left of a line (add `行` to keep the full OCR line), and eyeballing coordinates off an 800×450 sheet thumbnail misses container borders by 50–100 px. The command exits with an error and names each mark whose words are not on screen; the usual cause is the cursor covering them, so give that box as pixels.
+Look at every preview sheet and the 1:1 ruled crops under `work/render/preview/crops/` before rendering: eyeballing coordinates off an 800×450 sheet thumbnail misses container borders by 50–100 px, whereas the 1:1 crop shows exact 100 px ticks along every edge. The command exits with an error and lists available `@<name>` keys if any mark is missing from `.boxes.json`.
 
 An endpoint whose address changes (a GPU VM behind a temporary tunnel) goes in the environment instead: replace `base_url` with `"base_url_env": "TTS_BASE_URL"` and export that variable before rendering. On a single-GPU self-hosted endpoint (such as Colab T4 running IndexTTS-2.5), set `"concurrency": 1` under `tts` so concurrent requests do not queue behind one GPU lock and time out.
 

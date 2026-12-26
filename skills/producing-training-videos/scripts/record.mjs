@@ -46,15 +46,59 @@ function encode(out) {
 
 async function record(browserUrl, out, tabUrl) {
   const dir = framesDir(out);
+  const boxesFile = out.replace(/\.mkv$/, '.boxes.json');
   fs.mkdirSync(dir, { recursive: true });
   const times = fs.openSync(path.join(dir, 'times.tsv'), 'w');
   const cursor = fs.readFileSync(path.join(import.meta.dirname, 'cursor.js'), 'utf8');
+  const boxHook = `(() => {
+    if (window.top !== window || window.__ptvBoxHook) return;
+    window.__ptvBoxHook = true;
+    const rectOf = target => {
+      const els = typeof target === 'string' ? [...document.querySelectorAll(target)] : (target ? [target] : []);
+      const rects = els.map(el => el.getBoundingClientRect()).filter(r => r.width > 0 && r.height > 0);
+      if (!rects.length) return null;
+      const d = window.devicePixelRatio || 1;
+      return [
+        Math.round(Math.min(...rects.map(r => r.left)) * d),
+        Math.round(Math.min(...rects.map(r => r.top)) * d),
+        Math.round(Math.max(...rects.map(r => r.right)) * d),
+        Math.round(Math.max(...rects.map(r => r.bottom)) * d)
+      ];
+    };
+    const emit = (kind, name, target) => {
+      const box = rectOf(target);
+      if (box && typeof window.__ptvLogBox === 'function') {
+        try { window.__ptvLogBox(JSON.stringify({ kind, name: String(name || '').slice(0, 80), box })); } catch {}
+      }
+    };
+    window.__ptvMarkBox = (name, sel) => emit('named', name, sel);
+    addEventListener('mousedown', e => {
+      const t = e.target && e.target.closest ? (e.target.closest('button,a,[role=tab],[role=menuitem],[role=option],[role=radio],[role=switch],input,textarea,select,label,summary') || e.target) : e.target;
+      const label = (t && (t.innerText || t.getAttribute?.('aria-label') || t.getAttribute?.('placeholder') || '') || '').trim().split(/\\s+/).join(' ');
+      emit('click', label, t);
+    }, true);
+  })();`;
   const ws = new WebSocket(browserUrl);
   const pending = new Map();
   let id = 0;
   let count = 0;
   let session = null;
   let stopped = false;
+  let startTs = 0;
+
+  const saveBox = entry => {
+    let data = { named: {}, clicks: [] };
+    try { data = JSON.parse(fs.readFileSync(boxesFile, 'utf8')); } catch {}
+    data.named ||= {};
+    data.clicks ||= [];
+    const t = startTs ? Number((now() - startTs).toFixed(2)) : 0;
+    if (entry.kind === 'named' && entry.name) {
+      data.named[entry.name] = { t, box: entry.box };
+    } else if (entry.kind === 'click') {
+      data.clicks.push({ t, label: entry.name || '', box: entry.box });
+    }
+    fs.writeFileSync(boxesFile, JSON.stringify(data, null, 2));
+  };
 
   const send = (method, params = {}, sessionId = session) =>
     new Promise((resolve, reject) => {
@@ -85,6 +129,8 @@ async function record(browserUrl, out, tabUrl) {
       send('Page.screencastFrameAck', { sessionId: m.params.sessionId }).catch(() => {});
       fs.writeFile(path.join(dir, file), Buffer.from(m.params.data, 'base64'), () => {});
       fs.writeSync(times, `${m.params.metadata.timestamp}\t${file}\n`);
+    } else if (m.method === 'Runtime.bindingCalled' && m.params.name === '__ptvLogBox' && !stopped) {
+      try { saveBox(JSON.parse(m.params.payload)); } catch {}
     } else if (m.method === 'Target.detachedFromTarget' && m.params.sessionId === session) {
       finish(false);
     }
@@ -103,10 +149,12 @@ async function record(browserUrl, out, tabUrl) {
   session = (await send('Target.attachToTarget', { targetId: tab.targetId, flatten: true })).sessionId;
   await send('Page.enable');
   await send('Runtime.enable');
-  await send('Page.addScriptToEvaluateOnNewDocument', { source: cursor });
-  await send('Runtime.evaluate', { expression: cursor });
+  await send('Runtime.addBinding', { name: '__ptvLogBox' });
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: cursor + '\n' + boxHook });
+  await send('Runtime.evaluate', { expression: cursor + '\n' + boxHook });
   await send('Page.startScreencast', { format: 'jpeg', quality: 92, everyNthFrame: 1 });
-  fs.writeFileSync(path.join(dir, 'start'), String(now()));
+  startTs = now();
+  fs.writeFileSync(path.join(dir, 'start'), String(startTs));
   console.log(`recording ${tab.url}`);
 }
 
