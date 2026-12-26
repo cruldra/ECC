@@ -1,6 +1,6 @@
 {
   "name": "ecc-universal",
-  "version": "2.2.112",
+  "version": "2.2.113",
   "description": "ECC plugin for OpenCode - agents, commands, hooks, and skills",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

@@ -79,7 +79,7 @@ Este repositório contém apenas o código. Os guias explicam tudo.
 
 ## O Que Há de Novo
 
-### v2.2.112 — `producing-training-videos` adds native Google Gemini TTS support (recommended: `gemini-3.8-flash-tts`): `scripts/render.py` now supports `"provider": "gemini"`, native Mandarin voices (`zh-cn-techagent-1` / `zh-cn-concierge-1`), `speechMetadata.style` direction, and `min_interval` rate-limit pacing, stripping IndexTTS pinyin tags and transcoding 24 kHz PCM to MP3 with no Colab GPU VM required; also documents keeping client-facing scripts jargon-free, omitting spotlights for background rules, and auditing synthesized audio before rendering.
+### v2.2.113 — `producing-training-videos` adds native Google Gemini TTS support (recommended: `gemini-3.8-flash-tts`): `scripts/render.py` now supports `"provider": "gemini"`, native Mandarin voices (`zh-cn-techagent-1` / `zh-cn-concierge-1`), `speechMetadata.style` direction, and `min_interval` rate-limit pacing, stripping IndexTTS pinyin tags and transcoding 24 kHz PCM to MP3 with no Colab GPU VM required; also documents keeping client-facing scripts jargon-free, omitting spotlights for background rules, and auditing synthesized audio before rendering.
 
 ### v2.2.112 — `producing-training-videos` removes OCR completely in favor of a single CDP DOM highlight pipeline: `scripts/record.mjs` auto-records every clicked element's exact viewport pixel box into `raw/<seg>.boxes.json` (`【框 t0–t1 @click】`), `scripts/mark.sh` captures any single- or multi-element CSS selector union into the same file (`【框 t0–t1 @name】`, alongside explicit `坐标 x1,y1,x2,y2` bounds), and `scripts/highlight.py` / `scripts/render.py` drop `ocrmac` and all OCR matching branches — zero drift, Pillow-only, cross-platform.
 

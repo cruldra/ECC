@@ -81,7 +81,7 @@
 
 ## 最新动态
 
-### v2.2.112 — `producing-training-videos` 新增原生 Google Gemini TTS 支持（推荐 `gemini-3.8-flash-tts`）：`scripts/render.py` 支持 `"provider": "gemini"`、原生中文音色（如 `zh-cn-techagent-1` / `zh-cn-concierge-1`）、`style` 语气指令与 `min_interval` 限速节流，自动剥离 IndexTTS 拼音标注并将 24 kHz PCM 转为带淡入的 MP3，无需再开 Colab 显卡即可低成本完成中文培训配音；同步补充「给甲方看的操作视频用纯业务大白话、只高亮与台词对应的区域、渲染前先全句听检发音」规则。
+### v2.2.113 — `producing-training-videos` 新增原生 Google Gemini TTS 支持（推荐 `gemini-3.8-flash-tts`）：`scripts/render.py` 支持 `"provider": "gemini"`、原生中文音色（如 `zh-cn-techagent-1` / `zh-cn-concierge-1`）、`style` 语气指令与 `min_interval` 限速节流，自动剥离 IndexTTS 拼音标注并将 24 kHz PCM 转为带淡入的 MP3，无需再开 Colab 显卡即可低成本完成中文培训配音；同步补充「给甲方看的操作视频用纯业务大白话、只高亮与台词对应的区域、渲染前先全句听检发音」规则。
 
 ### v2.2.112 — `producing-training-videos` 彻底移除 OCR，高亮框统一收敛为一套 CDP DOM 坐标机制：`scripts/record.mjs` 通过 CDP 钩子自动记录每次点击元素的真实视口像素框到 `raw/<seg>.boxes.json`（文案写 `【框 t0–t1 @click】`），`scripts/mark.sh` 支持任意单元素或多元素 CSS 选择器合并框写入同一文件（文案写 `【框 t0–t1 @名称】`，底层 `坐标 x1,y1,x2,y2` 仍可直接微调）；`scripts/highlight.py` 与 `scripts/render.py` 移除全部 `ocrmac` / 文字识别分支，零平台依赖、零 OCR 漂移。
 
@@ -1503,7 +1503,7 @@ ECC 是**第一个最大化利用每个主要 AI 编码工具的插件**。以�
 | **上下文文件** | CLAUDE.md + AGENTS.md | AGENTS.md | AGENTS.md | AGENTS.md |
 | **秘密检测** | 基于钩子                  | beforeSubmitPrompt 钩子 | 基于沙箱 | 基于钩子 |
 | **自动格式化** | PostToolUse 钩子        | afterFileEdit 钩子 | N/A | file.edited 钩子 |
-| **版本** | 插件 | 插件 | 参考配置 | 2.2.112 |
+| **版本** | 插件 | 插件 | 参考配置 | 2.2.113 |
 
 **关键架构决策：**
 
