@@ -74,22 +74,29 @@ class Locator:
             return tuple(int(v) for v in m.groups())
         w, h = Image.open(image).size
         words, *options = rule.split()
-        nth, lo, hi = 1, 0, w
+        nth, full_line = 1, False
+        xlo, xhi, ylo, yhi = 0, w, 0, h
         pad, edge = {"l": 14, "t": 12, "r": 14, "b": 12}, {}
         for o in options:
-            m = re.fullmatch(r"(末)|(#|x>|x<|[ltrbRB])(\d+)", o)
+            m = re.fullmatch(r"(末|行)|(#|x>|x<|y>|y<|[ltrbLTRB])(\d+)", o)
             if not m:
                 raise SystemExit(f"unknown option {o!r} in 【框 … {rule}】")
             kind, n = m.group(1) or m.group(2), int(m.group(3) or 0)
             if kind == "末":
                 nth = 0
+            elif kind == "行":
+                full_line = True
             elif kind == "#":
                 nth = n
             elif kind == "x>":
-                lo = n
+                xlo = n
             elif kind == "x<":
-                hi = n
-            elif kind in "RB":
+                xhi = n
+            elif kind == "y>":
+                ylo = n
+            elif kind == "y<":
+                yhi = n
+            elif kind in "LTRB":
                 edge[kind] = n
             else:
                 pad[kind] = n
@@ -102,10 +109,13 @@ class Locator:
                 at = text.find(word)
                 if at < 0 or (exact and text != word):
                     continue
-                unit = (x2 - x1) / (advance(text) or 1)
-                left = x1 + advance(text[:at]) * unit
-                right = left + advance(word) * unit
-                if lo <= left and right <= hi:
+                if full_line:
+                    left, right = x1, x2
+                else:
+                    unit = (x2 - x1) / (advance(text) or 1)
+                    left = x1 + advance(text[:at]) * unit
+                    right = left + advance(word) * unit
+                if xlo <= left and right <= xhi and ylo <= y1 and y2 <= yhi:
                     hits.append((left, y1, right, y2))
             hits.sort(key=lambda r: (round(r[1] / 12), r[0]))
             if len(hits) < max(nth, 1):
@@ -113,6 +123,7 @@ class Locator:
             rects.append(hits[nth - 1])
         x1, y1 = min(r[0] for r in rects) - pad["l"], min(r[1] for r in rects) - pad["t"]
         x2, y2 = max(r[2] for r in rects) + pad["r"], max(r[3] for r in rects) + pad["b"]
+        x1, y1 = edge.get("L", x1), edge.get("T", y1)
         x2, y2 = edge.get("R", x2), edge.get("B", y2)
         return int(max(x1, 5)), int(max(y1, 5)), int(min(x2, w - 5)), int(min(y2, h - 5))
 
@@ -136,17 +147,43 @@ def spotlight(box: Box, size: tuple[int, int]) -> Image.Image:
     return img
 
 
+def crop_with_ruler(img: Image.Image, box: Box, font: ImageFont.ImageFont, margin: int = 96) -> Image.Image:
+    """1:1 crop around a highlight box with 100 px coordinate ticks along top and left edges for exact alignment."""
+    w, h = img.size
+    cx1, cy1 = max(box[0] - margin, 0), max(box[1] - margin, 0)
+    cx2, cy2 = min(box[2] + margin, w), min(box[3] + margin, h)
+    crop = img.crop((cx1, cy1, cx2, cy2)).convert("RGB")
+    rw, rh = 44, 24
+    canvas = Image.new("RGB", (crop.width + rw, crop.height + rh), (24, 24, 24))
+    canvas.paste(crop, (rw, rh))
+    draw = ImageDraw.Draw(canvas)
+    for x in range(((cx1 + 99) // 100) * 100, cx2 + 1, 100):
+        px = rw + x - cx1
+        draw.line([(px, rh - 6), (px, rh)], fill=(255, 220, 0), width=1)
+        draw.text((px + 2, 4), str(x), fill=(255, 220, 0), font=font)
+    for y in range(((cy1 + 99) // 100) * 100, cy2 + 1, 100):
+        py = rh + y - cy1
+        draw.line([(rw - 6, py), (rw, py)], fill=(255, 220, 0), width=1)
+        draw.text((3, py + 1), str(y), fill=(255, 220, 0), font=font)
+    return canvas
+
+
 def preview(locator: Locator, marks: list[tuple[Path, float, float, str, str]], out: Path, font: Path) -> tuple[list[Path], list[str]]:
-    """Draw every box on its own frame, twelve to a sheet; returns the sheets and the rules that matched nothing."""
+    """Draw every box on its own frame, twelve to a sheet plus 1:1 ruled crops under `out/crops/`; returns sheets and misses."""
     out.mkdir(parents=True, exist_ok=True)
+    crops = out / "crops"
+    crops.mkdir(parents=True, exist_ok=True)
     label = ImageFont.truetype(str(font), 17) if font.exists() else ImageFont.load_default(17)
+    tick = ImageFont.truetype(str(font), 12) if font.exists() else ImageFont.load_default(12)
     thumbs, misses = [], []
-    for src, t0, t1, rule, note in marks:
+    for idx, (src, t0, t1, rule, note) in enumerate(marks, 1):
         base = Image.open(locator.frame(src, round(t1, 2))).convert("RGBA")
         try:
             box, size = locator.find(src, t0, t1, rule)
             base = Image.alpha_composite(base, spotlight(box, size))
             note += " | %d,%d,%d,%d" % box
+            slug = re.sub(r"[^\w.-]+", "-", note.split("|")[0].strip()).strip("-")[:40]
+            crop_with_ruler(base, box, tick).save(crops / f"{idx:02d}-{slug}.jpg", quality=90)
         except LookupError as e:
             misses.append(str(e))
             note += " | NOT FOUND"

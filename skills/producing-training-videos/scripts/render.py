@@ -256,7 +256,8 @@ class Renderer:
             ln.dur = self.duration(ln.audio)
             ln.chars = self.spread(ln.shown, *self.voiced_span(ln.audio))
 
-        with ThreadPoolExecutor(max_workers=4) as pool:
+        workers = max(1, int(self.cfg.tts.get("concurrency", 4)))
+        with ThreadPoolExecutor(max_workers=workers) as pool:
             list(pool.map(one, lines))
 
     # ---- picture ---------------------------------------------------------------------------------
@@ -477,6 +478,21 @@ class Renderer:
         if misses:
             raise SystemExit("\n".join(misses))
 
+    @staticmethod
+    def write_chapters(cues: list[Cue], total: float, out: Path) -> bool:
+        """Write FFMETADATA1 chapter markers from `Title` cues so players can jump between parts."""
+        marks = [(cue.start, cue.text.replace("\n", " ").strip()) for cue in cues if cue.style == "Title"]
+        if not marks:
+            return False
+        lines = [";FFMETADATA1"]
+        for i, (start, title) in enumerate(marks):
+            end = marks[i + 1][0] if i + 1 < len(marks) else total
+            safe = re.sub(r"([=;#\\])", r"\\\1", title)
+            lines.extend(["[CHAPTER]", "TIMEBASE=1/1000", f"START={int(round(start * 1000))}",
+                          f"END={int(round(max(end, start + 0.1) * 1000))}", f"title={safe}"])
+        out.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        return True
+
     def render(self, parts_arg: str, voice: str, speed: float) -> dict:
         c = self.cfg
         if "subtitles" not in self.run([c.ffmpeg, "-hide_banner", "-filters"]):
@@ -515,11 +531,16 @@ class Renderer:
         # over the burned-in subtitles, which looks like two layers.
         ass, srt = c.work / f"{name}.ass", c.work / f"{name}.srt"
         self.write_subs(cues, ass, srt)
+        chapters = c.work / f"{name}-chapters.txt"
+        has_chapters = self.write_chapters(cues, self.duration(master), chapters)
         final = c.out / f"{name}.mp4"
-        self.run([c.ffmpeg, "-v", "error", "-y", "-i", str(master), "-vf",
-                  f"subtitles={ass}:fontsdir={c.fonts_dir}", "-af", "loudnorm=I=-16:TP=-1.5:LRA=11",
-                  "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-c:a", "aac", "-b:a", "160k", "-ar", "48000",
-                  "-movflags", "+faststart", str(final)])
+        cmd = [c.ffmpeg, "-v", "error", "-y", "-i", str(master)]
+        if has_chapters:
+            cmd.extend(["-i", str(chapters), "-map", "0", "-map_chapters", "1"])
+        cmd.extend(["-vf", f"subtitles={ass}:fontsdir={c.fonts_dir}", "-af", "loudnorm=I=-16:TP=-1.5:LRA=11",
+                    "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-c:a", "aac", "-b:a", "160k", "-ar", "48000",
+                    "-movflags", "+faststart", str(final)])
+        self.run(cmd)
         return {"video": str(final), "srt": str(srt), "seconds": round(self.duration(final), 1)}
 
 

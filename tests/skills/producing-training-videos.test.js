@@ -296,5 +296,106 @@ print(json.dumps({"boxes": [ln.boxes for ln in lines[:2]], "follow": [ln.follow 
   }
 });
 
+test('mark.sh logs DOM pixel box when session and selector are passed', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ptv-mark-'));
+  const bin = path.join(tmp, 'bin');
+  fs.mkdirSync(bin);
+  fs.writeFileSync(path.join(tmp, 'record_start'), String(Date.now() / 1000 - 2.5));
+  fs.writeFileSync(path.join(bin, 'agent-browser'), '#!/bin/bash\necho "\\"坐标 214,589,575,755\\""\n', { mode: 0o755 });
+  const env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, VIDEO_DIR: tmp };
+  try {
+    const r1 = run('bash', [path.join(scripts, 'mark.sh'), 'plain step'], { env });
+    assert.strictEqual(r1.status, 0, r1.stderr);
+    const r2 = run('bash', [path.join(scripts, 'mark.sh'), 'with box', 'demo', '.popover'], { env });
+    assert.strictEqual(r2.status, 0, r2.stderr);
+    const lines = fs.readFileSync(path.join(tmp, 'steps.tsv'), 'utf8').trim().split('\n');
+    assert.strictEqual(lines[0].split('\t').length, 2);
+    assert.strictEqual(lines[1].split('\t')[2], '坐标 214,589,575,755');
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('highlight.py supports full-line matching, L/T/y filters, and 1:1 ruled crops', () => {
+  if (!python) {
+    console.log('    (python3 not found, skipped)');
+    return;
+  }
+  const hasPillow = run(python, ['-c', 'import PIL']).status === 0;
+  const pyCmd = hasPillow ? [python] : ['uv', 'run', '--with', 'pillow', 'python3'];
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'ptv-hl-'));
+  try {
+    const code = `
+import importlib.util, json, pathlib, sys
+from PIL import Image
+spec = importlib.util.spec_from_file_location("highlight", sys.argv[1])
+hl = importlib.util.module_from_spec(spec); sys.modules["highlight"] = hl; spec.loader.exec_module(hl)
+work = pathlib.Path(sys.argv[2])
+img = work / "frame.png"
+Image.new("RGB", (1920, 1080), (245, 240, 234)).save(img)
+loc = hl.Locator("ffmpeg", work / "cache")
+loc.frame = lambda src, t: img
+loc.texts = lambda p: [
+    ("「栖居 · 民宿管家」本月 AI 总预算已用完", 230.0, 610.0, 560.0, 640.0),
+    ("顶部标题本月 AI 总预算已用完", 100.0, 40.0, 480.0, 70.0),
+]
+sub_box = loc.box(img, "本月AI总预算已用完 y>200")
+full_box = loc.box(img, "本月AI总预算已用完 行 y>200 L214 R575 T589 B755")
+sheets, misses = hl.preview(loc, [(img, 1.0, 2.0, "坐标 214,589,575,755", "02 7.6s 提醒")], work / "preview", pathlib.Path("/nonexistent"))
+crops = sorted(p.name for p in (work / "preview" / "crops").glob("*.jpg"))
+crop_size = Image.open(work / "preview" / "crops" / crops[0]).size if crops else None
+print(json.dumps({"sub_box": sub_box, "full_box": full_box, "sheets": len(sheets), "misses": misses, "crops": crops, "crop_size": crop_size}))
+`;
+    const r = run(pyCmd[0], [...pyCmd.slice(1), '-c', code, path.join(scripts, 'highlight.py'), work]);
+    assert.strictEqual(r.status, 0, r.stderr);
+    const out = JSON.parse(r.stdout);
+    assert.ok(out.sub_box[0] > 300, 'substring mode slices after prefix');
+    assert.deepStrictEqual(out.full_box, [214, 589, 575, 755], 'full-line + L/T/R/B + y> aligns exactly');
+    assert.strictEqual(out.sheets, 1);
+    assert.deepStrictEqual(out.misses, []);
+    assert.strictEqual(out.crops.length, 1);
+    assert.ok(out.crop_size[0] > 361 && out.crop_size[1] > 166, '1:1 crop preserves full pixel resolution plus margin and ruler');
+  } finally {
+    fs.rmSync(work, { recursive: true, force: true });
+  }
+});
+
+test('render.py writes FFMETADATA1 chapters and honors tts.concurrency', () => {
+  if (!python) {
+    console.log('    (python3 not found, skipped)');
+    return;
+  }
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'ptv-ch-'));
+  try {
+    const code = `
+import importlib.util, json, pathlib, sys
+spec = importlib.util.spec_from_file_location("render", sys.argv[1])
+m = importlib.util.module_from_spec(spec); sys.modules["render"] = m; spec.loader.exec_module(m)
+work = pathlib.Path(sys.argv[2])
+cues = [m.Cue(0.0, 2.5, "第一部分=开场", "Title"), m.Cue(2.5, 8.0, "hi", "Sub"), m.Cue(10.0, 12.5, "第二部分 实测", "Title")]
+ch = work / "chapters.txt"
+ok = m.Renderer.write_chapters(cues, 25.0, ch)
+seen = []
+orig_tpe = m.ThreadPoolExecutor
+def spy_tpe(max_workers=None):
+    seen.append(max_workers)
+    return orig_tpe(max_workers=max_workers)
+m.ThreadPoolExecutor = spy_tpe
+(work / "video.json").write_text(json.dumps({"script": "v.md", "tts": {"model": "x", "concurrency": 1}}))
+m.Renderer(m.Config(work / "video.json")).synth([], "v", 1.0)
+print(json.dumps({"ok": ok, "meta": ch.read_text(), "workers": seen}))
+`;
+    const r = run(python, ['-c', code, path.join(scripts, 'render.py'), work]);
+    assert.strictEqual(r.status, 0, r.stderr);
+    const out = JSON.parse(r.stdout);
+    assert.strictEqual(out.ok, true);
+    assert.ok(out.meta.includes('START=0\nEND=10000\ntitle=第一部分\\=开场'), out.meta);
+    assert.ok(out.meta.includes('START=10000\nEND=25000\ntitle=第二部分 实测'), out.meta);
+    assert.deepStrictEqual(out.workers, [1]);
+  } finally {
+    fs.rmSync(work, { recursive: true, force: true });
+  }
+});
+
 console.log(`\nPassed: ${passed}, Failed: ${failed}`);
 process.exit(failed > 0 ? 1 : 0);

@@ -2,8 +2,8 @@
 name: producing-training-videos
 description: '当需要在无人值守键盘和麦克风的情况下制作 Web 应用的录屏产品导览、培训或演示视频时使用：录培训视频, 录演示视频, 录屏给甲方, 操作视频, 产品教程视频, 配音, AI 配音, 加字幕, 打码, 剪辑成片。使用 agent-browser 在看门狗进程守护下将浏览器录制成防崩溃分段，录制期间实时模糊个人数据，在需要用户操作时暂停，通过子 Agent 构建逐秒事实时间线，按固定格式编写带时间戳的配音脚本，从试听样本中选择音色，最后渲染成片：画面自适应每句旁白（Agent 工作过程加速，短暂操作定格保持）、AI 旁白、烧录字幕与打码遮罩。附带录制、时间线与渲染脚本；渲染需要支持 libass 的 ffmpeg。脚本格式见 references/voiceover-script.md。摄像头拍摄与单张截图请使用其他方式（agent-browser）。'
 locale: zh-CN
-source_hash: 72516f82a508bdf26fe9762d69b7598df8d2f20b58aa276ecafd03a45c887736
-translated_at: 2026-12-24T23:18:33Z
+source_hash: 42c4c8fc543aafd05b918accfbfd7366925f3f69c79d4ba9ca76aa32c080fdc4
+translated_at: 2026-12-26T12:25:00Z
 translation_model: claude-opus-5-6
 ---
 
@@ -37,7 +37,7 @@ translation_model: claude-opus-5-6
 S=demo-seller
 scripts/rec.sh $S 01-login-and-build          # raw/01-login-and-build.mkv，60 fps，自绘光标；写入 record_start
 scripts/watch.sh $S 01-login-and-build &      # 作为后台任务运行；若录制中断则退出（并通知）
-scripts/mark.sh "click publish"               # 每个分镜步骤在 steps.tsv 中打一个标记
+scripts/mark.sh "click publish" [$S "#publish-btn"]  # 每个分镜步骤在 steps.tsv 中打一个标记（可选顺手记录 DOM 像素框）
 scripts/poll.sh $S "停止（连按两次 Esc）" 900    # 在 Agent 运行期间等待，然后展示页面
 scripts/glide.sh $S 900                        # 平滑滚动 900 像素
 scripts/rec.sh stop $S                        # 合成视频；打印最忙那一秒有多少个不同画面
@@ -70,7 +70,7 @@ scripts/rec.sh stop $S                        # 合成视频；打印最忙那�
 
 - 标记的结束时间放在点击之前。画面会停在框住的位置，等这句快讲完才继续；不这样等，旁白还在讲该看哪里，画面就已经点下去了。
 - 如果一句讲的是点击之后的事（打开的抽屉、正在输入的文字），加上 `【跟】`，让画面接着往下走，不停下来等。
-- 框住这句话讲的整个对象：连同标签的输入框、整个弹窗、整排数字。只框一个词很难注意到。
+- 框住这句话讲的整个对象：连同标签的输入框、整个弹窗、整排数字。只框一个词很难注意到。录制时可给 `mark.sh` 传入会话名与 CSS 选择器，直接把真实 DOM 像素框 `坐标 x1,y1,x2,y2` 记进 `steps.tsv`，避免录完再靠 OCR 猜容器边框。
 - 只有讲整个页面，或讲的内容不在屏幕上时，才不加标记。
 
 ### 5. 选择音色
@@ -80,7 +80,7 @@ scripts/rec.sh stop $S                        # 合成视频；打印最忙那�
 交付试听样本前，先自行检查：
 
 - 语速：每秒发声字数（用 `silencedetect` 去除静音段）。操作导览适合每秒约 4 到 4.5 个汉字；5.4 字/秒曾因过快而被否决。
-- 发音：用 Whisper（`medium`，`language="zh"`）转写每一句，按字错率与脚本比对。同音字（登录/登陆、路/陆）无妨，其余情况都属于误读。英文词最容易翻车：“todo”被读成了“土豆”，而“to-do list”能正确朗读，遇到这种情况直接改写台词。Whisper 按上下文写字，多音字读错也查不出来（“签到率”被念成 shuài，转写回来仍是“率”）：把脚本里的多音字列出来，有风险的标上读音（`<率|LV4>`，见 `references/voiceover-script.md`）。
+- 发音：用 Whisper（`medium`，`language="zh"`）转写每一句，按字错率与脚本比对。同音字（登录/登陆、路/陆）无妨，其余情况都属于误读。英文词最容易翻车：“todo”被读成了“土豆”，而“to-do list”能正确朗读，遇到这种情况直接改写台词。Whisper 按上下文写字，多音字读错也查不出来（“签到率”被念成 shuài 转写回来仍是“率”，英文前的单字“调 AI”被念成 tiáo 转写回来仍是“调”）：把脚本里的多音字列出来，英文前的单字多音词直接展开写成双字词（如把“调 AI”改成“调用 AI”），其余有风险的标上读音（`<率|LV4>`，见 `references/voiceover-script.md`）。
 
 首个视频最终敲定的方案：在 Colab L4 上运行 IndexTTS-2.5，以 1.0 倍速克隆一段 13 秒的 Edge TTS Xiaoxiao（zh-CN-XiaoxiaoNeural）参考音频。语音克隆模型每个音色都需要一段参考音频；它会复制参考音频的音色与语速，但发音由模型自行决定，因此使用普通 TTS 朗读的平稳参考音频即可奏效。过程中淘汰的方案：直接用 Edge TTS 朗读（便宜，但读错了多音字）、豆包（句间音调跳变、过于活泼）、ElevenLabs 音色库（中文生硬卡顿，且免费版无法通过 API 调用）、Grok lux（音色不错，但语速偏急），以及在用户笔记本上本地运行 IndexTTS（让电脑高负载卡了好几分钟）。在往用户电脑下载模型或开通新的付费服务前，务必先征求同意。
 
@@ -95,7 +95,7 @@ scripts/rec.sh stop $S                        # 合成视频；打印最忙那�
   "kicker": "Product training",
   "sources": {"15": "work/15-remux.mkv"},
   "tts": {"base_url": "https://gateway.example/v1", "model": "tts-model", "voice": "calm-voice",
-          "speed": 1.0, "language": "zh", "api_key_env": "TTS_API_KEY"},
+          "speed": 1.0, "language": "zh", "concurrency": 1, "api_key_env": "TTS_API_KEY"},
   "masks": [["04", 54.5, 64.8, 382, 454, 342, 34]]
 }
 ```
@@ -106,14 +106,14 @@ scripts/rec.sh stop $S                        # 合成视频；打印最忙那�
 
 ```bash
 export TTS_API_KEY=...                        # 来自用户的密钥库；切勿回显
-uv run scripts/render.py --preview 04 05      # 把这些分段（默认全部）的高亮框画在静帧上 -> work/render/preview/
+uv run scripts/render.py --preview 04 05      # 把这些分段（默认全部）的高亮框画在静帧上 -> work/render/preview/（总览图 + 1:1 带刻度裁剪图）
 uv run scripts/render.py --part 1             # 仅渲染第一部分，用于快速试听
-uv run scripts/render.py                      # 渲染全部 -> out/<name>.mp4，字幕位于 work/render/
+uv run scripts/render.py                      # 渲染全部 -> out/<name>.mp4（自带章节标记），字幕位于 work/render/
 ```
 
-渲染前逐张看预览图：框可能匹配到页面别处的同一个词。标记里的文字不在屏幕上时，命令会报错退出并列出是哪几个；常见原因是鼠标正好挡住文字，这种框改用像素坐标。
+渲染前逐张看预览总览图以及 `work/render/preview/crops/` 下的 1:1 带刻度裁剪图：文字规则可能匹配到页面别处的同一个词，或把整行左侧前缀切掉（加 `行` 选项保留整行 OCR 框），而且看着 800×450 缩略图手估像素坐标很容易偏 50 到 100 像素。标记里的文字不在屏幕上时，命令会报错退出并列出是哪几个；常见原因是鼠标正好挡住文字，这种框改用像素坐标。
 
-地址会变动的接口（例如临时隧道后的 GPU 虚拟机）应改为环境变量配置：把 `base_url` 替换为 `"base_url_env": "TTS_BASE_URL"`，并在渲染前导出该变量。
+地址会变动的接口（例如临时隧道后的 GPU 虚拟机）应改为环境变量配置：把 `base_url` 替换为 `"base_url_env": "TTS_BASE_URL"`，并在渲染前导出该变量。单卡自托管 TTS（如 Colab T4 上的 IndexTTS-2.5）务必在 `tts` 下配置 `"concurrency": 1`，避免多路并发在单卡锁前排队超时。
 
 两句台词之间的画面，若时长超过旁白则自动加速，若短于旁白则停住：这句有高亮就停在高亮的位置，没有就停在最后一帧。高亮框在页面底部时，这句的字幕会移到顶部。旁白按单句文本、音色和语速缓存：修改某一句台词时，只会重新合成这一句。
 

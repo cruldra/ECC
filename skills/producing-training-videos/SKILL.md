@@ -33,7 +33,7 @@ Load the `agent-browser` skill. Use one session per actor (seller, admin, tester
 S=demo-seller
 scripts/rec.sh $S 01-login-and-build          # raw/01-login-and-build.mkv, 60 fps, drawn cursor; writes record_start
 scripts/watch.sh $S 01-login-and-build &      # run as a background task; exits (and notifies) if recording drops
-scripts/mark.sh "click publish"               # one mark per storyboard step into steps.tsv
+scripts/mark.sh "click publish" [$S "#publish-btn"]  # one mark per storyboard step into steps.tsv (optional DOM pixel box)
 scripts/poll.sh $S "停止（连按两次 Esc）" 900    # wait while the agent works, then show the page
 scripts/glide.sh $S 900                        # smooth scroll by 900 px
 scripts/rec.sh stop $S                        # encodes; prints the distinct frames in the busiest second
@@ -66,7 +66,7 @@ Follow `references/voiceover-script.md`: `# part` headings, `## raw file` segmen
 
 - End the mark just before the click. The picture waits on the framed spot until the line is nearly over and only then moves on; without that wait, the click happened while the narration was still explaining what to look at.
 - Add `【跟】` to a line that describes what happens after the click (the drawer that opens, the text being typed), so the footage runs on instead of waiting.
-- Frame the whole thing the line is about: the field with its label, the entire dialog, the full row of numbers. A frame around one word is hard to notice.
+- Frame the whole thing the line is about: the field with its label, the entire dialog, the full row of numbers. A frame around one word is hard to notice. Pass `mark.sh` the session and a CSS selector while recording to log exact DOM `坐标 x1,y1,x2,y2` into `steps.tsv` instead of guessing container bounds with OCR later.
 - Leave out the mark only when a line is about the whole page or about nothing on screen.
 
 ### 5. Choose a voice
@@ -76,7 +76,7 @@ Any OpenAI-compatible `/v1/audio/speech` endpoint works: an internal API gateway
 Before handing samples over, check them yourself:
 
 - Pace: voiced characters per second (silence removed with `silencedetect`). A walkthrough wants about 4 to 4.5 Chinese characters per second; 5.4 was rejected as rushed.
-- Pronunciation: transcribe every line with Whisper (`medium`, `language="zh"`) and compare with the script by character error rate. Homophones (登录/登陆, 路/陆) are fine; anything else is a misreading. English words are the usual casualty: "todo" came out as 土豆; "to-do list" read correctly, so rewrite the line. Whisper writes characters from context, so a polyphone read wrong passes this check (签到率 read as shuài came back as 率): list the polyphones in the script and mark each risky one with its reading (`<率|LV4>`, see `references/voiceover-script.md`).
+- Pronunciation: transcribe every line with Whisper (`medium`, `language="zh"`) and compare with the script by character error rate. Homophones (登录/登陆, 路/陆) are fine; anything else is a misreading. English words are the usual casualty: "todo" came out as 土豆; "to-do list" read correctly, so rewrite the line. Whisper writes characters from context, so a polyphone read wrong passes this check (签到率 read as shuài came back as 率, and a single-character `调 AI` read as tiáo came back as 调): list the polyphones in the script, expand single-character polyphones before English words (`调用 AI` instead of `调 AI`), and mark each remaining risky one with its reading (`<率|LV4>`, see `references/voiceover-script.md`).
 
 What the first video settled on: IndexTTS-2.5 on a Colab L4, cloning a 13-second Edge TTS Xiaoxiao (zh-CN-XiaoxiaoNeural) clip at speed 1.0. A cloning model needs a reference clip for every voice; it copies timbre and pace from the clip but decides pronunciation itself, so a calm reference read by a plain TTS works. Rejected on the way: Edge TTS read directly (cheap, misread a polyphone), Doubao (pitch jumped between lines, too lively), ElevenLabs library voices (choppy Mandarin; the free plan cannot call them through the API), Grok lux (fine voice, rushed pace), and IndexTTS on the user's laptop (loaded it for minutes). Ask before downloading models onto the user's machine or opening new paid services.
 
@@ -91,7 +91,7 @@ What the first video settled on: IndexTTS-2.5 on a Colab L4, cloning a 13-second
   "kicker": "Product training",
   "sources": {"15": "work/15-remux.mkv"},
   "tts": {"base_url": "https://gateway.example/v1", "model": "tts-model", "voice": "calm-voice",
-          "speed": 1.0, "language": "zh", "api_key_env": "TTS_API_KEY"},
+          "speed": 1.0, "language": "zh", "concurrency": 1, "api_key_env": "TTS_API_KEY"},
   "masks": [["04", 54.5, 64.8, 382, 454, 342, 34]]
 }
 ```
@@ -102,14 +102,14 @@ A mask is `[segment number, raw start s, raw end s, x, y, w, h]` on the recordin
 
 ```bash
 export TTS_API_KEY=...                        # from the user's secret store; never echo it
-uv run scripts/render.py --preview 04 05      # highlight boxes of these segments (default: all) on stills -> work/render/preview/
+uv run scripts/render.py --preview 04 05      # highlight boxes of these segments (default: all) -> work/render/preview/ (sheets + 1:1 ruled crops)
 uv run scripts/render.py --part 1             # first part only, for a quick listen
-uv run scripts/render.py                      # all parts -> out/<name>.mp4, subtitles in work/render/
+uv run scripts/render.py                      # all parts -> out/<name>.mp4 (with chapter markers), subtitles in work/render/
 ```
 
-Look at every preview sheet before rendering: a box can match the same word elsewhere on the page. The command exits with an error and names each mark whose words are not on screen; the usual cause is the cursor covering them, so give that box as pixels.
+Look at every preview sheet and the 1:1 ruled crops under `work/render/preview/crops/` before rendering: a word rule can match the same word elsewhere on the page or slice off the left of a line (add `行` to keep the full OCR line), and eyeballing coordinates off an 800×450 sheet thumbnail misses container borders by 50–100 px. The command exits with an error and names each mark whose words are not on screen; the usual cause is the cursor covering them, so give that box as pixels.
 
-An endpoint whose address changes (a GPU VM behind a temporary tunnel) goes in the environment instead: replace `base_url` with `"base_url_env": "TTS_BASE_URL"` and export that variable before rendering.
+An endpoint whose address changes (a GPU VM behind a temporary tunnel) goes in the environment instead: replace `base_url` with `"base_url_env": "TTS_BASE_URL"` and export that variable before rendering. On a single-GPU self-hosted endpoint (such as Colab T4 running IndexTTS-2.5), set `"concurrency": 1` under `tts` so concurrent requests do not queue behind one GPU lock and time out.
 
 Between two lines the footage is sped up if it is longer than the narration and held if shorter: on the highlighted spot when the line has one, otherwise on the last frame. A subtitle moves to the top while its line's box sits at the bottom of the page. Narration is cached per line, voice and speed: changing a line re-synthesizes only that line.
 

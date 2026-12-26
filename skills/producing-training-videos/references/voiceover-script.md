@@ -33,7 +33,7 @@ A segment may continue into the next part: lines after the next `# heading` belo
 - Colloquial, first person, one action per line, the way the presenter would say it live: `这里我们登录下`, `我这里选密码登录`. Short lines for clicks, one or two sentences for a result.
 - A long stretch of agent work gets two to four lines at its visible milestones (plan appears, preview shows the app, summary) plus `【a–b 加速】`; the render compresses whatever lies between lines, so no line means no narration there.
 - Never read internal placeholders the viewer should not learn (auto-generated app names, session ids, test-account numbers) and never read personal data.
-- Rewrite words a TTS voice may misread instead of hoping: `不用重填` was read zhòng tián; `不用重新填` reads correctly. Check every polyphone (重, 行, 长, 还, 便, 调, 率) in the final listen.
+- Rewrite words a TTS voice may misread instead of hoping: `不用重填` was read zhòng tián; `不用重新填` reads correctly. Avoid single-character polyphones right before English words (`调 AI` was read tiáo AI; write `调用 AI`). Check every polyphone (重, 行, 长, 还, 便, 调, 率) in the final listen.
 - When the word must stay (it is a label on screen), mark its reading for IndexTTS-2.5: `签到<率|LV4>`. Pinyin is upper case with a tone number and ü written as V; valid entries are in `checkpoints/pinyin.vocab`. The mark is sent to the voice and the subtitle shows `签到率`.
 - Prices and numbers in test environments (¥0.01 deployment slots) are not real; describe the step without the figure.
 - Where the recording is missing a stretch, bridge it with one honest line (`后面它会先请我们确认发布……重新提交的时候完整看一遍`) rather than freeze-frames.
@@ -50,8 +50,8 @@ A line that names something on the page ends with one or more marks. Each frames
 
 - `【框 start–end what】`: raw-segment times like every other time in this file, inside the line's own stretch. The picture waits at `end`, so put it just before the click or page change.
 - `what` is text on screen, matched by OCR (macOS), without spaces; `a|b` frames everything from `a` to `b`. `=保存` matches only a text that is exactly 保存.
-- Options after the words, separated by spaces: `#2` the second match from the top, `末` the last; `x>1333` or `x<380` look only right or left of that pixel; `l55 t20 r40 b68` widen that side by so many pixels (a label to its input box below: `b68`); `R1868` or `B982` draw the right or bottom edge at that pixel.
-- `坐标 x1,y1,x2,y2` gives the box in pixels of the recording. Use it for icons and for words the cursor covers.
+- Options after the words, separated by spaces: `行` keeps the full OCR line instead of slicing out only the matched substring (prevents clipping prefixes like `「应用名」` on the left); `#2` the second match from the top, `末` the last; `x>1333`, `x<380`, `y>200`, or `y<900` filter to a region of the frame; `l55 t20 r40 b68` widen that side by so many pixels (a label to its input box below: `b68`); `L214`, `T589`, `R1868`, or `B982` pin that edge to an exact pixel.
+- `坐标 x1,y1,x2,y2` gives the box in pixels of the recording. Use it for icons, containers (popovers, cards, dialogs), and words the cursor covers; you can log exact DOM boxes during capture with `mark.sh "step" $S "<selector>"`, and verify alignment on the 1:1 ruled crops under `work/render/preview/crops/`.
 - Two marks on one line are shown one after the other, for "check this, then click that".
 - `【跟】` lets the footage run on after the last box; use it when the line describes what the click opens.
 

@@ -81,6 +81,8 @@
 
 ## 最新动态
 
+### v2.2.111 — `producing-training-videos` 补齐三项实战改进。① 高亮框对齐更稳：`scripts/highlight.py` 新增 `行`（保留整行 OCR 框，不再把前缀切掉）、`L`/`T` 绝对边与 `y>`/`y<` 纵向过滤；`--preview` 除 12 宫格总览外还在 `preview/crops/` 生成带 100px 刻度的 1:1 局部放大图；`scripts/mark.sh` 支持可选传入会话名和 CSS 选择器，录制时直接把元素真实 DOM 坐标写进 `steps.tsv`。② 单卡 TTS 并发可控：`scripts/render.py` 新增 `tts.concurrency`（如 Colab T4 设 `1`），避免多路并发排队超时。③ 成片自带章节：`scripts/render.py` 按 `#` 标题自动写入 MP4 章节标记，无需另跑脚本。另在技能文档补充了英文前单字多音词（如 `调 AI` 改写为 `调用 AI`）的避坑规则。
+
 ### v2.2.110 — `producing-training-videos` 新增三条规则。① 只出一个视频：按工作发生的先后排，在视频里切换角色，不按观众拆成几个。② 讲到页面哪一块就高亮哪一块：配音文案句末写 `【框 00:05.6–00:07.5 新建赛事】`，`scripts/render.py` 会按屏幕文字找到位置（macOS 文字识别，也可以直接写像素坐标），加橙色粗框并压暗其余部分，画面停在那里等这句快讲完再往下走；框在页面底部时字幕移到顶部。新增 `--preview`，渲染前先把所有框画在静帧上检查，找不到文字会报错。用到高亮时改用 `uv run scripts/render.py` 运行，依赖会自动装好。③ 按 60 帧录制和出片：`agent-browser` 自带录制设成 60 帧实际只有 22 到 31 个不同画面，换成自带的 `scripts/record.mjs`，实测 50 到 60；停止时打印最忙那一秒的不同画面数，低于 30 不开录。画面边录边落盘，录制器中途退出也不丢内容。新增 `scripts/glide.sh` 平滑滚动，光标改为平滑移动。录制需要 Node 22 以上。
 
 ### v2.2.110 — OpenPencil 改名为 OP Studio，技能跟着换：`ui-prototyping`、`writing-code-comments`、`using-spx-cli` 和 7 个 stitch 技能里的产品名改成 OP Studio，命令行路径改成 `/Applications/OP Studio.app/Contents/MacOS/op`（路径带空格，命令里都加了引号），`export-component.py` 的默认路径同步更新。`docs/prototype/<功能>/openpencil/` 目录、`.op` 文件和 `OPENPENCIL_*` 环境变量不变，原有原型照常可用；说「用 openpencil 画」或「用 op studio 画」都会触发。
