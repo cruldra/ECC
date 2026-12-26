@@ -68,18 +68,23 @@ Follow `references/voiceover-script.md`: `# part` headings, `## raw file` segmen
 - End the mark just before the click. The picture waits on the framed spot until the line is nearly over and only then moves on; without that wait, the click happened while the narration was still explaining what to look at.
 - Add `【跟】` to a line that describes what happens after the click (the drawer that opens, the text being typed), so the footage runs on instead of waiting.
 - Frame the whole thing the line is about: the field with its label, the entire dialog, the full row of numbers. A frame around one word is hard to notice. During capture, pass `mark.sh` the session and a CSS selector (even a comma-separated selector for multiple cards/rows) so the exact DOM union rect is saved in `.boxes.json`.
-- Leave out the mark only when a line is about the whole page or about nothing on screen.
+- Leave out the mark when a line is about the whole page or explains a background rule that is not visibly printed on screen — never force a spotlight onto an unrelated panel just to have a box.
 
 ### 5. Choose a voice
 
-Any OpenAI-compatible `/v1/audio/speech` endpoint works: an internal API gateway, a model proxy, or a voice-cloning model on a rented GPU behind a temporary tunnel. Make 3 to 5 samples, each the same 5 script lines synthesized separately and concatenated with 0.9 s gaps, so the user hears whether the voice drifts between lines, and let the user pick.
+`render.py` supports two TTS backends out of the box:
 
-Before handing samples over, check them yourself:
+- **Google Gemini TTS (recommended, zero GPU VM)**: set `"provider": "gemini"`, `"model": "gemini-3.8-flash-tts"`, `"api_key_env": "GEMINI_API_KEY"`, a native voice such as `"zh-cn-techagent-1"` (clear female Mandarin, ~4.3 chars/s) or `"zh-cn-concierge-1"` (steady male Mandarin, ~4.2 chars/s), optional `"style"` direction, `"concurrency": 1`, and `"min_interval": 6.2` to stay cleanly under Tier-1 10 RPM. Costs ~$0.09–$0.17 per 7-minute video (covered by Google AI Ultra monthly GCP credits), handles Chinese polyphones, English abbreviations (`AI`), and quotation punctuation natively, and requires no Colab VM.
+- **Any OpenAI-compatible `/v1/audio/speech` endpoint**: an internal API gateway, a model proxy, or a voice-cloning model (such as IndexTTS-2.5 on a rented GPU behind a temporary tunnel).
+
+Make 3 to 5 samples, each the same 5 script lines synthesized separately and concatenated with 0.9 s gaps, so the user hears whether the voice drifts between lines, and let the user pick.
+
+Before handing samples (or a full render) over, check them yourself:
 
 - Pace: voiced characters per second (silence removed with `silencedetect`). A walkthrough wants about 4 to 4.5 Chinese characters per second; 5.4 was rejected as rushed.
-- Pronunciation: transcribe every line with Whisper (`medium`, `language="zh"`) and compare with the script by character error rate. Homophones (登录/登陆, 路/陆) are fine; anything else is a misreading. English words are the usual casualty: "todo" came out as 土豆; "to-do list" read correctly, so rewrite the line. Whisper writes characters from context, so a polyphone read wrong passes this check (签到率 read as shuài came back as 率, and a single-character `调 AI` read as tiáo came back as 调): list the polyphones in the script, expand single-character polyphones before English words (`调用 AI` instead of `调 AI`), and mark each remaining risky one with its reading (`<率|LV4>`, see `references/voiceover-script.md`).
+- Pronunciation: listen to or transcribe every synthesized line before rendering (concatenate new clips into one quick audit MP3 if needed). Homophones (登录/登陆, 路/陆) are fine; anything else is a misreading or tone slip (e.g. `单人改为` read as `单任`, `尚未配置` read as `尚未剖置`, or `todo` read as 土豆 — expand to `单人月上限改为` / `尚未配置 AI 额度` / `to-do list` and re-synthesize only that line). For IndexTTS-2.5 specifically, avoid `」，` (right corner bracket followed directly by comma, which triggers hallucinated syllables), expand single-character polyphones before English words (`调用 AI` instead of `调 AI`), and mark risky polyphones (`<率|LV4>`, automatically stripped when using Gemini TTS).
 
-What the first video settled on: IndexTTS-2.5 on a Colab L4, cloning a 13-second Edge TTS Xiaoxiao (zh-CN-XiaoxiaoNeural) clip at speed 1.0. A cloning model needs a reference clip for every voice; it copies timbre and pace from the clip but decides pronunciation itself, so a calm reference read by a plain TTS works. Rejected on the way: Edge TTS read directly (cheap, misread a polyphone), Doubao (pitch jumped between lines, too lively), ElevenLabs library voices (choppy Mandarin; the free plan cannot call them through the API), Grok lux (fine voice, rushed pace), and IndexTTS on the user's laptop (loaded it for minutes). Ask before downloading models onto the user's machine or opening new paid services.
+Rejected on the way: Edge TTS read directly (cheap, misread a polyphone), Doubao (pitch jumped between lines, too lively), ElevenLabs library voices (choppy Mandarin; the free plan cannot call them through the API), Grok lux (fine voice, rushed pace), and IndexTTS on the user's laptop (loaded it for minutes). Ask before downloading models onto the user's machine or opening new paid services.
 
 ### 6. Render
 
@@ -91,8 +96,9 @@ What the first video settled on: IndexTTS-2.5 on a Colab L4, cloning a 13-second
   "name": "final",
   "kicker": "Product training",
   "sources": {"15": "work/15-remux.mkv"},
-  "tts": {"base_url": "https://gateway.example/v1", "model": "tts-model", "voice": "calm-voice",
-          "speed": 1.0, "language": "zh", "concurrency": 1, "api_key_env": "TTS_API_KEY"},
+  "tts": {"provider": "gemini", "api_key_env": "GEMINI_API_KEY", "model": "gemini-3.8-flash-tts",
+          "voice": "zh-cn-techagent-1", "style": "calm, steady, clear Mandarin Chinese product training narrator",
+          "speed": 1.0, "concurrency": 1, "min_interval": 6.2},
   "masks": [["04", 54.5, 64.8, 382, 454, 342, 34]]
 }
 ```

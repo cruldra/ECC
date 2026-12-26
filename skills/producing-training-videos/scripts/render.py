@@ -28,6 +28,7 @@ Usage (from the video project directory, which holds video.json):
 from __future__ import annotations
 
 import argparse
+import base64
 import hashlib
 import json
 import os
@@ -38,6 +39,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+import wave
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -193,9 +195,60 @@ class Renderer:
 
     # ---- narration -------------------------------------------------------------------------------
 
-    def speak(self, text: str, voice: str, speed: float, audio: Path) -> None:
-        """One line through the speech endpoint; retries network errors, 429 and 5xx with backoff."""
+    def _speak_gemini(self, text: str, voice: str, audio: Path) -> None:
+        """Synthesize one line via Google Gemini TTS (`gemini-3.8-flash-tts`, `gemini-2.5-*-tts`) into MP3."""
         t = self.cfg.tts
+        key = os.environ.get(t.get("api_key_env", "GEMINI_API_KEY"), "")
+        if not key:
+            raise RuntimeError(f"missing Gemini API key env: {t.get('api_key_env', 'GEMINI_API_KEY')}")
+        plain = READING_RE.sub(r"\1", text)
+        part: dict = {"text": plain}
+        if t.get("style") and "3.8" in t["model"]:
+            part["speechMetadata"] = {"style": t["style"]}
+        body = {
+            "contents": [{"role": "user", "parts": [part]}],
+            "generationConfig": {
+                "responseModalities": ["AUDIO"],
+                "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}},
+            },
+        }
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{t['model']}:generateContent?key={key}"
+        for attempt in range(7):
+            req = urllib.request.Request(url, method="POST", data=json.dumps(body).encode(),
+                                         headers={"Content-Type": "application/json"})
+            try:
+                with urllib.request.urlopen(req, timeout=120) as r:
+                    res = json.loads(r.read())
+                inline = res["candidates"][0]["content"]["parts"][0]["inlineData"]
+                pcm = base64.b64decode(inline["data"])
+                wav = audio.with_suffix(".wav")
+                if "pcm" in inline.get("mimeType", "").lower() or "l16" in inline.get("mimeType", "").lower():
+                    with wave.open(str(wav), "wb") as wf:
+                        wf.setnchannels(1)
+                        wf.setsampwidth(2)
+                        wf.setframerate(24000)
+                        wf.writeframes(pcm)
+                else:
+                    wav.write_bytes(pcm)
+                self.run([self.cfg.ffmpeg, "-nostdin", "-v", "error", "-y", "-i", str(wav),
+                          "-af", "afade=t=in:st=0:d=0.015", "-c:a", "libmp3lame", "-b:a", "160k", str(audio)])
+                wav.unlink(missing_ok=True)
+                return
+            except urllib.error.HTTPError as e:
+                if (e.code != 429 and e.code < 500) or attempt == 6:
+                    raise RuntimeError(f"gemini speech HTTP {e.code}: {e.read()[:300]!r} ({plain})") from e
+                time.sleep(12 if e.code == 429 else 2 ** attempt)
+            except (urllib.error.URLError, TimeoutError, ConnectionError):
+                if attempt == 6:
+                    raise
+                time.sleep(2 ** attempt)
+
+    def speak(self, text: str, voice: str, speed: float, audio: Path) -> None:
+        """One line through Gemini TTS or an OpenAI-compatible /audio/speech endpoint; retries 429 and 5xx."""
+        t = self.cfg.tts
+        if t.get("provider") == "gemini" or str(t.get("model", "")).startswith("gemini-"):
+            self._speak_gemini(text, voice, audio)
+            return
         key = os.environ.get(t.get("api_key_env", "TTS_API_KEY"), "")
         # A self-hosted endpoint (a GPU VM behind a temporary tunnel) changes address each time, so it comes from the environment.
         base_url = os.environ[t["base_url_env"]] if t.get("base_url_env") else t["base_url"]
@@ -248,11 +301,22 @@ class Renderer:
     def synth(self, lines: list[Line], voice: str, speed: float) -> None:
         cache = self.cfg.work / "tts"
         cache.mkdir(parents=True, exist_ok=True)
+        style = self.cfg.tts.get("style", "")
+        gap = float(self.cfg.tts.get("min_interval", 0.0))
+        last_call = [0.0]
 
         def one(ln: Line) -> None:
-            tag = hashlib.sha1(f"{self.cfg.tts['model']}|{voice}|{speed}|{ln.text}".encode()).hexdigest()[:16]
+            raw_key = f"{self.cfg.tts['model']}|{voice}|{speed}|{ln.text}"
+            if style:
+                raw_key += f"|{style}"
+            tag = hashlib.sha1(raw_key.encode()).hexdigest()[:16]
             ln.audio = cache / f"{tag}.mp3"
             if not ln.audio.exists():
+                if gap > 0:
+                    wait = gap - (time.monotonic() - last_call[0])
+                    if wait > 0:
+                        time.sleep(wait)
+                last_call[0] = time.monotonic()
                 self.speak(ln.text, voice, speed, ln.audio)
             ln.dur = self.duration(ln.audio)
             ln.chars = self.spread(ln.shown, *self.voiced_span(ln.audio))

@@ -10,7 +10,7 @@
     "id": "hand-seeded",
     "source": "manual-curation-pending-regeneration"
   },
-  "registryDigest": "666408ff65633e6684ecea0b8dba718b869fe0be74c5fe007224e9d7dcf916e0",
+  "registryDigest": "54e76511008052923fd488a856c3676fc763d5491d967eaea3a61d02d8e2a9d5",
   "schemaVersion": 1,
   "triggers": {
     "skill:tdd-workflow": [

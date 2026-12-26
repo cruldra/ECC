@@ -440,5 +440,70 @@ print(json.dumps({"ok": ok, "meta": ch.read_text(), "workers": seen}))
   }
 });
 
+test('render.py synthesizes Gemini TTS (strips reading marks, sends style, converts PCM to MP3)', () => {
+  if (!python || run('ffmpeg', ['-version']).status !== 0) {
+    console.log('    (python3 or ffmpeg not found, skipped)');
+    return;
+  }
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'ptv-gem-'));
+  try {
+    const code = `
+import base64, importlib.util, json, os, pathlib, sys
+spec = importlib.util.spec_from_file_location("render", sys.argv[1])
+m = importlib.util.module_from_spec(spec); sys.modules["render"] = m; spec.loader.exec_module(m)
+work = pathlib.Path(sys.argv[2])
+(work / "video.json").write_text(json.dumps({
+    "script": "v.md",
+    "tts": {
+        "provider": "gemini",
+        "api_key_env": "TEST_GEMINI_KEY",
+        "model": "gemini-3.8-flash-tts",
+        "voice": "zh-cn-techagent-1",
+        "style": "calm Mandarin narrator",
+        "concurrency": 1,
+        "min_interval": 0.0
+    }
+}))
+os.environ["TEST_GEMINI_KEY"] = "fake-key"
+seen = {}
+class FakeResp:
+    def __enter__(self): return self
+    def __exit__(self, *a): pass
+    def read(self):
+        pcm = b"\\x00\\x00" * 2400
+        return json.dumps({"candidates": [{"content": {"parts": [{"inlineData": {
+            "mimeType": "audio/L16;codec=pcm;rate=24000",
+            "data": base64.b64encode(pcm).decode()
+        }}]}}]}).encode()
+def fake_urlopen(req, timeout=None):
+    seen["url"] = req.full_url
+    seen["body"] = json.loads(req.data.decode())
+    return FakeResp()
+m.urllib.request.urlopen = fake_urlopen
+r = m.Renderer(m.Config(work / "video.json"))
+ln = m.Line(1.0, "查看<栖|QI1>居民宿管家", 1)
+r.synth([ln], "zh-cn-techagent-1", 1.0)
+print(json.dumps({
+    "url": seen["url"],
+    "part": seen["body"]["contents"][0]["parts"][0],
+    "voice": seen["body"]["generationConfig"]["speechConfig"]["voiceConfig"]["prebuiltVoiceConfig"]["voiceName"],
+    "exists": ln.audio.exists(),
+    "size": ln.audio.stat().st_size
+}))
+`;
+    const r = run(python, ['-c', code, path.join(scripts, 'render.py'), work]);
+    assert.strictEqual(r.status, 0, r.stderr);
+    const out = JSON.parse(r.stdout);
+    assert.ok(out.url.includes('models/gemini-3.8-flash-tts:generateContent?key=fake-key'), out.url);
+    assert.strictEqual(out.part.text, '查看栖居民宿管家', 'Gemini TTS must strip IndexTTS pinyin marks');
+    assert.strictEqual(out.part.speechMetadata.style, 'calm Mandarin narrator');
+    assert.strictEqual(out.voice, 'zh-cn-techagent-1');
+    assert.strictEqual(out.exists, true);
+    assert.ok(out.size > 0);
+  } finally {
+    fs.rmSync(work, { recursive: true, force: true });
+  }
+});
+
 console.log(`\nPassed: ${passed}, Failed: ${failed}`);
 process.exit(failed > 0 ? 1 : 0);

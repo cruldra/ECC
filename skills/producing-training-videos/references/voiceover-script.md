@@ -32,9 +32,10 @@ A segment may continue into the next part: lines after the next `# heading` belo
 - Spoken words, then `(对应ui<what the viewer sees>)`. Only the words before the parenthesis are synthesized and subtitled.
 - Colloquial, first person, one action per line, the way the presenter would say it live: `这里我们登录下`, `我这里选密码登录`. Short lines for clicks, one or two sentences for a result.
 - A long stretch of agent work gets two to four lines at its visible milestones (plan appears, preview shows the app, summary) plus `【a–b 加速】`; the render compresses whatever lies between lines, so no line means no narration there.
+- Keep client-facing walkthroughs in plain business language: explain how sellers, buyers, and operators use the product instead of lecturing non-technical viewers on HTTP status codes (`402`/`429`), gateways, containers, locks, or internal implementation mechanics.
 - Never read internal placeholders the viewer should not learn (auto-generated app names, session ids, test-account numbers) and never read personal data.
-- Rewrite words a TTS voice may misread instead of hoping: `不用重填` was read zhòng tián; `不用重新填` reads correctly. Avoid single-character polyphones right before English words (`调 AI` was read tiáo AI; write `调用 AI`). Check every polyphone (重, 行, 长, 还, 便, 调, 率) in the final listen.
-- When the word must stay (it is a label on screen), mark its reading for IndexTTS-2.5: `签到<率|LV4>`. Pinyin is upper case with a tone number and ü written as V; valid entries are in `checkpoints/pinyin.vocab`. The mark is sent to the voice and the subtitle shows `签到率`.
+- Rewrite words a TTS voice may misread instead of hoping: `不用重填` was read zhòng tián; `不用重新填` reads correctly. Avoid single-character polyphones right before English words (`调 AI` was read tiáo AI; write `调用 AI`). Check every line in a quick audio audit before full rendering.
+- When using IndexTTS-2.5 and a risky polyphone must stay (it is a label on screen), mark its reading as `签到<率|LV4>` (upper-case pinyin with tone number, ü as V). When using Gemini TTS (`gemini-3.8-flash-tts`), `<x|PINYIN>` marks are automatically stripped and sent as plain Chinese.
 - Prices and numbers in test environments (¥0.01 deployment slots) are not real; describe the step without the figure.
 - Where the recording is missing a stretch, bridge it with one honest line (`后面它会先请我们确认发布……重新提交的时候完整看一遍`) rather than freeze-frames.
 

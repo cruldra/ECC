@@ -2,8 +2,8 @@
 name: producing-training-videos
 description: '当需要在无人值守键盘和麦克风的情况下制作 Web 应用的录屏产品导览、培训或演示视频时使用：录培训视频, 录演示视频, 录屏给甲方, 操作视频, 产品教程视频, 配音, AI 配音, 加字幕, 打码, 剪辑成片。使用 agent-browser 在看门狗进程守护下将浏览器录制成防崩溃分段，录制期间实时模糊个人数据，在需要用户操作时暂停，通过子 Agent 构建逐秒事实时间线，按固定格式编写带时间戳的配音脚本，从试听样本中选择音色，最后渲染成片：画面自适应每句旁白（Agent 工作过程加速，短暂操作定格保持）、AI 旁白、烧录字幕与打码遮罩。附带录制、时间线与渲染脚本；渲染需要支持 libass 的 ffmpeg。脚本格式见 references/voiceover-script.md。摄像头拍摄与单张截图请使用其他方式（agent-browser）。'
 locale: zh-CN
-source_hash: 5d8f8b5cc265822f8b141ee627491167daa966f48a9f6fe8dbab2c5d7b1a67e6
-translated_at: 2026-12-26T12:55:00Z
+source_hash: 247683e12883cb84fa79704f3fc78614bb416be5d6ff82ad88231ac12af6c49d
+translated_at: 2026-12-26T15:40:00Z
 translation_model: claude-opus-5-6
 ---
 
@@ -72,18 +72,23 @@ scripts/rec.sh stop $S                        # 合成视频；打印最忙那�
 - 标记的结束时间放在点击之前。画面会停在框住的位置，等这句快讲完才继续；不这样等，旁白还在讲该看哪里，画面就已经点下去了。
 - 如果一句讲的是点击之后的事（打开的抽屉、正在输入的文字），加上 `【跟】`，让画面接着往下走，不停下来等。
 - 框住这句话讲的整个对象：连同标签的输入框、整个弹窗、整排数字。只框一个词很难注意到。录制时给 `mark.sh` 传入会话名与 CSS 选择器（多张卡片或多行表格直接用逗号分隔选择器），把精确 DOM 合并框直接存进 `.boxes.json`。
-- 只有讲整个页面，或讲的内容不在屏幕上时，才不加标记。
+- 当一句讲的是整个页面，或讲的是画面上并未直接印出的后台规则时，不要加标记——绝不要为了凑框硬去高亮毫不相干的卡片。
 
 ### 5. 选择音色
 
-任何兼容 OpenAI 的 `/v1/audio/speech` 接口都可使用：内部 API 网关、模型代理，或通过临时隧道暴露的租用 GPU 上的语音克隆模型。制作 3 到 5 份试听样本，每份都将相同的 5 句脚本文本分别合成并以 0.9 秒间隔拼接，让用户听出音色在句间是否漂移，再由用户挑选。
+`render.py` 原生支持两种配音后端：
 
-交付试听样本前，先自行检查：
+- **Google Gemini TTS（推荐，免开 GPU 机器）**：配置 `"provider": "gemini"`、`"model": "gemini-3.8-flash-tts"`、`"api_key_env": "GEMINI_API_KEY"`、原生中文音色（如 `"zh-cn-techagent-1"` 清晰干练女声约 4.3 字/秒，或 `"zh-cn-concierge-1"` 沉稳男声约 4.2 字/秒）、可选 `"style"` 语气描述、`"concurrency": 1` 与 `"min_interval": 6.2`（平稳卡在 Tier-1 每分钟 10 次以内）。一条 7 分钟视频约 $0.09–$0.17（可用 Google AI Ultra 每月 GCP 赠金自动抵扣），原生理解中文多音字、英文缩写（`AI`）与直角引号标点，无需开 Colab 显卡。
+- **任意兼容 OpenAI 的 `/v1/audio/speech` 接口**：内部 API 网关、模型代理，或通过临时隧道暴露的租用 GPU 上的语音克隆模型（如 IndexTTS-2.5）。
+
+制作 3 到 5 份试听样本，每份都将相同的 5 句脚本文本分别合成并以 0.9 秒间隔拼接，让用户听出音色在句间是否漂移，再由用户挑选。
+
+交付试听样本（或正式成片）前，先自行检查：
 
 - 语速：每秒发声字数（用 `silencedetect` 去除静音段）。操作导览适合每秒约 4 到 4.5 个汉字；5.4 字/秒曾因过快而被否决。
-- 发音：用 Whisper（`medium`，`language="zh"`）转写每一句，按字错率与脚本比对。同音字（登录/登陆、路/陆）无妨，其余情况都属于误读。英文词最容易翻车：“todo”被读成了“土豆”，而“to-do list”能正确朗读，遇到这种情况直接改写台词。Whisper 按上下文写字，多音字读错也查不出来（“签到率”被念成 shuài 转写回来仍是“率”，英文前的单字“调 AI”被念成 tiáo 转写回来仍是“调”）：把脚本里的多音字列出来，英文前的单字多音词直接展开写成双字词（如把“调 AI”改成“调用 AI”），其余有风险的标上读音（`<率|LV4>`，见 `references/voiceover-script.md`）。
+- 发音：渲染前逐句听检或转写核对所有新合成的台词（可拼成一条临时听检音频一次听完）。同音字（登录/登陆、路/陆）无妨，其余误读或变调（如把“单人改为”读成“单任”、把“尚未配置”读成“尚未剖置”、把“todo”读成“土豆”）直接改写为语境更明确的词（“单人月上限改为” / “尚未配置 AI 额度” / “to-do list”）后单句重合成。若使用 IndexTTS-2.5，需避免出现 `」，`（右直角引号紧跟逗号会诱发幻觉杂音），把英文前的单字多音词展开写成双字词（如把“调 AI”改成“调用 AI”），并对有风险的多音字标读音（`<率|LV4>`；使用 Gemini TTS 时会自动剥离该标注按纯中文朗读）。
 
-首个视频最终敲定的方案：在 Colab L4 上运行 IndexTTS-2.5，以 1.0 倍速克隆一段 13 秒的 Edge TTS Xiaoxiao（zh-CN-XiaoxiaoNeural）参考音频。语音克隆模型每个音色都需要一段参考音频；它会复制参考音频的音色与语速，但发音由模型自行决定，因此使用普通 TTS 朗读的平稳参考音频即可奏效。过程中淘汰的方案：直接用 Edge TTS 朗读（便宜，但读错了多音字）、豆包（句间音调跳变、过于活泼）、ElevenLabs 音色库（中文生硬卡顿，且免费版无法通过 API 调用）、Grok lux（音色不错，但语速偏急），以及在用户笔记本上本地运行 IndexTTS（让电脑高负载卡了好几分钟）。在往用户电脑下载模型或开通新的付费服务前，务必先征求同意。
+过程中淘汰的方案：直接用 Edge TTS 朗读（便宜，但读错了多音字）、豆包（句间音调跳变、过于活泼）、ElevenLabs 音色库（中文生硬卡顿，且免费版无法通过 API 调用）、Grok lux（音色不错，但语速偏急），以及在用户笔记本上本地运行 IndexTTS（让电脑高负载卡了好几分钟）。在往用户电脑下载模型或开通新的付费服务前，务必先征求同意。
 
 ### 6. 渲染成片
 
@@ -95,8 +100,9 @@ scripts/rec.sh stop $S                        # 合成视频；打印最忙那�
   "name": "final",
   "kicker": "Product training",
   "sources": {"15": "work/15-remux.mkv"},
-  "tts": {"base_url": "https://gateway.example/v1", "model": "tts-model", "voice": "calm-voice",
-          "speed": 1.0, "language": "zh", "concurrency": 1, "api_key_env": "TTS_API_KEY"},
+  "tts": {"provider": "gemini", "api_key_env": "GEMINI_API_KEY", "model": "gemini-3.8-flash-tts",
+          "voice": "zh-cn-techagent-1", "style": "calm, steady, clear Mandarin Chinese product training narrator",
+          "speed": 1.0, "concurrency": 1, "min_interval": 6.2},
   "masks": [["04", 54.5, 64.8, 382, 454, 342, 34]]
 }
 ```
