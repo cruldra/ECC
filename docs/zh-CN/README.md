@@ -81,7 +81,7 @@
 
 ## 最新动态
 
-### v2.2.111 — `producing-training-videos` 彻底移除 OCR，高亮框统一收敛为一套 CDP DOM 坐标机制：`scripts/record.mjs` 通过 CDP 钩子自动记录每次点击元素的真实视口像素框到 `raw/<seg>.boxes.json`（文案写 `【框 t0–t1 @click】`），`scripts/mark.sh` 支持任意单元素或多元素 CSS 选择器合并框写入同一文件（文案写 `【框 t0–t1 @名称】`，底层 `坐标 x1,y1,x2,y2` 仍可直接微调）；`scripts/highlight.py` 与 `scripts/render.py` 移除全部 `ocrmac` / 文字识别分支，零平台依赖、零 OCR 漂移。
+### v2.2.112 — `producing-training-videos` 彻底移除 OCR，高亮框统一收敛为一套 CDP DOM 坐标机制：`scripts/record.mjs` 通过 CDP 钩子自动记录每次点击元素的真实视口像素框到 `raw/<seg>.boxes.json`（文案写 `【框 t0–t1 @click】`），`scripts/mark.sh` 支持任意单元素或多元素 CSS 选择器合并框写入同一文件（文案写 `【框 t0–t1 @名称】`，底层 `坐标 x1,y1,x2,y2` 仍可直接微调）；`scripts/highlight.py` 与 `scripts/render.py` 移除全部 `ocrmac` / 文字识别分支，零平台依赖、零 OCR 漂移。
 
 ### v2.2.111 — `producing-training-videos` 补齐三项实战改进。① 高亮框对齐更稳：`scripts/highlight.py` 新增 `行`（保留整行 OCR 框，不再把前缀切掉）、`L`/`T` 绝对边与 `y>`/`y<` 纵向过滤；`--preview` 除 12 宫格总览外还在 `preview/crops/` 生成带 100px 刻度的 1:1 局部放大图；`scripts/mark.sh` 支持可选传入会话名和 CSS 选择器，录制时直接把元素真实 DOM 坐标写进 `steps.tsv`。② 单卡 TTS 并发可控：`scripts/render.py` 新增 `tts.concurrency`（如 Colab T4 设 `1`），避免多路并发排队超时。③ 成片自带章节：`scripts/render.py` 按 `#` 标题自动写入 MP4 章节标记，无需另跑脚本。另在技能文档补充了英文前单字多音词（如 `调 AI` 改写为 `调用 AI`）的避坑规则。
 
@@ -1501,7 +1501,7 @@ ECC 是**第一个最大化利用每个主要 AI 编码工具的插件**。以�
 | **上下文文件** | CLAUDE.md + AGENTS.md | AGENTS.md | AGENTS.md | AGENTS.md |
 | **秘密检测** | 基于钩子                  | beforeSubmitPrompt 钩子 | 基于沙箱 | 基于钩子 |
 | **自动格式化** | PostToolUse 钩子        | afterFileEdit 钩子 | N/A | file.edited 钩子 |
-| **版本** | 插件 | 插件 | 参考配置 | 2.2.111 |
+| **版本** | 插件 | 插件 | 参考配置 | 2.2.112 |
 
 **关键架构决策：**
 
