@@ -79,6 +79,8 @@ Este repositório contém apenas o código. Os guias explicam tudo.
 
 ## O Que Há de Novo
 
+### v2.2.114 — `onboarding-new-colleagues` points the production CPA back at its original server: the new server the previous version used has been shut down, so the skill text, `scripts/staff-access.py` and `scripts/tailscale-join/make.py` all use `http://100.93.67.4:8317` again. Join files generated with the previous version and not run yet must be generated again.
+
 ### v2.2.114 — `onboarding-new-colleagues` follows the production CPA to its new server: the skill text, `scripts/staff-access.py` and `scripts/tailscale-join/make.py` all use the new address, so a new colleague's network check, Claude Code settings and Magpie provider no longer point at the retired machine; the CPAMP panel is not installed there, so its mention is gone. A new test checks that every CPA address in the skill matches, so the next move fails loudly if one place is missed.
 
 ### v2.2.113 — `producing-training-videos` adds native Google Gemini TTS support (recommended: `gemini-3.8-flash-tts`): `scripts/render.py` now supports `"provider": "gemini"`, native Mandarin voices (`zh-cn-techagent-1` / `zh-cn-concierge-1`), `speechMetadata.style` direction, and `min_interval` rate-limit pacing, stripping IndexTTS pinyin tags and transcoding 24 kHz PCM to MP3 with no Colab GPU VM required; also documents keeping client-facing scripts jargon-free, omitting spotlights for background rules, and auditing synthesized audio before rendering.

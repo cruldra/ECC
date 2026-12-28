@@ -81,6 +81,8 @@
 
 ## 最新动态
 
+### v2.2.114 — `onboarding-new-colleagues` 的正式服 CPA 地址改回原来的服务器：上一版指向的新服务器已停用，技能说明、`scripts/staff-access.py` 和 `scripts/tailscale-join/make.py` 都改回 `http://100.93.67.4:8317`；用上一版生成、还没执行的入网文件要重新生成。
+
 ### v2.2.114 — `onboarding-new-colleagues` 跟着正式服 CPA 搬家：技能说明、`scripts/staff-access.py` 和 `scripts/tailscale-join/make.py` 都改用新服务器的地址，新同事的入网检查、Claude Code 和 Magpie 配置不再指向已停用的旧机器；新服务器不装 CPAMP 面板，相关说明一并删除。新增一条测试，核对技能里各处的 CPA 地址一致，以后换地址漏改一处就会失败。
 
 ### v2.2.113 — `producing-training-videos` 新增原生 Google Gemini TTS 支持（推荐 `gemini-3.8-flash-tts`）：`scripts/render.py` 支持 `"provider": "gemini"`、原生中文音色（如 `zh-cn-techagent-1` / `zh-cn-concierge-1`）、`style` 语气指令与 `min_interval` 限速节流，自动剥离 IndexTTS 拼音标注并将 24 kHz PCM 转为带淡入的 MP3，无需再开 Colab 显卡即可低成本完成中文培训配音；同步补充「给甲方看的操作视频用纯业务大白话、只高亮与台词对应的区域、渲染前先全句听检发音」规则。
