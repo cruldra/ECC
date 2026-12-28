@@ -81,7 +81,7 @@
 
 ## 最新动态
 
-### v2.2.116 — agy 答完时的桌面通知现在显示回复内容：agy 只把会话记录的路径传给 `Stop` 钩子，不传回复，所以通知一直只有「Done」；`scripts/hooks/desktop-notify.js` 改为从会话记录里读本轮最后一条回复，取第一行，标题也从「Claude Code」改成「agy」，一眼看出是谁停下来了。Claude Code 的通知不变。
+### v2.2.117 — agy 答完时的桌面通知现在显示回复内容：agy 只把会话记录的路径传给 `Stop` 钩子，不传回复，所以通知一直只有「Done」；`scripts/hooks/desktop-notify.js` 改为从会话记录里读本轮最后一条回复，取第一行，标题也从「Claude Code」改成「agy」，一眼看出是谁停下来了。Claude Code 的通知不变。
 
 ### v2.2.116 — `onboarding-new-colleagues` 的正式服 CPA 改用固定内网地址 `http://100.74.136.100:8317`：它是一个 Tailscale 服务，不绑在某台机器上，以后 CPA 换机器，同事电脑和这份技能都不用再改；之前两版生成的入网文件都能继续用。
 
@@ -1511,7 +1511,7 @@ ECC 是**第一个最大化利用每个主要 AI 编码工具的插件**。以�
 | **上下文文件** | CLAUDE.md + AGENTS.md | AGENTS.md | AGENTS.md | AGENTS.md |
 | **秘密检测** | 基于钩子                  | beforeSubmitPrompt 钩子 | 基于沙箱 | 基于钩子 |
 | **自动格式化** | PostToolUse 钩子        | afterFileEdit 钩子 | N/A | file.edited 钩子 |
-| **版本** | 插件 | 插件 | 参考配置 | 2.2.116 |
+| **版本** | 插件 | 插件 | 参考配置 | 2.2.117 |
 
 **关键架构决策：**
 
