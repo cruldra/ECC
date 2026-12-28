@@ -309,6 +309,17 @@ test('the Mac login is an expect script file that takes the password from the en
   assert.match(body, /expect scripts\/mac-ssh\.exp/);
 });
 
+test('the docs, staff-access.py and the join file all point at the same CPA', () => {
+  const [, url, host, port] = fs.readFileSync(staffScript, 'utf8').match(/"CPA_URL", "(http:\/\/([\d.]+):(\d+))"/);
+  const values = fs.readFileSync(script, 'utf8');
+  assert.ok(values.includes(`"__CPA_HOST__": "${host}", "__CPA_PORT__": "${port}"`), 'make.py checks the same address');
+  for (const [name, text] of [['SKILL.md', body], ['i18n/zh-CN.md', translation]]) {
+    const found = text.match(/http:\/\/[\d.]+:8317/g) || [];
+    assert.ok(found.length > 0, `${name} names the CPA address`);
+    assert.deepStrictEqual([...new Set(found)], [url], `${name} still has an old CPA address`);
+  }
+});
+
 test('the zh-CN translation tracks the current SKILL.md', () => {
   const digest = crypto.createHash('sha256').update(fs.readFileSync(skillFile)).digest('hex');
   assert.match(translation, /^---\nname: onboarding-new-colleagues\ndescription: '[^'\n]+'\nlocale: zh-CN\n/);

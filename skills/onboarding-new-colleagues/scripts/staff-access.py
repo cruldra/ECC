@@ -40,7 +40,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-CPA_URL = os.environ.get("CPA_URL", "http://100.93.67.4:8317")
+CPA_URL = os.environ.get("CPA_URL", "http://100.74.136.100:8317")
 GITEA_URL = os.environ.get("GITEA_URL", "https://gitea.ailoveworld.cn")
 GATEWAY_SSH = "dify"
 ALIYUN_PROFILE = "luxiaofei"

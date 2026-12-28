@@ -2,8 +2,8 @@
 name: onboarding-new-colleagues
 description: '用于新同事入职、需要办理入职手续，同事离职、需要收回权限，或同事的电脑、Linux 服务器要加入公司 Tailscale 内网时：新同事入职, 新人入职, 入职流程, 新来了个同事, 拉进内网, 给同事开内网, 生成入网脚本, 加入内网失败, 服务器加入内网, 给同事配 Claude Code, 发 CPA 密钥, 开 Gitea 账号, 同事离职, 收回权限。共四步：用 scripts/tailscale-join/make.py 生成一次性文件加入 Tailscale；用 scripts/staff-access.py 开通他自己的凭据（只能用允许模型的正式服 CPA 密钥、员工网关上的 firecrawl 和 searxng 登录、Gitea 账号、只能访问 superwork 移交目录的阿里云密钥）；经 SSH 把他的 Mac 配成和用户一样（Claude Code 的规则、插件、MCP 服务和 Magpie 记忆；VS Code 和 superwork），只用他自己的凭据；逐项验证。离职时只收回这一个人的凭据和设备。'
 locale: zh-CN
-source_hash: 8ea2f74fc6fb74a862134d2dc250769c682fb6243321ef4b15b0167a8288e883
-translated_at: 2026-12-21T06:34:11Z
+source_hash: be65dd1961d0bbfab61b33fed31c0bc30ea645a6dfae00e23d016888a5f199c7
+translated_at: 2026-12-28T03:52:17Z
 translation_model: claude-opus-5-5
 ---
 
@@ -78,7 +78,7 @@ Mac 的脚本用 `bash` 运行而不是双击：从聊天软件收到的脚本�
 
 `scripts/staff-access.py add` 一次开通三样凭据，写进只有用户自己能读的 `<输出目录>/<英文名>.json`，从不打印：
 
-- 一把正式服 CPA（`http://100.93.67.4:8317`）密钥，经 cpa-secret-manager 插件生成，备注为 `<中文名>（<英文名>）`，带模型白名单，调别的模型一律返回 403。同一个名字经路小飞仓库（`LUFFY_REPO`，默认 `~/Sources/luffy-agent-platform`）里的 `cpa-plugins/staff-audit/staff.py` 加进 staff-audit 插件的审计名单，名单只存密钥的哈希；此后他每次新输入的提问都保留 180 天，在 CPA 管理后台「插件 › 员工提问」里查看。同事已知道公司用途会被记录，不另行告知；
+- 一把正式服 CPA（`http://100.74.136.100:8317`）密钥，经 cpa-secret-manager 插件生成，备注为 `<中文名>（<英文名>）`，带模型白名单，调别的模型一律返回 403。同一个名字经路小飞仓库（`LUFFY_REPO`，默认 `~/Sources/luffy-agent-platform`）里的 `cpa-plugins/staff-audit/staff.py` 加进 staff-audit 插件的审计名单，名单只存密钥的哈希；此后他每次新输入的提问都保留 180 天，在 CPA 管理后台「插件 › 员工提问」里查看。同事已知道公司用途会被记录，不另行告知；
 - dify 主机（`100.107.222.118`）上员工网关的一把 firecrawl 密钥和一个 searxng 密码：firecrawl 走 13003，searxng 走 18101。网关是那台机器 `/app/staff-gateway` 下的 Caddy，用 `scripts/staff-gateway/` 搭建；每位同事在它的两个名单里各占一行。`grants` 只让 `tag:staff` 访问 dify 上这两个端口，访问不到 firecrawl 和 searxng 本身。
 
 ```bash
@@ -118,7 +118,7 @@ R() { ssh <英文名> "zsh -lic '$1'"; }
 4. MCP 服务：`claude mcp add -s user serena -- serena start-mcp-server --context=claude-code --project-from-cwd`，以及 `claude mcp add -s user magpie-memory -- /Applications/magpie.app/Contents/MacOS/magpie mcp memory`。 在他的 `~/.serena/serena_config.yml` 里把 `web_dashboard_open_on_launch` 设成 `false`（先备份）：留空的话 Serena 每开一个会话就打开一个浏览器标签页。用 `npx` 启动的插件服务第一次用时才下载，同事网络下载中断会在 `~/.npm/_npx/<哈希>/` 留下装了一半的包，之后每次启动都失败（context7 的表现是 `~/Library/Caches/claude-cli-nodejs/` 下 `mcp-logs-plugin-ecc-context7` 日志里报 `hono/ws` 的 `ERR_MODULE_NOT_FOUND`）；删掉那个目录，手动启动一次服务重新下载。
 5. VS Code 和 superwork：没装 VS Code 就装上（`brew install --cask visual-studio-code`），把最新的 `~/Sources/superwork/vscode/superpowers-vscode-clurdra-<版本>.vsix` 复制过去，执行 `code --install-extension <文件> --force`（`code` 命令在 `/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code`）。superwork 移交存储的 OSS 密钥用环境变量给，不走设置页面：`scripts/staff-access.py superwork-env <输出目录>/<英文名>.json` 打印四行 `export SPX_HANDOFF_OSS_*`，经 SSH 用管道写进他的 `~/.config/superwork/handoff-oss.env`（权限 600），再在他的 `~/.zprofile` 里引用这个文件。从程序坞启动的 VS Code 会读登录 shell 的环境变量，superwork（0.2.369 及以上；这四个变量优先于设置页面里填的值）在 VS Code 重新启动后就能用：VS Code 正开着的话，请同事用 ⌘Q 退出再打开，不要远程强行关掉，免得丢了没保存的文件。用 `zsh -lic env` 确认四个变量都在。不要复制用户自己的 superwork 设置：Webhook 名称这类值只属于用户自己的电脑。
 6. superwork 用的模型命令：superwork 用 `ai-profiles`（经 `zsh -ilc` 执行，输出命令、CLI、模型三列的表）列出能用的命令，每个会话都用其中一条命令启动；没有它就开不了会话。`scripts/staff-access.py ai-profiles <输出目录>/<英文名>.json` 打印一个 zsh 文件，每个允许的模型一条 claude 命令，命令名和用户自己 `ai-profiles` 里的一致（gpt-6.2-sol 叫 `cc-gpt62`），这样工单在两台电脑之间移交时能按原命令恢复；排第一的命令也是 superwork 新会话和审查会话的默认。用管道写进他的 `~/.config/superwork/ai-profiles.zsh`，再在他的 `~/.zshrc` 里引用这个文件。
-7. Magpie：`magpie provider add cpa url=http://100.93.67.4:8317/v1 responses=http://100.93.67.4:8317/v1 anthropic=http://100.93.67.4:8317 models=<模型>`，再从他自己的 `settings.json` 取出 CPA 密钥，用管道传给 `magpie provider key cpa -`。记忆 MCP 要 Magpie 在运行：`magpie autostart on`，再 `open -g -a /Applications/magpie.app --args tray`。
+7. Magpie：`magpie provider add cpa url=http://100.74.136.100:8317/v1 responses=http://100.74.136.100:8317/v1 anthropic=http://100.74.136.100:8317 models=<模型>`，再从他自己的 `settings.json` 取出 CPA 密钥，用管道传给 `magpie provider key cpa -`。记忆 MCP 要 Magpie 在运行：`magpie autostart on`，再 `open -g -a /Applications/magpie.app --args tray`。
 
 ### 4. 验证
 
@@ -129,7 +129,7 @@ R() { ssh <英文名> "zsh -lic '$1'"; }
 - 让 `claude -p` 用 searxng 搜索、用 firecrawl 抓取 `https://example.com`，带 `--allowedTools "mcp__plugin_ecc_searxng__*" "mcp__plugin_ecc_firecrawl__*"`，两项都报告成功。
 - 让 `claude -p` 存一条测试记忆再搜出来，带 `--allowedTools "mcp__magpie-memory__*"`，能搜到；然后把这条测试记忆删掉。
 - 从他的 Mac 用 `nc -z` 连 `100.107.222.118` 的 3003 和 8101 端口，连不上：原始服务他访问不到。
-- 第一项检查发的测试提问，出现在 CPA 管理后台（`http://100.93.67.4:8317/management.html`，会自动读管理密钥；18317 上的 CPAMP 第一次要填它自己的面板密码）「插件 › 员工提问」里他的名下。
+- 第一项检查发的测试提问，出现在 CPA 管理后台（`http://100.74.136.100:8317/management.html`，会自动读管理密钥）「插件 › 员工提问」里他的名下。
 
 然后删掉本机的 `<输出目录>/<英文名>.json`。同事的网络连不上 Stitch 和 Tripo，Stitch 还要他自己的密钥；如实告诉用户，不要把用户自己的借给他。
 
