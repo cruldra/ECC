@@ -81,6 +81,8 @@
 
 ## 最新动态
 
+### v2.2.116 — agy 答完时的桌面通知现在显示回复内容：agy 只把会话记录的路径传给 `Stop` 钩子，不传回复，所以通知一直只有「Done」；`scripts/hooks/desktop-notify.js` 改为从会话记录里读本轮最后一条回复，取第一行，标题也从「Claude Code」改成「agy」，一眼看出是谁停下来了。Claude Code 的通知不变。
+
 ### v2.2.116 — `onboarding-new-colleagues` 的正式服 CPA 改用固定内网地址 `http://100.74.136.100:8317`：它是一个 Tailscale 服务，不绑在某台机器上，以后 CPA 换机器，同事电脑和这份技能都不用再改；之前两版生成的入网文件都能继续用。
 
 ### v2.2.115 — `onboarding-new-colleagues` 的正式服 CPA 地址改回原来的服务器：上一版指向的新服务器已停用，技能说明、`scripts/staff-access.py` 和 `scripts/tailscale-join/make.py` 都改回 `http://100.93.67.4:8317`；用上一版生成、还没执行的入网文件要重新生成。

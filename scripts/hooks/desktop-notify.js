@@ -3,7 +3,7 @@
  * Desktop Notification Hook (Stop)
  *
  * Sends a native desktop notification with the task summary when Claude
- * finishes responding.  Supports:
+ * or agy finishes responding.  Supports:
  *   - macOS: iTerm2 native escape sequence (preferred) or osascript (fallback)
  *   - WSL: PowerShell 7 or Windows PowerShell + BurntToast module
  *
@@ -22,8 +22,8 @@
 const { spawnSync, execFileSync } = require('child_process');
 const fs = require('fs');
 const { isMacOS, log } = require('../lib/utils');
+const { readFileTail, DEFAULT_TRANSCRIPT_TAIL_BYTES } = require('../lib/file-tail');
 
-const TITLE = 'Claude Code';
 const MAX_BODY_LENGTH = 100;
 const MAX_TTY_LOOKUP_DEPTH = 30;
 const PS_TIMEOUT_MS = 2000;
@@ -103,6 +103,46 @@ function extractSummary(message) {
   return firstLine.length > MAX_BODY_LENGTH
     ? `${firstLine.slice(0, MAX_BODY_LENGTH)}...`
     : firstLine;
+}
+
+/**
+ * Finds the last reply in an [agy](https://antigravity.google) transcript, because agy tells a `Stop` hook where the transcript is but not what the reply says.
+ *
+ * Looks no further back than the latest user message, so a turn that ended without a reply never shows the previous turn's.
+ *
+ * @param transcriptPath the transcript file, one JSON step per line
+ * @return the reply text; `''` when this turn has none or the file cannot be read
+ */
+function readLastAgyReply(transcriptPath) {
+  const tail = readFileTail(transcriptPath, DEFAULT_TRANSCRIPT_TAIL_BYTES);
+  if (!tail) return '';
+
+  for (const line of tail.text.split('\n').reverse()) {
+    let step;
+    try {
+      step = JSON.parse(line);
+    } catch {
+      continue; // blank, or cut off where the tail starts
+    }
+    if (step?.type === 'USER_INPUT') return '';
+    if (step?.type === 'PLANNER_RESPONSE' && typeof step.content === 'string' && step.content.trim()) {
+      return step.content;
+    }
+  }
+  return '';
+}
+
+/**
+ * Picks the title and text to show, naming the program that stopped so the user knows which one to go back to.
+ *
+ * @param input the `Stop` payload; only agy's has `transcriptPath`, Claude Code's spells it `transcript_path`
+ * @return the notification's `title` and `body`
+ */
+function buildNotification(input) {
+  if (typeof input.transcriptPath === 'string') {
+    return { title: 'agy', body: extractSummary(readLastAgyReply(input.transcriptPath)) };
+  }
+  return { title: 'Claude Code', body: extractSummary(input.last_assistant_message) };
 }
 
 /**
@@ -201,14 +241,14 @@ function notifyMacOS(title, body) {
 function run(raw) {
   try {
     const input = raw.trim() ? JSON.parse(raw) : {};
-    const summary = extractSummary(input.last_assistant_message);
+    const { title, body } = buildNotification(input);
 
     if (isMacOS) {
-      notifyMacOS(TITLE, summary);
+      notifyMacOS(title, body);
     } else if (isWSL) {
       const ps = findPowerShell();
       if (ps) {
-        const { success, reason } = notifyWindows(ps, TITLE, summary);
+        const { success, reason } = notifyWindows(ps, title, body);
         if (success) {
           // notification sent successfully
         } else if (reason && reason.toLowerCase().includes('burnttoast')) {
@@ -230,7 +270,7 @@ function run(raw) {
   return raw;
 }
 
-module.exports = { run };
+module.exports = { buildNotification, run };
 
 // Legacy stdin path (when invoked directly rather than via run-with-flags)
 if (require.main === module) {
