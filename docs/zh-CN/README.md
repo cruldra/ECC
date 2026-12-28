@@ -81,7 +81,7 @@
 
 ## 最新动态
 
-### v2.2.113 — `onboarding-new-colleagues` 跟着正式服 CPA 搬家：技能说明、`scripts/staff-access.py` 和 `scripts/tailscale-join/make.py` 都改用新服务器的地址，新同事的入网检查、Claude Code 和 Magpie 配置不再指向已停用的旧机器；新服务器不装 CPAMP 面板，相关说明一并删除。新增一条测试，核对技能里各处的 CPA 地址一致，以后换地址漏改一处就会失败。
+### v2.2.114 — `onboarding-new-colleagues` 跟着正式服 CPA 搬家：技能说明、`scripts/staff-access.py` 和 `scripts/tailscale-join/make.py` 都改用新服务器的地址，新同事的入网检查、Claude Code 和 Magpie 配置不再指向已停用的旧机器；新服务器不装 CPAMP 面板，相关说明一并删除。新增一条测试，核对技能里各处的 CPA 地址一致，以后换地址漏改一处就会失败。
 
 ### v2.2.113 — `producing-training-videos` 新增原生 Google Gemini TTS 支持（推荐 `gemini-3.8-flash-tts`）：`scripts/render.py` 支持 `"provider": "gemini"`、原生中文音色（如 `zh-cn-techagent-1` / `zh-cn-concierge-1`）、`style` 语气指令与 `min_interval` 限速节流，自动剥离 IndexTTS 拼音标注并将 24 kHz PCM 转为带淡入的 MP3，无需再开 Colab 显卡即可低成本完成中文培训配音；同步补充「给甲方看的操作视频用纯业务大白话、只高亮与台词对应的区域、渲染前先全句听检发音」规则。
 
@@ -1505,7 +1505,7 @@ ECC 是**第一个最大化利用每个主要 AI 编码工具的插件**。以�
 | **上下文文件** | CLAUDE.md + AGENTS.md | AGENTS.md | AGENTS.md | AGENTS.md |
 | **秘密检测** | 基于钩子                  | beforeSubmitPrompt 钩子 | 基于沙箱 | 基于钩子 |
 | **自动格式化** | PostToolUse 钩子        | afterFileEdit 钩子 | N/A | file.edited 钩子 |
-| **版本** | 插件 | 插件 | 参考配置 | 2.2.113 |
+| **版本** | 插件 | 插件 | 参考配置 | 2.2.114 |
 
 **关键架构决策：**
 
