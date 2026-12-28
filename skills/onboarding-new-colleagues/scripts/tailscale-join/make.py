@@ -25,7 +25,7 @@ from pathlib import Path
 HERE = Path(__file__).parent
 API = "https://api.tailscale.com/api/v2/tailnet/-/keys"
 EXPIRES_DAYS = 7
-VALUES = {"__TAILNET__": "tail5aa848.ts.net", "__CPA_HOST__": "100.93.67.4", "__CPA_PORT__": "8317"}
+VALUES = {"__TAILNET__": "tail5aa848.ts.net", "__CPA_HOST__": "100.74.136.100", "__CPA_PORT__": "8317"}
 
 
 @dataclass(frozen=True)

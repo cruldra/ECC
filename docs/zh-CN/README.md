@@ -81,6 +81,8 @@
 
 ## 最新动态
 
+### v2.2.115 — `onboarding-new-colleagues` 的正式服 CPA 改用固定内网地址 `http://100.74.136.100:8317`：它是一个 Tailscale 服务，不绑在某台机器上，以后 CPA 换机器，同事电脑和这份技能都不用再改；之前两版生成的入网文件都能继续用。
+
 ### v2.2.115 — `onboarding-new-colleagues` 的正式服 CPA 地址改回原来的服务器：上一版指向的新服务器已停用，技能说明、`scripts/staff-access.py` 和 `scripts/tailscale-join/make.py` 都改回 `http://100.93.67.4:8317`；用上一版生成、还没执行的入网文件要重新生成。
 
 ### v2.2.114 — `onboarding-new-colleagues` 跟着正式服 CPA 搬家：技能说明、`scripts/staff-access.py` 和 `scripts/tailscale-join/make.py` 都改用新服务器的地址，新同事的入网检查、Claude Code 和 Magpie 配置不再指向已停用的旧机器；新服务器不装 CPAMP 面板，相关说明一并删除。新增一条测试，核对技能里各处的 CPA 地址一致，以后换地址漏改一处就会失败。
