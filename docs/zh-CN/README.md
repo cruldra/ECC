@@ -81,7 +81,7 @@
 
 ## 最新动态
 
-### v2.2.114 — `onboarding-new-colleagues` 的正式服 CPA 地址改回原来的服务器：上一版指向的新服务器已停用，技能说明、`scripts/staff-access.py` 和 `scripts/tailscale-join/make.py` 都改回 `http://100.93.67.4:8317`；用上一版生成、还没执行的入网文件要重新生成。
+### v2.2.115 — `onboarding-new-colleagues` 的正式服 CPA 地址改回原来的服务器：上一版指向的新服务器已停用，技能说明、`scripts/staff-access.py` 和 `scripts/tailscale-join/make.py` 都改回 `http://100.93.67.4:8317`；用上一版生成、还没执行的入网文件要重新生成。
 
 ### v2.2.114 — `onboarding-new-colleagues` 跟着正式服 CPA 搬家：技能说明、`scripts/staff-access.py` 和 `scripts/tailscale-join/make.py` 都改用新服务器的地址，新同事的入网检查、Claude Code 和 Magpie 配置不再指向已停用的旧机器；新服务器不装 CPAMP 面板，相关说明一并删除。新增一条测试，核对技能里各处的 CPA 地址一致，以后换地址漏改一处就会失败。
 
@@ -1507,7 +1507,7 @@ ECC 是**第一个最大化利用每个主要 AI 编码工具的插件**。以�
 | **上下文文件** | CLAUDE.md + AGENTS.md | AGENTS.md | AGENTS.md | AGENTS.md |
 | **秘密检测** | 基于钩子                  | beforeSubmitPrompt 钩子 | 基于沙箱 | 基于钩子 |
 | **自动格式化** | PostToolUse 钩子        | afterFileEdit 钩子 | N/A | file.edited 钩子 |
-| **版本** | 插件 | 插件 | 参考配置 | 2.2.114 |
+| **版本** | 插件 | 插件 | 参考配置 | 2.2.115 |
 
 **关键架构决策：**
 

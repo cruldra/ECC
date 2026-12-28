@@ -79,7 +79,7 @@ Bu repository yalnızca ham kodu içerir. Rehberler her şeyi açıklıyor.
 
 ## Yenilikler
 
-### v2.2.114 — `onboarding-new-colleagues` points the production CPA back at its original server: the new server the previous version used has been shut down, so the skill text, `scripts/staff-access.py` and `scripts/tailscale-join/make.py` all use `http://100.93.67.4:8317` again. Join files generated with the previous version and not run yet must be generated again.
+### v2.2.115 — `onboarding-new-colleagues` points the production CPA back at its original server: the new server the previous version used has been shut down, so the skill text, `scripts/staff-access.py` and `scripts/tailscale-join/make.py` all use `http://100.93.67.4:8317` again. Join files generated with the previous version and not run yet must be generated again.
 
 ### v2.2.114 — `onboarding-new-colleagues` follows the production CPA to its new server: the skill text, `scripts/staff-access.py` and `scripts/tailscale-join/make.py` all use the new address, so a new colleague's network check, Claude Code settings and Magpie provider no longer point at the retired machine; the CPAMP panel is not installed there, so its mention is gone. A new test checks that every CPA address in the skill matches, so the next move fails loudly if one place is missed.
 
