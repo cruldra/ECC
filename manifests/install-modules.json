@@ -234,6 +234,7 @@
         "skills/tdd-workflow",
         "skills/verification-loop",
         "skills/agent-browser",
+        "skills/searching-web-and-docs",
         "skills/grilling",
         "skills/spec",
         "skills/writing-plans",
@@ -385,7 +386,7 @@
     {
       "id": "fast-anything",
       "kind": "skills",
-      "description": "Fast Anything performance work: profile a real command, compare in-language fixes with ports, verify the patch in a private copy, then apply or undo it. Requires the fast-anything MCP server.",
+      "description": "Fast Anything performance work: profile a real command, compare in-language fixes with ports, verify the patch in a private copy, then apply or undo it. Runs the Fast Anything CLI through npx.",
       "paths": [
         "skills/fast-anything",
         "skills/fast-optimize",

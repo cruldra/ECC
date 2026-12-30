@@ -6,7 +6,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const { syncFastAnythingSkills, pinnedReleaseTag, UPSTREAM_REPO } = require('../../scripts/sync-fast-anything-skills');
+const { CLI_NOTE, syncFastAnythingSkills, UPSTREAM_REPO } = require('../../scripts/sync-fast-anything-skills');
 const { PROVENANCE_FILE } = require('../../scripts/lib/upstream-skill-sync');
 
 let passed = 0;
@@ -74,14 +74,6 @@ test('fails when the checkout has no skills', () => {
   });
 });
 
-test('the version .mcp.json pins maps to its release tag', () => {
-  const config = args => ({ mcpServers: { 'fast-anything': { command: 'npx', args } } });
-  assert.strictEqual(pinnedReleaseTag(config(['-y', '@el4cteo/fast-anything@3.0.0', 'mcp'])), 'v3.0.0');
-  assert.strictEqual(pinnedReleaseTag(config(['-y', '@el4cteo/fast-anything@3.1.0-beta.2', 'mcp'])), 'v3.1.0-beta.2');
-  assert.throws(() => pinnedReleaseTag(config(['-y', '@el4cteo/fast-anything', 'mcp'])), /does not pin/);
-  assert.throws(() => pinnedReleaseTag({ mcpServers: {} }), /does not pin/);
-});
-
 test('the Fast Anything skills in this repo match what a sync writes', () => {
   const skillsDir = path.join(__dirname, '..', '..', 'skills');
   const synced = fs.readdirSync(skillsDir).filter(name => {
@@ -91,10 +83,11 @@ test('the Fast Anything skills in this repo match what a sync writes', () => {
   assert.deepStrictEqual(synced.sort(), ['fast-anything', 'fast-optimize', 'fast-port', 'fast-verify']);
 });
 
-test('.mcp.json starts the pinned fast-anything MCP server through npx, without a CLI install', () => {
-  const mcp = JSON.parse(read(__dirname, '..', '..', '.mcp.json'));
-  assert.deepStrictEqual(mcp.mcpServers['fast-anything'], { command: 'npx', args: ['-y', '@el4cteo/fast-anything@3.0.0', 'mcp'] });
-  assert.strictEqual(pinnedReleaseTag(mcp), 'v3.0.0');
+test('every skill in this repo says under its title how to run the tools as commands', () => {
+  for (const name of ['fast-anything', 'fast-optimize', 'fast-port', 'fast-verify']) {
+    const text = read(__dirname, '..', '..', 'skills', name, 'SKILL.md');
+    assert.ok(new RegExp('^# .*\\n\\n> ECC runs Fast Anything as a command', 'm').test(text) && text.includes(CLI_NOTE), name);
+  }
 });
 
 console.log(`\nResults: Passed: ${passed}, Failed: ${failed}`);

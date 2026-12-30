@@ -12,6 +12,9 @@ const { PROJECT_WINDOW } = require('./workspace');
 
 const PYTHON = /\.pyi?$/;
 const TYPESCRIPT = /\.[cm]?[jt]sx?$/;
+// Decorators that leave a function to be called by name; any other may hand it to a framework, as a route or a task.
+const PASSIVE_DECORATORS =
+  /^@(?:staticmethod|classmethod|property|override|final|overload|abstractmethod|dataclass|contextmanager|cache|cached_property|lru_cache|(?:abc|functools|typing|contextlib|dataclasses)\.\w+|pytest\.mark\.\w+)$/;
 const PYTHON_IMPORT = /^[ \t]*(?:from[ \t]+[\w.]+[ \t]+)?import[ \t]+(?:\([^)]*\)|[^\n]*)/gm;
 const SCRIPT_IMPORT = /^[ \t]*import\b[^'"]*?['"][^'"]+['"]/gm;
 const USES_SHOWN = 30;
@@ -298,6 +301,18 @@ class Deletion {
     this.symbols.set(this.key(file, symbol), { file, symbol });
   }
 
+  /** Whether something the project's code does not show may call an unreferenced symbol: the runtime a program's `main`, a framework what is decorated, exported or overridden for it. */
+  async isCalledFromOutside(file, symbol) {
+    const { positions } = await this.source(file);
+    const lead = positions.text.slice(leadStart(positions, symbol), positions.offset(symbol.nameStart));
+    if (!symbol.parent && !symbol.receiver && /^(?:main|init)$/.test(symbol.name) && symbol.kind === 'function') return true;
+    const decorators = lead.match(/^[ \t]*@[\w.]+/gm) || [];
+    const isRegistered = decorators.some(decorator => !PASSIVE_DECORATORS.test(decorator.trim()));
+    const isExported = TYPESCRIPT.test(file) && /(?:^|\n)[ \t]*export\b/.test(lead);
+    const isOverride = symbol.parent?.kind === 'class' && /\bclass\s+[\w$]+\s*(?:\(\s*[^)\s]|(?:<[^{]*>)?\s*(?:extends|implements)\b)/.test(positions.slice(symbol.parent.range));
+    return (isRegistered || isExported || isOverride) && !(await this.usesOf(file, symbol)).length;
+  }
+
   /** Adds the functions and classes that use the symbol when nothing else uses them; gives up on all of them as soon as one use has to stay. */
   async addDeadUsers(file, symbol) {
     const added = [];
@@ -305,7 +320,7 @@ class Deletion {
     for (let next = queue.shift(); next; next = queue.shift()) {
       for (const use of await this.remainingUses(next.file, next.symbol)) {
         const { owner } = use;
-        if (!owner) {
+        if (!owner || (await this.isCalledFromOutside(use.file, owner))) {
           added.forEach(entry => this.symbols.delete(this.key(entry.file, entry.symbol)));
           return;
         }
@@ -411,6 +426,13 @@ async function cleanImports(workspace, deletion, texts) {
   return { files };
 }
 
+/** Drops the imports a deletion left unused, which Go refuses to compile. */
+async function organizeGoImports(workspace, file) {
+  await workspace.useLanguageServer(file);
+  await workspace.settle();
+  await runCodeAction(workspace, file, { line: 0, col: 0 }, 'source.organizeImports');
+}
+
 async function safeDelete(workspace, { relative_path: relative, name_path: namePath, delete_even_if_used: force, propagate }) {
   const file = workspace.writable(relative);
   if (!namePath) return deletePath(workspace, file, force);
@@ -425,6 +447,7 @@ async function safeDelete(workspace, { relative_path: relative, name_path: nameP
   if (propagate) await deletion.addOrphans();
   const answer = await cleanImports(workspace, deletion, await deletion.texts());
   const changed = writeAnswer(workspace, answer);
+  for (const name of Object.keys(answer.files).filter(edited => /\.go$/.test(edited))) await organizeGoImports(workspace, name);
   const gone = [...deletion.symbols.values()].map(entry => `${describe(entry.symbol)} of ${workspace.display(entry.file)}`);
   const words = symbol.parent ? [] : await mentions(workspace, symbol.name, new Set());
   return [
@@ -504,18 +527,25 @@ async function inlinePython(workspace, file, symbol, positions, request) {
 }
 
 // Language servers such as rust-analyzer offer this themselves, for the definition and all its callers at once.
+/** Runs the first action of a kind the language server offers at a place, and saves the file. Answers whether there was one. */
+async function runCodeAction(workspace, file, position, kind) {
+  const isDone = await workspace.withDocument(file, PROJECT_WINDOW, async document => {
+    const query = { request: workspace.client.requestId(), doc: document.id, range: { start: position, end: position }, only: [kind] };
+    const { actions } = await workspace.client.invoke('lsp_code_action_query', query, PROJECT_WINDOW);
+    const action = actions.find(candidate => !candidate.disabledReason);
+    if (!action) return false;
+    await workspace.client.invoke('lsp_execute_code_action', { request: workspace.client.requestId(), doc: document.id, action, answers: [] }, PROJECT_WINDOW);
+    await workspace.client.invoke('doc_save', { doc: document.id }, PROJECT_WINDOW).catch(() => {});
+    return true;
+  });
+  workspace.lastWrite = Date.now();
+  return isDone;
+}
+
 async function inlineWithServer(workspace, file, symbol) {
   await workspace.ask('get_symbol_info', file, symbol.nameStart).catch(() => {});
   const before = readText(file);
-  await workspace.withDocument(file, PROJECT_WINDOW, async document => {
-    const query = { request: workspace.client.requestId(), doc: document.id, range: { start: symbol.nameStart, end: symbol.nameStart }, only: ['refactor.inline'] };
-    const { actions } = await workspace.client.invoke('lsp_code_action_query', query, PROJECT_WINDOW);
-    const action = actions.find(candidate => !candidate.disabledReason);
-    if (!action) throw new Error(`the language server cannot inline ${symbol.path}`);
-    await workspace.client.invoke('lsp_execute_code_action', { request: workspace.client.requestId(), doc: document.id, action, answers: [] }, PROJECT_WINDOW);
-    await workspace.client.invoke('doc_save', { doc: document.id }, PROJECT_WINDOW).catch(() => {});
-  });
-  workspace.lastWrite = Date.now();
+  if (!(await runCodeAction(workspace, file, symbol.nameStart, 'refactor.inline'))) throw new Error(`the language server cannot inline ${symbol.path}`);
   if (readText(file) === before) throw new Error(`the language server did not inline ${symbol.path}`);
   return `Inlined ${symbol.path}.`;
 }

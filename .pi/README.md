@@ -139,9 +139,8 @@ reported once, as a warning at session start.
 Registered servers appear in `/mcp` inside a session. `pi mcp list` does not load
 extensions, so it shows only the servers in `mcp.json`.
 
-Verified against Pi 1.10.0: with `context7`, `firecrawl`, and `searxng` already in
-`mcp.json`, the adapter registers `fast-anything` and `stitch`, and Pi connects
-`fast-anything` with its 15 tools.
+`openidea` is registered with `exposure: direct`: Pi reaches the tools of other servers
+only from codemode scripts, and these stand in for reading and editing files.
 
 ```bash
 pi install npm:pi-mcp-adapter

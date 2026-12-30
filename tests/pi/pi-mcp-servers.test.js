@@ -57,18 +57,17 @@ test("registers every server in this repo's .mcp.json when Pi has no mcp.json", 
     assert.deepStrictEqual(registerEccMcpServers(pi, repoRoot, piConfigDir), []);
     assert.deepStrictEqual(Object.keys(pi.registered), Object.keys(eccServers));
     assert.deepStrictEqual(pi.registered.stitch, eccServers.stitch);
-    assert.deepStrictEqual(pi.registered['fast-anything'], { command: 'npx', args: ['-y', '@el4cteo/fast-anything@3.0.0', 'mcp'] });
   });
 });
 
 test("leaves out the servers Pi's mcp.json defines, so Pi reports none as overridden", () => {
-  withPiConfig({ context7: { command: 'npx' }, searxng: { command: 'npx' }, fast_anything: { command: 'x' } }, piConfigDir => {
+  withPiConfig({ stitch: { command: 'npx' }, tripo_studio: { command: 'x' } }, piConfigDir => {
     const pi = fakePi();
     assert.deepStrictEqual(registerEccMcpServers(pi, repoRoot, piConfigDir), []);
-    const expected = Object.keys(eccServers).filter(name => !['context7', 'searxng', 'fast-anything'].includes(name));
+    const expected = Object.keys(eccServers).filter(name => !['stitch', 'tripo-studio'].includes(name));
     assert.deepStrictEqual(Object.keys(pi.registered), expected);
-    assert.ok(!pi.registered['fast-anything'], 'fast_anything and fast-anything differ only in - and _, which Pi treats as one name');
-    assert.ok(pi.registered.firecrawl);
+    assert.ok(!pi.registered['tripo-studio'], 'tripo_studio and tripo-studio differ only in - and _, which Pi treats as one name');
+    assert.ok(pi.registered.openidea);
   });
 });
 
@@ -76,7 +75,7 @@ test('a server Pi refuses is reported and the others still register', () => {
   withPiConfig(null, piConfigDir => {
     const pi = fakePi(new Set(['stitch']));
     assert.deepStrictEqual(registerEccMcpServers(pi, repoRoot, piConfigDir), ['stitch: invalid config for stitch']);
-    assert.ok(pi.registered['fast-anything']);
+    assert.ok(pi.registered.openidea);
     assert.ok(!pi.registered.stitch);
   });
 });
@@ -93,7 +92,7 @@ test("fills in the package folder where a server's command names it", () => {
     registerEccMcpServers(pi, repoRoot, piConfigDir);
     assert.strictEqual(pi.registered.openidea.args[2], repoRoot);
     assert.strictEqual(pi.registered.openidea.exposure, 'direct');
-    assert.strictEqual(pi.registered.context7.exposure, undefined);
+    assert.strictEqual(pi.registered.stitch.exposure, undefined);
   });
 });
 

@@ -5,6 +5,8 @@ description: Diagnose slow projects in any language with Fast Anything V3, inclu
 
 # Profile an application
 
+> ECC runs Fast Anything as a command, not as an MCP server. Where this skill names a tool, run the command of that name: `fast_scan` is `npx -y @el4cteo/fast-anything@3.0.0 scan --compact`, `fast_context` is `npx -y @el4cteo/fast-anything@3.0.0 context --compact`. Arguments are flags: `session` is `--session ID`, `quick: true` is `--quick`, `mode: native` is `--native`, a `gain` of 0.05 is `--gain 5`, and the command to measure comes last, after `--`. `npx -y @el4cteo/fast-anything@3.0.0 <command> --help` lists the rest.
+
 Start from the user's real command and project root. Run `fast_inspect` first to find configured workloads, package scripts, workspaces and inferred checks without executing project code. Use `fast_doctor` to investigate missing tools. Call `fast_scan` with arguments, a named workload or a package script and workspace. For example, pass `{"script":"bench","workspace":"apps/report","compact":true}`. With the CLI, run `fast-anything scan --json -- python app.py` or the project's equivalent. Workloads run local code and can affect external services. Use disposable data for jobs that write.
 
 For a fast first look at Python, JavaScript or TypeScript, pass `quick: true` to `fast_scan`. Call `fast_context` with the session and optional `focus`. Separate sampled callers from possible source dependencies. Read `opportunity.evidence`, `suggestion` and `caution` before choosing an experiment. A quick scan omits argument counts and maps only observed files. Use a full scan for stronger evidence about repeated inputs or project-wide dependencies.

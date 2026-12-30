@@ -5,6 +5,8 @@ description: Implement same-language performance improvements on a measured Fast
 
 # Optimize in the project language
 
+> ECC runs Fast Anything as a command, not as an MCP server. Where this skill names a tool, run the command of that name: `fast_scan` is `npx -y @el4cteo/fast-anything@3.0.0 scan --compact`, `fast_context` is `npx -y @el4cteo/fast-anything@3.0.0 context --compact`. Arguments are flags: `session` is `--session ID`, `quick: true` is `--quick`, `mode: native` is `--native`, a `gain` of 0.05 is `--gain 5`, and the command to measure comes last, after `--`. `npx -y @el4cteo/fast-anything@3.0.0 <command> --help` lists the rest.
+
 Recover the session with `fast_history` and `fast_status` or profile a trusted workload with `fast_scan`. Set `mode` to `native` in both `fast_plan` and `fast_prepare`. Select the exact symbol and a strategy returned by the plan. For a workload-only session, explicitly choose the source file with `focus` and independently establish where time goes. Ensure the measured command prints a deterministic result or declares output files. The CLI equivalent is `fast-anything prepare --native --session ID --strategy algorithm --json`.
 
 For TypeScript, distinguish the source function from the emitted runtime module. Edit only the source and verify the build regenerates the module. Inspect the preselected checks and loader. If a built-in rewrite fits, `fast_go` can try it directly. With `bundle: true` it tries up to three related measured functions. For explicit changes in several files, supply `focus` and an `also` array of up to seven other measured functions to `fast_prepare`. Every target requires a real change and its own replay.

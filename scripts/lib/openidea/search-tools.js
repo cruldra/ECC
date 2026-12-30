@@ -4,6 +4,7 @@ const { execFile } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 const { promisify } = require('util');
+const { commentsAndStrings, wordOccurrences } = require('./comments');
 const { PROJECT_WINDOW } = require('./workspace');
 const { Positions, readText } = require('./text');
 const { buildSymbols, containing, describe, flatten, matches, parsePattern } = require('./symbols');
@@ -15,6 +16,10 @@ const LINE_LIMIT = 200;
 const OUTPUT_LIMIT = 64 * 1024 * 1024;
 const LIBRARY_FOLDERS = /[\\/](?:site-packages|node_modules)[\\/]/;
 
+const SCRIPT = /\.[cm]?[jt]sx?$/;
+const LOOSE_LIMIT = 200;
+const PLACES_TRIED = 5;
+
 const isPython = file => /\.pyi?$/.test(file);
 const isFile = file => fs.existsSync(file) && fs.statSync(file).isFile();
 const shorten = line => (line.trim().length > LINE_LIMIT ? `${line.trim().slice(0, LINE_LIMIT)}…` : line.trim());
@@ -23,7 +28,7 @@ const shorten = line => (line.trim().length > LINE_LIMIT ? `${line.trim().slice(
 async function symbolsOf(workspace, file) {
   if (!isFile(file)) throw new Error(`${workspace.display(file)} is not a file`);
   const { items, positions } = await workspace.outline(file);
-  return { file, positions, symbols: buildSymbols(items, positions) };
+  return { file, positions, symbols: buildSymbols(items, positions, { isGo: /\.go$/.test(file) }) };
 }
 
 /**
@@ -144,15 +149,52 @@ async function mentions(workspace, name, known) {
     .map(([file, line, ...text]) => `${file}:${line}: ${shorten(text.join(''))}`);
 }
 
+/** The files of the project a word occurs in; none outside a git repository. */
+async function filesNaming(workspace, word) {
+  const { stdout } = await run('git', ['grep', '-lwIFz', '--untracked', '-e', word, '--', '.'], { cwd: workspace.root, maxBuffer: OUTPUT_LIMIT }).catch(() => ({ stdout: '' }));
+  return stdout
+    .split('\0')
+    .filter(Boolean)
+    .map(name => path.join(workspace.root, name));
+}
+
 /** The references to a symbol, its own declaration left out. */
 async function referencesTo(workspace, file, symbol) {
-  const items = await workspace.askAll('find_references', file, symbol.nameStart, { includeDeclaration: false });
-  return items.map(item => ({
-    file: workspace.resolve(item.filePath),
-    start: { line: item.startLine - 1, col: item.startColumn - 1 },
-    end: { line: item.endLine - 1, col: item.endColumn - 1 },
-    access: item.access
-  }));
+  const ask = async (from, position, includeDeclaration) =>
+    (await workspace.askAll('find_references', from, position, { includeDeclaration })).map(item => ({
+      file: workspace.resolve(item.filePath),
+      start: { line: item.startLine - 1, col: item.startColumn - 1 },
+      end: { line: item.endLine - 1, col: item.endColumn - 1 },
+      access: item.access
+    }));
+  const found = await ask(file, symbol.nameStart, false);
+  return SCRIPT.test(file) ? [...found, ...(await looseReferences(workspace, file, symbol, found, ask))] : found;
+}
+
+/**
+ * The references in scripts that no `tsconfig.json` or `jsconfig.json` covers together with the file of the symbol.
+ *
+ * The TypeScript server gives each of those a project of its own, which reaches what the script imports but not what imports it. So the scripts that contain the name are asked where theirs leads.
+ */
+async function looseReferences(workspace, file, symbol, found, ask) {
+  const known = new Set([file, ...found.map(reference => reference.file)]);
+  const candidates = (await filesNaming(workspace, symbol.name)).filter(name => SCRIPT.test(name) && !known.has(name)).slice(0, LOOSE_LIMIT);
+  const isDeclaration = ({ file: name, start }) => name === file && start.line === symbol.nameStart.line && start.col === symbol.nameStart.col;
+  const loose = [];
+  for (const candidate of candidates) {
+    const positions = new Positions(readText(candidate));
+    const prose = commentsAndStrings(candidate, positions.text);
+    const places = wordOccurrences(positions.text, symbol.name).filter(at => !prose.some(([start, end]) => start <= at && at < end));
+    // The first few places tell; a script that means something else by the name does so throughout.
+    for (const at of places.slice(0, PLACES_TRIED)) {
+      const items = await ask(candidate, positions.position(at), true).catch(() => []);
+      if (!items.some(isDeclaration)) continue;
+      loose.push(...items.filter(item => !known.has(item.file)));
+      break;
+    }
+    loose.forEach(({ file: name }) => known.add(name));
+  }
+  return loose;
 }
 
 async function findReferences(workspace, { name_path: namePath, relative_path: relative }) {

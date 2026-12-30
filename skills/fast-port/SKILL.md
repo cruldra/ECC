@@ -5,6 +5,8 @@ description: Evaluate or implement a cross-language port with Fast Anything V3. 
 
 # Compare port targets
 
+> ECC runs Fast Anything as a command, not as an MCP server. Where this skill names a tool, run the command of that name: `fast_scan` is `npx -y @el4cteo/fast-anything@3.0.0 scan --compact`, `fast_context` is `npx -y @el4cteo/fast-anything@3.0.0 context --compact`. Arguments are flags: `session` is `--session ID`, `quick: true` is `--quick`, `mode: native` is `--native`, a `gain` of 0.05 is `--gain 5`, and the command to measure comes last, after `--`. `npx -y @el4cteo/fast-anything@3.0.0 <command> --help` lists the rest.
+
 Use `fast_inspect` to find the project's representative commands. Measure one with `fast_scan` or resume an existing session. Inspect the measured callers and state in `fast_context`. Use a full scan before ranking a port when a quick scan left dependencies unresolved. Ask `fast_plan` for `mode=port` and inspect `fast_languages`. Match target choice to data layout, current build system, deployment platforms and maintenance cost. Measure whole batches when individual calls are tiny. For an I/O bottleneck, explain why a port is unlikely to remove the wait. If the user asked only for advice, return the ranked recommendation and uncertainty.
 
 A source family in `fast_languages` may only have whole-workload verification. Select a source file for `workload` sessions and obtain independent evidence for a port before introducing another runtime. A port recommendation never substitutes for timing.

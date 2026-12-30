@@ -184,7 +184,9 @@ const TOOLS = [
       relative_path: string('File the symbol is in, or the file or folder to delete.'),
       name_path: string('Name path of the symbol; leave it out to delete the file or folder.'),
       delete_even_if_used: boolean('Delete anyway and list the uses that are left.'),
-      propagate: boolean('Also delete the unused functions that use it, and the symbols of the same files that only the deleted ones used.')
+      propagate: boolean(
+        "Also delete the unused functions that use it (not a program's `main`, nor what only a framework calls, such as a route), and the symbols of the same files that only the deleted ones used."
+      )
     },
     ['relative_path']
   ),

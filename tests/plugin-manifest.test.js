@@ -527,7 +527,7 @@ test('.mcp.json has mcpServers object', () => {
 
 test('.mcp.json default set follows the connector policy', () => {
   const servers = Object.keys(mcpConfig.mcpServers).sort();
-  assert.deepStrictEqual(servers, ['context7', 'fast-anything', 'firecrawl', 'openidea', 'searxng', 'stitch', 'tripo-studio']);
+  assert.deepStrictEqual(servers, ['openidea', 'stitch', 'tripo-studio']);
 });
 
 test('.mcp.json openidea finds its script from the folder Claude Code passes, and in the Codex plugin cache without one', () => {
@@ -569,11 +569,17 @@ test('.mcp.json stitch sends its key from STITCH_API_KEY in both the Claude Code
   assert.deepStrictEqual(stitch.env_http_headers, { 'X-Goog-Api-Key': 'STITCH_API_KEY' }, 'Codex drops headers and reads env_http_headers instead');
 });
 
+test('.mcp.json starts nothing through npx', () => {
+  for (const [name, { command }] of Object.entries(mcpConfig.mcpServers)) {
+    assert.notStrictEqual(command, 'npx', `${name}: every session would start an npm process and a server of its own, used or not; use a CLI from a skill`);
+  }
+});
+
 test('.mcp.json does not reintroduce retired default connectors', () => {
-  const retired = ['chrome-devtools', 'github', 'exa', 'memory', 'playwright', 'sequential-thinking'];
+  const retired = ['chrome-devtools', 'github', 'exa', 'memory', 'playwright', 'sequential-thinking', 'context7', 'searxng', 'firecrawl', 'fast-anything'];
   const servers = Object.keys(mcpConfig.mcpServers);
   for (const name of retired) {
-    assert.ok(!servers.includes(name), `${name} was retired from the default set (June 2026 audit) — it lives in mcp-configs/mcp-servers.json as opt-in; see docs/MCP-CONNECTOR-POLICY.md`);
+    assert.ok(!servers.includes(name), `${name} was retired from the default set; see docs/MCP-CONNECTOR-POLICY.md for what replaces it`);
   }
 });
 

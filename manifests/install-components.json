@@ -173,7 +173,7 @@
     {
       "id": "capability:fast-anything",
       "family": "capability",
-      "description": "Fast Anything performance workflows backed by the fast-anything MCP server.",
+      "description": "Fast Anything performance workflows, run through its CLI.",
       "modules": [
         "fast-anything"
       ]

@@ -19,7 +19,7 @@ async function replaceSymbolBody(workspace, { name_path: namePath, relative_path
   const file = workspace.writable(relative);
   const { symbol, positions } = await locate(workspace, file, namePath);
   // A body without a documentation comment leaves the one there is alone.
-  const documented = /^(?:\/\*\*|\/\/\/)/.test(body.trim());
+  const documented = (/\.go$/.test(file) ? /^\/[/*]/ : /^(?:\/\*\*|\/\/\/)/).test(body.trim());
   const start = positions.offset((documented ? symbol.documented : symbol.range).start);
   const text = applyEdits(positions.text, [[start, positions.offset(symbol.range.end), withNewlines(body.trim(), positions.text)]]);
   return `Replaced ${symbol.path} in ${saved(workspace, file, text)}.`;

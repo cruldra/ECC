@@ -39,9 +39,32 @@ const FILES = {
   'web/src/c.ts': 'export const other = 1;\n'
 };
 
+const GO = {
+  'go.mod': 'module example.com/oi\n\ngo 1.22\n',
+  'shape/shape.go':
+    'package shape\n\nimport "strings"\n\ntype Box struct{ W int }\n\n// Area is the area.\nfunc (b *Box) Area() int { return b.W }\n\ntype Dot struct{}\n\nfunc (d Dot) Area() int { return 0 }\n\n// Name shouts.\nfunc Name(s string) string { return strings.ToUpper(s) }\n',
+  'main.go': 'package main\n\nimport "example.com/oi/shape"\n\nfunc main() {\n\tprintln(shape.Name("a"), (&shape.Box{W: 1}).Area())\n}\n'
+};
+
+// CommonJS files without a tsconfig.json or jsconfig.json.
+const LOOSE = {
+  'lib/a.js': 'function helper(x) {\n  return x * 2;\n}\nmodule.exports = { helper };\n',
+  'lib/b.js': "const { helper } = require('./a');\nconst a = require('./a');\nmodule.exports = () => helper(1) + a.helper(2);\n",
+  'lib/own.js': 'function helper() {}\nhelper();\n'
+};
+
+const FRAMEWORK = {
+  'pyproject.toml': '[project]\nname = "api"\n',
+  'api.py':
+    'import functools\n\n\nclass Router:\n    def get(self, path):\n        return lambda function: function\n\n\nrouter = Router()\n\n\ndef load():\n    return 1\n\n\n@router.get("/")\ndef read_root():\n    return load()\n\n\ndef dead():\n    return 2\n\n\n@functools.cache\ndef unused():\n    return dead()\n',
+  'web/tsconfig.json': '{"compilerOptions":{"module":"esnext","moduleResolution":"bundler"},"include":["src"]}\n',
+  'web/src/page.ts': "import { title } from './title';\n\nexport default function Page() {\n  return title();\n}\n",
+  'web/src/title.ts': "export function title() {\n  return 't';\n}\n"
+};
+
 /** Opens a fresh copy of the project and passes a function that calls a tool by name. */
-const inProject = use =>
-  withFiles(FILES, async (root, read) => {
+const inProject = (use, files = FILES) =>
+  withFiles(files, async (root, read) => {
     const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd: root, encoding: 'utf8' });
     git('init', '-q');
     git('add', '-A');
@@ -126,6 +149,36 @@ test('deletes only what is unused, and cleans up after it', () =>
     assert.strictEqual(read('web/src/b.ts').trim(), '');
     assert.ok(fs.existsSync(path.join(root, 'web/src/a.ts')));
   }));
+
+test('leaves what a framework or the runtime calls when it deletes along the uses', () =>
+  inProject(async (call, read) => {
+    await assert.rejects(call('safe_delete', { relative_path: 'api.py', name_path: 'load', propagate: true }), /load is still used, nothing was deleted:\n {2}api\.py:18 in read_root/);
+    await assert.rejects(call('safe_delete', { relative_path: 'web/src/title.ts', name_path: 'title', propagate: true }), /page\.ts:4 in Page/);
+    await call('safe_delete', { relative_path: 'api.py', name_path: 'dead', propagate: true });
+    assert.ok(!/dead|unused|functools/.test(read('api.py')) && read('api.py').includes('def read_root'), read('api.py'));
+  }, FRAMEWORK));
+
+test('knows Go: methods by type, comments above, renames, imports after a deletion', () =>
+  inProject(async (call, read) => {
+    assert.match(await call('get_symbols_overview', { relative_path: 'shape/shape.go' }), /method Box\/Area \(8\)[\s\S]*method Dot\/Area \(12\)/);
+    assert.match(await call('find_symbol', { name_path_pattern: 'Box/Area', include_body: true }), /\/\/ Area is the area\.\nfunc \(b \*Box\) Area/);
+    await assert.rejects(call('safe_delete', { relative_path: 'shape/shape.go', name_path: 'Name', propagate: true }), /main\.go:6 in main/);
+    await call('rename', { relative_path: 'shape/shape.go', name_path: 'Name', new_name: 'Shout' });
+    assert.ok(read('main.go').includes('shape.Shout("a")') && read('shape/shape.go').includes('// Shout shouts.'));
+    await call('replace_content', { relative_path: 'main.go', needle: 'shape.Shout("a"), ', repl: '', mode: 'literal' });
+    await call('safe_delete', { relative_path: 'shape/shape.go', name_path: 'Shout' });
+    assert.ok(!/strings|import/.test(read('shape/shape.go')), read('shape/shape.go'));
+  }, GO));
+
+test('finds and renames uses in scripts no tsconfig.json covers', () =>
+  inProject(async (call, read) => {
+    assert.match(await call('find_referencing_symbols', { name_path: 'helper', relative_path: 'lib/a.js' }), /^4 references to helper in 2 files/);
+    await assert.rejects(call('safe_delete', { relative_path: 'lib/a.js', name_path: 'helper' }), /lib\/b\.js:3/);
+    await call('rename', { relative_path: 'lib/a.js', name_path: 'helper', new_name: 'assist' });
+    assert.strictEqual(read('lib/b.js'), LOOSE['lib/b.js'].replace(/helper/g, 'assist'));
+    assert.ok(read('lib/a.js').includes('module.exports = { assist };'));
+    assert.strictEqual(read('lib/own.js'), LOOSE['lib/own.js']);
+  }, LOOSE));
 
 test('inlines in every file', () =>
   inProject(async (call, read) => {

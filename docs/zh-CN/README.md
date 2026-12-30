@@ -81,6 +81,8 @@
 
 ## 最新动态
 
+### v2.2.119 — 上网搜索和查文档改用命令行，不再注册 `context7`、`searxng`、`firecrawl`、`fast-anything` 四个 MCP：新技能 `searching-web-and-docs` 自带一个脚本，`web.js search` 用 SearXNG 搜索，`web.js firecrawl` 和 `web.js ctx7` 调用官方命令行，第一次用时装到 `~/.ecc/cli`。每个会话少 8 个进程、约 350 MB 内存和约 8000 token 上下文。地址和密钥照旧写在 `~/.claude/settings.json` 的 `env` 里，Codex、agy、pi 也从那里读。4 个 `fast-*` 技能改为用 `npx` 运行它的命令行。还想用这些 MCP 的，从 `mcp-configs/mcp-servers.json` 自己加。另外修正 `openidea`：Go 的方法写成 `类型/方法`，读函数时带上方的 `//` 说明，删除后清理没用到的 `import`；没有 `tsconfig.json` 的 JS 项目，查引用、改名、安全删除能看到其他文件；连带删除时保留 `main`、路由这类由运行时或框架调用的函数。
+
 ### v2.2.119 — 插件自带 OpenIDEA MCP，代替 Serena：装上 ECC 就有 19 个按符号读代码和重构的工具，Claude Code、Codex、agy、pi 都能用，不用装 OpenIDEA，也不用开窗口。能看文件大纲、按名字读写函数、查引用（按函数归类，另外列出提到这个名字的字符串和注释）、跳转定义、查实现、类型和调用层级、改名、移动符号和文件、内联、安全删除、代码检查，以及断点调试 Python 和 JS 程序。第一个会话自动下载固定版本的 `openidea-server` 并核对校验和，语言服务用到时才装，都在 `~/.ecc/openidea`。同一项目的会话共用一份服务：只按名字读代码约占 100 MB；语言服务半小时没人用就停，最后一个会话退出后服务自己结束。虚拟环境在子目录里的 Python 多包仓库会自动识别。原来手工注册过 Serena 的，可以用 `claude mcp remove serena`、`codex mcp remove serena` 和 `uv tool uninstall serena-agent` 清掉，并删除 `settings.json` 里的 `serena-hooks`。
 
 ### v2.2.118 — 新增 `scoring-servers`：新买的服务器先打分，看清成份再放业务。自带只用标准库的脚本，通过 SSH 测 CPU、内存、硬盘和线路，和标称逐项核对，认出 CPU 代数，按用途（后端、部署机、转发、测试服）给出百分制得分和五档评级：夯、顶级、人上人、NPC、拉完了；大包不通、丢包 5% 以上、超卖、配置缩水是红线，一律「拉完了」；网络没测不定级，没测过晚高峰标「暂定」；`asn` 子命令查 IP 归属和两层上游，能看出几台机器会不会一起断。
@@ -483,7 +485,7 @@ Copy-Item -Recurse rules/typescript "$HOME/.claude/rules/"
 /plugin list ecc@ecc
 ```
 
-**搞定！** 你现在可以使用 17 个智能体、40 项技能和 9 个命令了。
+**搞定！** 你现在可以使用 17 个智能体、41 项技能和 9 个命令了。
 
 ***
 
@@ -1397,7 +1399,7 @@ opencode
 |---------|---------------|----------|--------|
 | 智能体 | PASS: 17 个    | PASS: 12 个 | **Claude Code 领先** |
 | 命令 | PASS: 9 个    | PASS: 35 个 | **Claude Code 领先** |
-| 技能 | PASS: 40 项   | PASS: 37 项 | **Claude Code 领先** |
+| 技能 | PASS: 41 项   | PASS: 37 项 | **Claude Code 领先** |
 | 钩子 | PASS: 8 种事件类型 | PASS: 11 种事件 | **OpenCode 更多！** |
 | 规则 | PASS: 29 条    | PASS: 13 条指令 | **Claude Code 领先** |
 | MCP 服务器 | PASS: 14 个    | PASS: 完整 | **完全对等** |
@@ -1505,7 +1507,7 @@ ECC 是**第一个最大化利用每个主要 AI 编码工具的插件**。以�
 |---------|-----------------------|------------|-----------|----------|
 | **智能体** | 17                    | 共享 (AGENTS.md) | 共享 (AGENTS.md) | 12 |
 | **命令** | 9                    | 共享 | 基于指令 | 35 |
-| **技能** | 40                   | 共享 | 10 (原生格式) | 37 |
+| **技能** | 41                   | 共享 | 10 (原生格式) | 37 |
 | **钩子事件** | 8 种类型                 | 15 种类型 | SessionStart（1 种类型） | 11 种类型 |
 | **钩子脚本** | 20+ 个脚本               | 16 个脚本 (DRY 适配器) | 1 个 SessionStart 引导脚本 | 插件钩子 |
 | **规则** | 34 (通用 + 语言)          | 34 (YAML 前页) | 基于指令 | 13 条指令 |

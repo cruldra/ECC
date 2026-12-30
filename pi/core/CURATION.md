@@ -1,6 +1,6 @@
 # Curation
 
-pi/core includes 2 of 40 skills and 2 of 9 commands from the root of ECC.
+pi/core includes 2 of 41 skills and 2 of 9 commands from the root of ECC.
 Everything excluded is listed here with its reason.
 
 ## Rules
@@ -46,6 +46,7 @@ Exclude anything that:
 | `producing-training-videos` | fork-local video workflow; needs agent-browser recording, ffmpeg-full and a speech endpoint |
 | `onboarding-new-colleagues` | fork-local company onboarding; calls the Tailscale and CPA management APIs and works over SSH |
 | `scoring-servers` | fork-local server scoring; measures hosts over SSH and looks IPs up on RIPEstat |
+| `searching-web-and-docs` | needs the operator's SearXNG and Firecrawl addresses; the full package ships it |
 | `stitch-design-md` | needs the Stitch MCP server, which pi does not load |
 | `stitch-enhance-prompt` | needs the Stitch MCP server, which pi does not load |
 | `stitch-generate-design` | needs the Stitch MCP server, which pi does not load |
@@ -53,10 +54,10 @@ Exclude anything that:
 | `stitch-react-components` | needs the Stitch MCP server, which pi does not load |
 | `stitch-taste-design` | needs the Stitch MCP server, which pi does not load |
 | `stitch-upload-to-stitch` | needs the Stitch MCP server, which pi does not load |
-| `fast-anything` | needs the fast-anything MCP server, which pi does not load |
-| `fast-optimize` | needs the fast-anything MCP server, which pi does not load |
-| `fast-port` | needs the fast-anything MCP server, which pi does not load |
-| `fast-verify` | needs the fast-anything MCP server, which pi does not load |
+| `fast-anything` | niche performance workflow; runs the Fast Anything CLI through npx |
+| `fast-optimize` | niche performance workflow; runs the Fast Anything CLI through npx |
+| `fast-port` | niche performance workflow; runs the Fast Anything CLI through npx |
+| `fast-verify` | niche performance workflow; runs the Fast Anything CLI through npx |
 
 ## Excluded commands
 

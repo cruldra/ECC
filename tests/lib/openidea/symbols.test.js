@@ -77,6 +77,27 @@ test('name path patterns match by ending, from the top, by index and by part of 
   assert.throws(() => parsePattern('/'), /empty/);
 });
 
+test('a Go method goes by its type, and the comment above a Go declaration documents it', () => {
+  const source = '// Box holds.\ntype Box struct{}\n\n// Area of it.\n//\n// More.\nfunc (b *Box) Area() int { return 1 }\n\nfunc (c Circle) Area() int { return 2 }\n\nfunc Area() {}\n';
+  const positions = new Positions(source);
+  const items = [
+    item(positions, 'struct', 'Box', 'type Box', '{}'),
+    item(positions, 'method', 'Area', 'func (b', '1 }'),
+    item(positions, 'method', 'Area', 'func (c', '2 }'),
+    item(positions, 'function', 'Area', 'func Area', '{}')
+  ];
+  items[1].selection_range.start = positions.position(source.indexOf('Area()'));
+  const tree = buildSymbols(items, positions, { isGo: true });
+  assert.deepStrictEqual(
+    tree.map(symbol => symbol.path),
+    ['Box', 'Box/Area', 'Circle/Area', 'Area']
+  );
+  assert.ok(positions.slice(tree[1].documented).startsWith('// Area of it.\n//\n// More.\nfunc (b *Box)'));
+  assert.ok(positions.slice(tree[0].documented).startsWith('// Box holds.'));
+  const find = pattern => tree.filter(symbol => matches(symbol, parsePattern(pattern))).map(symbol => symbol.path);
+  assert.deepStrictEqual([find('Box/Area'), find('/Area'), find('Area').length], [['Box/Area'], ['Area'], 3]);
+});
+
 test('containing finds the innermost definition around a position', () => {
   const { positions, tree } = symbols();
   const at = text => positions.position(positions.text.indexOf(text));

@@ -2,9 +2,9 @@
 'use strict';
 
 /**
- * Copies the [Fast Anything](https://github.com/EL4CTEO/fast-anything) skills into `skills/`, so ECC ships them next to the `fast-anything` MCP server in `.mcp.json` and an upstream update is one command.
+ * Copies the [Fast Anything](https://github.com/EL4CTEO/fast-anything) skills into `skills/`, so an upstream update is one command.
  *
- * The skills keep their upstream names and text. Without `--ref` the sync reads the version `.mcp.json` pins for the server, so the skills describe the MCP tools of the version that runs.
+ * The skills keep their upstream names and text, which name the tools of an MCP server ECC does not start. A note at the top of each says how to run those tools as commands of the version pinned here, and without `--ref` the sync reads the skills of that same version.
  *
  * Usage: `node scripts/sync-fast-anything-skills.js [--ref <branch|tag>] [--source <local checkout>]`
  */
@@ -15,7 +15,9 @@ const { syncUpstreamSkills, parseSyncArgs, withUpstreamCheckout } = require('./l
 
 const UPSTREAM_REPO = 'https://github.com/EL4CTEO/fast-anything';
 const PACKAGE = '@el4cteo/fast-anything';
-const MCP_CONFIG = path.join(__dirname, '..', '.mcp.json');
+const VERSION = '3.0.0';
+const COMMAND = `npx -y ${PACKAGE}@${VERSION}`;
+const CLI_NOTE = `> ECC runs Fast Anything as a command, not as an MCP server. Where this skill names a tool, run the command of that name: \`fast_scan\` is \`${COMMAND} scan --compact\`, \`fast_context\` is \`${COMMAND} context --compact\`. Arguments are flags: \`session\` is \`--session ID\`, \`quick: true\` is \`--quick\`, \`mode: native\` is \`--native\`, a \`gain\` of 0.05 is \`--gain 5\`, and the command to measure comes last, after \`--\`. \`${COMMAND} <command> --help\` lists the rest.\n`;
 
 /**
  * Lists the upstream skills as `{ name, dir, path }`: every directory under `skills/` that holds a SKILL.md.
@@ -30,6 +32,11 @@ function findUpstreamSkills(sourceRoot) {
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
+/** Puts the note on running the tools as commands under the title of a skill. */
+function withCliNote(text) {
+  return text.replace(/^# .*\n\n/m, title => `${title}${CLI_NOTE}\n`);
+}
+
 /**
  * Replaces ECC's copies of the Fast Anything skills with the ones in `sourceRoot`.
  *
@@ -41,25 +48,12 @@ function findUpstreamSkills(sourceRoot) {
 function syncFastAnythingSkills({ sourceRoot, skillsDir, commit }) {
   const skills = findUpstreamSkills(sourceRoot);
   if (skills.length === 0) throw new Error(`No skills found under ${path.join(sourceRoot, 'skills')}`);
-  return syncUpstreamSkills({ repository: UPSTREAM_REPO, commit, skills, skillsDir });
-}
-
-/**
- * Returns the release tag of the Fast Anything version the `fast-anything` server in `mcpConfig` starts, such as `v3.0.0` for `@el4cteo/fast-anything@3.0.0`.
- *
- * @param mcpConfig the parsed `.mcp.json`
- * @throws [Error] when that server does not pin a version of [PACKAGE]
- */
-function pinnedReleaseTag(mcpConfig) {
-  const server = (mcpConfig.mcpServers || {})['fast-anything'] || {};
-  const spec = (server.args || []).find(arg => arg.startsWith(`${PACKAGE}@`));
-  if (!spec) throw new Error(`.mcp.json does not pin ${PACKAGE}@<version> for the fast-anything server`);
-  return `v${spec.slice(PACKAGE.length + 1)}`;
+  return syncUpstreamSkills({ repository: UPSTREAM_REPO, commit, skills, skillsDir, finishSkillMd: withCliNote });
 }
 
 function main() {
   const args = parseSyncArgs(process.argv.slice(2));
-  const ref = args.source ? null : args.ref || pinnedReleaseTag(JSON.parse(fs.readFileSync(MCP_CONFIG, 'utf8')));
+  const ref = args.source ? null : args.ref || `v${VERSION}`;
   withUpstreamCheckout({ repository: UPSTREAM_REPO, ref, source: args.source }, ({ sourceRoot, commit }) => {
     const names = syncFastAnythingSkills({ sourceRoot, skillsDir: path.join(__dirname, '..', 'skills'), commit });
     console.log(`Synced ${names.length} Fast Anything skills at ${ref || commit}:\n  ${names.join('\n  ')}`);
@@ -75,4 +69,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { syncFastAnythingSkills, pinnedReleaseTag, UPSTREAM_REPO };
+module.exports = { CLI_NOTE, syncFastAnythingSkills, UPSTREAM_REPO };
