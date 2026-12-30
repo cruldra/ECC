@@ -51,32 +51,42 @@ const eccServers = JSON.parse(fs.readFileSync(path.join(repoRoot, '.mcp.json'), 
 
 console.log('\n=== Testing Pi MCP server registration ===\n');
 
+// An ECC package whose `.mcp.json` has several servers, because the real one has a single one.
+function withEccServers(names, fn) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pi-mcp-ecc-root-'));
+  try {
+    fs.writeFileSync(path.join(root, '.mcp.json'), JSON.stringify({ mcpServers: Object.fromEntries(names.map(name => [name, { command: name }])) }));
+    fn(root);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+}
+
 test("registers every server in this repo's .mcp.json when Pi has no mcp.json", () => {
   withPiConfig(null, piConfigDir => {
     const pi = fakePi();
     assert.deepStrictEqual(registerEccMcpServers(pi, repoRoot, piConfigDir), []);
     assert.deepStrictEqual(Object.keys(pi.registered), Object.keys(eccServers));
-    assert.deepStrictEqual(pi.registered.stitch, eccServers.stitch);
   });
 });
 
 test("leaves out the servers Pi's mcp.json defines, so Pi reports none as overridden", () => {
-  withPiConfig({ stitch: { command: 'npx' }, tripo_studio: { command: 'x' } }, piConfigDir => {
-    const pi = fakePi();
-    assert.deepStrictEqual(registerEccMcpServers(pi, repoRoot, piConfigDir), []);
-    const expected = Object.keys(eccServers).filter(name => !['stitch', 'tripo-studio'].includes(name));
-    assert.deepStrictEqual(Object.keys(pi.registered), expected);
-    assert.ok(!pi.registered['tripo-studio'], 'tripo_studio and tripo-studio differ only in - and _, which Pi treats as one name');
-    assert.ok(pi.registered.openidea);
+  withEccServers(['openidea', 'plain', 'two-words'], eccRoot => {
+    withPiConfig({ plain: { command: 'npx' }, two_words: { command: 'x' } }, piConfigDir => {
+      const pi = fakePi();
+      assert.deepStrictEqual(registerEccMcpServers(pi, eccRoot, piConfigDir), []);
+      assert.deepStrictEqual(Object.keys(pi.registered), ['openidea'], 'two_words and two-words differ only in - and _, which Pi treats as one name');
+    });
   });
 });
 
 test('a server Pi refuses is reported and the others still register', () => {
-  withPiConfig(null, piConfigDir => {
-    const pi = fakePi(new Set(['stitch']));
-    assert.deepStrictEqual(registerEccMcpServers(pi, repoRoot, piConfigDir), ['stitch: invalid config for stitch']);
-    assert.ok(pi.registered.openidea);
-    assert.ok(!pi.registered.stitch);
+  withEccServers(['refused', 'other'], eccRoot => {
+    withPiConfig(null, piConfigDir => {
+      const pi = fakePi(new Set(['refused']));
+      assert.deepStrictEqual(registerEccMcpServers(pi, eccRoot, piConfigDir), ['refused: invalid config for refused']);
+      assert.deepStrictEqual(Object.keys(pi.registered), ['other']);
+    });
   });
 });
 
@@ -92,7 +102,8 @@ test("fills in the package folder where a server's command names it", () => {
     registerEccMcpServers(pi, repoRoot, piConfigDir);
     assert.strictEqual(pi.registered.openidea.args[2], repoRoot);
     assert.strictEqual(pi.registered.openidea.exposure, 'direct');
-    assert.strictEqual(pi.registered.stitch.exposure, undefined);
+    withEccServers(['other'], eccRoot => registerEccMcpServers(pi, eccRoot, piConfigDir));
+    assert.strictEqual(pi.registered.other.exposure, undefined);
   });
 });
 

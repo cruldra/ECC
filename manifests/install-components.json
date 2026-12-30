@@ -165,7 +165,7 @@
     {
       "id": "capability:stitch-design",
       "family": "capability",
-      "description": "Google Stitch design workflows backed by the Stitch MCP server.",
+      "description": "Google Stitch design workflows, called from the shell through clis.",
       "modules": [
         "stitch-design"
       ]

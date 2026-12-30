@@ -13,7 +13,9 @@ const {
   UPSTREAM_REPO,
   EXCLUDED_SKILLS,
   SCOPE_NOTE,
-  scopeDescription
+  scopeDescription,
+  CLI_NOTE,
+  withCliNote
 } = require('../../scripts/sync-stitch-skills');
 const { PROVENANCE_FILE } = require('../../scripts/lib/upstream-skill-sync');
 
@@ -160,7 +162,15 @@ test('the Stitch skills in this repo match what a sync writes', () => {
   for (const name of synced) {
     const text = read(skillsDir, name, 'SKILL.md');
     assert.strictEqual(scopeDescription(text), text, `${name} lacks the scope note`);
+    assert.strictEqual(withCliNote(text), text, `${name} does not say how its tools are called`);
   }
+});
+
+test('a skill that works with the Stitch server says how its tools are called', () => {
+  const calls = withCliNote('---\nname: x\n---\n\n# Title\n\nUse Stitch MCP.\n');
+  assert.ok(calls.includes(`# Title\n\n${CLI_NOTE}\nUse Stitch MCP.`), calls);
+  assert.strictEqual(withCliNote(calls), calls, 'a second pass adds nothing');
+  assert.strictEqual(withCliNote('# Title\n\nWords only.\n'), '# Title\n\nWords only.\n');
 });
 
 test('records where each skill came from', () => {

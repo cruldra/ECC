@@ -46,13 +46,13 @@ Exclude anything that:
 | `producing-training-videos` | fork-local video workflow; needs agent-browser recording, ffmpeg-full and a speech endpoint |
 | `onboarding-new-colleagues` | fork-local company onboarding; calls the Tailscale and CPA management APIs and works over SSH |
 | `scoring-servers` | fork-local server scoring; measures hosts over SSH and looks IPs up on RIPEstat |
-| `stitch-design-md` | needs the Stitch MCP server, which pi does not load |
-| `stitch-enhance-prompt` | needs the Stitch MCP server, which pi does not load |
-| `stitch-generate-design` | needs the Stitch MCP server, which pi does not load |
-| `stitch-manage-design-system` | needs the Stitch MCP server, which pi does not load |
-| `stitch-react-components` | needs the Stitch MCP server, which pi does not load |
-| `stitch-taste-design` | needs the Stitch MCP server, which pi does not load |
-| `stitch-upload-to-stitch` | needs the Stitch MCP server, which pi does not load |
+| `stitch-design-md` | Google Stitch design workflow; needs the operator's own Stitch key |
+| `stitch-enhance-prompt` | Google Stitch design workflow; needs the operator's own Stitch key |
+| `stitch-generate-design` | Google Stitch design workflow; needs the operator's own Stitch key |
+| `stitch-manage-design-system` | Google Stitch design workflow; needs the operator's own Stitch key |
+| `stitch-react-components` | Google Stitch design workflow; needs the operator's own Stitch key |
+| `stitch-taste-design` | Google Stitch design workflow; needs the operator's own Stitch key |
+| `stitch-upload-to-stitch` | Google Stitch design workflow; needs the operator's own Stitch key |
 | `fast-anything` | niche performance workflow; runs the Fast Anything CLI through npx |
 | `fast-optimize` | niche performance workflow; runs the Fast Anything CLI through npx |
 | `fast-port` | niche performance workflow; runs the Fast Anything CLI through npx |

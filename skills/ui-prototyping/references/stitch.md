@@ -1,6 +1,6 @@
 # Stitch Route
 
-This route draws two things only: the first screens of a new project that has no UI code yet, and the component sheet of a visual spec (`SKILL.md` section 3). A page that already has UI code is drawn with OP Studio, because [Google Stitch](https://stitch.withgoogle.com) never sees the code. Stitch generates the screens in a cloud project through the Stitch MCP server. The repo keeps what a reviewer needs: the product's `DESIGN.md`, every prompt sent, and the HTML and screenshot of every screen. Stitch does not regenerate a screen the same way twice, so the downloaded files, not the prompts, are the record of what was approved.
+This route draws two things only: the first screens of a new project that has no UI code yet, and the component sheet of a visual spec (`SKILL.md` section 3). A page that already has UI code is drawn with OP Studio, because [Google Stitch](https://stitch.withgoogle.com) never sees the code. Stitch generates the screens in a cloud project, and its tools are called from the shell through `clis stitch`. The repo keeps what a reviewer needs: the product's `DESIGN.md`, every prompt sent, and the HTML and screenshot of every screen. Stitch does not regenerate a screen the same way twice, so the downloaded files, not the prompts, are the record of what was approved.
 
 The `stitch-*` skills bundled with ECC cover each Stitch task in depth. This route says which one to use when, and where the files go; read a skill only when its step comes up.
 
@@ -12,11 +12,11 @@ The `stitch-*` skills bundled with ECC cover each Stitch task in depth. This rou
 | Generate, edit, variants | `stitch-generate-design` |
 | Approved screens → `DESIGN.md` | `stitch-design-md` |
 
-Those skills describe two tool sets, `/mcp/v1` and `/mcp/v2`. The `stitch` server ECC configures (`https://stitch.googleapis.com/mcp`) serves the V1 set: `create_project`, `generate_screen_from_text`, `edit_screens`, `generate_variants`, `download_file`, `upload_design_md`, `create_design_system_from_design_md`, `apply_design_system`. Follow their V1 instructions.
+Those skills describe two tool sets, `/mcp/v1` and `/mcp/v2`. The server behind `clis stitch` (`https://stitch.googleapis.com/mcp`) serves the V1 set: `create_project`, `generate_screen_from_text`, `edit_screens`, `generate_variants`, `download_file`, `upload_design_md`, `create_design_system_from_design_md`, `apply_design_system`. Follow their V1 instructions, and call a tool as `clis stitch <tool> key=value`; `clis help stitch` explains long texts, lists and waiting.
 
 ## Check the server first
 
-Call `list_projects`. When the Stitch tools are missing or the call answers 401 or 403, stop and tell the user to put the key in `STITCH_API_KEY` under `env` in `~/.claude/settings.json` and restart the session. Never write a key into a repo file or a command line.
+Run `clis stitch list_projects`. When it answers 401 or 403, or names a missing `STITCH_API_KEY`, stop and tell the user to put the key in `STITCH_API_KEY` under `env` in `~/.claude/settings.json`. Never write a key into a repo file or a command line.
 
 ## Layout in the target repo
 

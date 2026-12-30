@@ -301,7 +301,7 @@ function runTests() {
       assert.strictEqual(hooksConfig.version, 1);
       assert.ok(hooksConfig.hooks.sessionStart, 'Should keep Cursor sessionStart hooks');
       assert.ok(mcpConfig.mcpServers, 'Should write Cursor mcp.json');
-      assert.ok(mcpConfig.mcpServers.stitch, 'Should ship plugin-owned stitch');
+      assert.ok(mcpConfig.mcpServers.openidea, 'Should ship plugin-owned openidea');
       assert.ok(!mcpConfig.mcpServers['chrome-devtools']);
 
       const statePath = path.join(projectDir, '.cursor', 'ecc-install-state.json');
@@ -345,7 +345,7 @@ function runTests() {
 
       const mcpConfig = readJson(path.join(projectDir, '.cursor', 'mcp.json'));
       assert.ok(mcpConfig.mcpServers.custom, 'Should preserve existing custom Cursor MCP servers');
-      assert.ok(mcpConfig.mcpServers.stitch);
+      assert.ok(mcpConfig.mcpServers.openidea);
       assert.ok(!mcpConfig.mcpServers['chrome-devtools']);
     } finally {
       cleanup(homeDir);

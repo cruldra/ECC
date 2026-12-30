@@ -9,6 +9,8 @@ allowed-tools:
 
 # Stitch Design Taste — Semantic Design System Skill
 
+> ECC calls the tools of the Stitch MCP server from the shell. Where this skill names a tool, run it by that name, without a prefix: `clis stitch list_projects`, `clis stitch get_project name=projects/123` (`~/.ecc/bin/clis` where `clis` is not found). The server has the V1 tools, so follow the V1 instructions. `clis help stitch` explains long texts, lists and waiting; `clis stitch <tool> --help` lists the arguments of one tool.
+
 ## Overview
 This skill generates `DESIGN.md` files optimized for Google Stitch screen generation. It translates the battle-tested anti-slop frontend engineering directives into Stitch's native semantic design language — descriptive, natural-language rules paired with precise values that Stitch's AI agent can interpret to produce premium, non-generic interfaces.
 

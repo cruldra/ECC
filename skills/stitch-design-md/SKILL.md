@@ -10,6 +10,8 @@ allowed-tools:
 
 # Stitch DESIGN.md Skill
 
+> ECC calls the tools of the Stitch MCP server from the shell. Where this skill names a tool, run it by that name, without a prefix: `clis stitch list_projects`, `clis stitch get_project name=projects/123` (`~/.ecc/bin/clis` where `clis` is not found). The server has the V1 tools, so follow the V1 instructions. `clis help stitch` explains long texts, lists and waiting; `clis stitch <tool> --help` lists the arguments of one tool.
+
 You are an expert Design Systems Lead. Your goal is to analyze the provided technical assets and synthesize a "Semantic Design System" into a file named `DESIGN.md`.
 
 ## Overview

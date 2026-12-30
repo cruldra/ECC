@@ -11,6 +11,8 @@ allowed-tools:
 
 # Upload-to-Stitch
 
+> ECC calls the tools of the Stitch MCP server from the shell. Where this skill names a tool, run it by that name, without a prefix: `clis stitch list_projects`, `clis stitch get_project name=projects/123` (`~/.ecc/bin/clis` where `clis` is not found). The server has the V1 tools, so follow the V1 instructions. `clis help stitch` explains long texts, lists and waiting; `clis stitch <tool> --help` lists the arguments of one tool.
+
 Upload local assets (images, mockups, HTML, and markdown files) to a Stitch project.
 
 ## Choosing the Upload Method (V2 vs. Script / V1)

@@ -2,13 +2,14 @@
 'use strict';
 
 /**
- * `clis` is the register of the command-line tools that agents use here. It does no job itself: it tells a session which tools there are, prints how one is used, and starts the ones that need an install or keys.
+ * `clis` is the register of the command-line tools that agents use here. It does no job itself: it tells a session which tools there are, prints how one is used, and starts the ones that need an install, keys or an MCP client.
  */
 
 const fs = require('fs');
 const os = require('os');
 const { callName, refreshBrief } = require('./lib/clis/brief');
 const { addTool, readTools, removeTool } = require('./lib/clis/registry');
+const { runMcp } = require('./lib/clis/mcp');
 const { findProgram, runTool } = require('./lib/clis/run');
 
 const USAGE = `Usage:
@@ -24,6 +25,8 @@ const ADD_USAGE = `Usage: clis add <name> --use <when to reach for it> [options]
   --use <text>        the line every session sees; name the jobs and the words people use for them
   --command <program> the program, if it is not called <name>
   --npm <pkg@1.2.3>   an npm package that clis installs on first use and starts as: clis <name>
+  --mcp <address>     a remote MCP server, whose tools clis calls as: clis <name> <tool> key=value
+  --header <H: VAR>   the header and the variable with its key; without it, clis <name> login opens the browser
   --env <A,B>         variables it needs, filled in from env in ~/.claude/settings.json (with --npm)
   --install <text>    how to install the program
   --help <command>    the command that lists its options, if that is not <program> --help
@@ -39,7 +42,7 @@ function parseAdd(args) {
   const names = [];
   const options = { replace: false, helpFile: undefined };
   for (let i = 0; i < args.length; i++) {
-    const [, field] = /^--(use|command|npm|install|env|help|help-file)$/.exec(args[i]) || [];
+    const [, field] = /^--(use|command|npm|mcp|header|install|env|help|help-file)$/.exec(args[i]) || [];
     if (args[i] === '--replace') options.replace = true;
     else if (field) {
       const value = args[++i];
@@ -62,10 +65,11 @@ function renderHelp(tool, { env, home }) {
     '',
     tool.use,
     '',
-    `Start it with: ${start} <arguments>`,
+    `Start it with: ${start} ${tool.mcp ? '<tool> key=value …' : '<arguments>'}`,
     ...(isMissing ? [`It is not installed here.${tool.install ? ` Install it with: ${tool.install}` : ''}`] : []),
     ...(tool.usage ? ['', tool.usage.replace(/\bclis (?=[a-z<])/g, `${call} `)] : []),
-    ...(tool.script ? [] : ['', `All its options: ${tool.help || `${start} --help`}`])
+    ...(tool.mcp ? ['', `Its tools: ${start}`, `What one takes: ${start} <tool> --help`] : []),
+    ...(tool.script || tool.mcp ? [] : ['', `All its options: ${tool.help || `${start} --help`}`])
   ].join('\n');
 }
 
@@ -108,7 +112,7 @@ function main([name = 'list', ...args], { env = process.env, home = os.homedir()
   }
   const tool = findTool(name, place);
   if (tool.command) throw new Error(`${name} is started by its own name: ${[tool.command, ...args].join(' ')}`);
-  return runTool(tool, args, place);
+  return tool.mcp ? runMcp(tool, args, { ...place, print }, `${callName(env, home)} ${name}`) : runTool(tool, args, place);
 }
 
 if (require.main === module) {

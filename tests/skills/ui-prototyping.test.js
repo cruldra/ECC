@@ -141,7 +141,7 @@ test("board copy follows the repo's UI copy guide instead of copying colloquial 
 });
 
 test("Stitch route checks the server and keeps the key out of the repo", () => {
-  assert.ok(stitch.includes("Call `list_projects`."));
+  assert.ok(stitch.includes("Run `clis stitch list_projects`."));
   assert.ok(stitch.includes("`STITCH_API_KEY` under `env` in `~/.claude/settings.json`"));
   assert.ok(stitch.includes("Never write a key into a repo file or a command line."));
 });

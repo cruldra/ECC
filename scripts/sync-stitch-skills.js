@@ -5,14 +5,14 @@
  * Copies the [Google Stitch skills](https://github.com/google-labs-code/stitch-skills) into `skills/stitch-*`, so ECC ships them and an upstream update is one command.
  *
  * Every skill is renamed to `stitch-<name>` to keep the group together in ECC's flat skill list, and the references between them are rewritten to the new names.
- * Every description gets [SCOPE_NOTE], so the skills stay out of prototypes of pages that already have code.
+ * Every description gets [SCOPE_NOTE], so the skills stay out of prototypes of pages that already have code. Skills that call Stitch get [CLI_NOTE], because ECC registers no Stitch MCP server.
  *
  * Usage: `node scripts/sync-stitch-skills.js [--ref <branch|tag>] [--source <local checkout>]`
  */
 
 const fs = require('fs');
 const path = require('path');
-const { syncUpstreamSkills, parseSyncArgs, withUpstreamCheckout } = require('./lib/upstream-skill-sync');
+const { syncUpstreamSkills, parseSyncArgs, withNote, withUpstreamCheckout } = require('./lib/upstream-skill-sync');
 
 const UPSTREAM_REPO = 'https://github.com/google-labs-code/stitch-skills';
 // Upstream skills left out of ECC, so their descriptions do not take context: React Native and Web3 dashboards, from-scratch multi-page sites, Remotion videos, which `remotion-video-creation` covers, the skills that move existing front-end code into Stitch, whose screens then drift from that code, and the shadcn/ui guide, which is not about Stitch.
@@ -22,6 +22,7 @@ const EXCLUDED_SKILLS = new Set([
 ]);
 // Stitch cannot read code, so a screen it draws of an existing page drifts from that page; this sentence on every description keeps it to new projects and visual specs.
 const SCOPE_NOTE = 'Use only for a new project that has no UI code yet, or for the look of a visual spec (DESIGN.md and a component sheet); a prototype of an existing page is drawn from its code with OP Studio through the ui-prototyping skill.';
+const CLI_NOTE = `> ECC calls the tools of the Stitch MCP server from the shell. Where this skill names a tool, run it by that name, without a prefix: \`clis stitch list_projects\`, \`clis stitch get_project name=projects/123\` (\`~/.ecc/bin/clis\` where \`clis\` is not found). The server has the V1 tools, so follow the V1 instructions. \`clis help stitch\` explains long texts, lists and waiting; \`clis stitch <tool> --help\` lists the arguments of one tool.\n`;
 const NAME_END = '(?![\\w-])';
 
 /**
@@ -82,6 +83,11 @@ function scopeDescription(text) {
   return text.replace(frontmatter[0], () => frontmatter[0].replace(whole, () => line));
 }
 
+/** Adds [CLI_NOTE] to a skill that works with the Stitch server. */
+function withCliNote(text) {
+  return /\bMCP\b/.test(text) ? withNote(text, CLI_NOTE) : text;
+}
+
 /**
  * Lists the upstream skills as `{ name, dir, path }`, where `name` is the skill's directory under `plugins/<plugin>/skills/` and `path` is that directory relative to the checkout root.
  */
@@ -122,7 +128,7 @@ function syncStitchSkills({ sourceRoot, skillsDir, commit }) {
       .map(skill => ({ ...skill, name: eccSkillName(skill.name) })),
     skillsDir,
     rewrite: buildRewriter(upstreamSkills.map(skill => skill.name)),
-    finishSkillMd: (text, skill) => scopeDescription(setFrontmatterName(text, skill.name))
+    finishSkillMd: (text, skill) => withCliNote(scopeDescription(setFrontmatterName(text, skill.name)))
   });
 }
 
@@ -143,4 +149,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { eccSkillName, buildRewriter, scopeDescription, syncStitchSkills, UPSTREAM_REPO, EXCLUDED_SKILLS, SCOPE_NOTE };
+module.exports = { eccSkillName, buildRewriter, scopeDescription, withCliNote, syncStitchSkills, UPSTREAM_REPO, EXCLUDED_SKILLS, SCOPE_NOTE, CLI_NOTE };

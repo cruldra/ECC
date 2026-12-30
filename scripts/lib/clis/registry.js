@@ -10,7 +10,7 @@ const fs = require('fs');
 const path = require('path');
 
 const SHIPPED = path.join(__dirname, 'tools');
-const FIELDS = ['use', 'command', 'npm', 'script', 'install', 'env', 'help'];
+const FIELDS = ['use', 'command', 'npm', 'script', 'mcp', 'header', 'install', 'env', 'help'];
 const NAME = /^[a-z0-9][a-z0-9._-]*$/;
 const PACKAGE = /^((?:@[\w.-]+\/)?[\w.-]+)@(\d+\.\d+\.\d+(?:-[\w.]+)?)$/;
 /** The commands of `clis` itself, which no tool can be named after. */
@@ -23,7 +23,7 @@ function personalFolder(env, home) {
 /**
  * Reads a tool from the text of its file.
  *
- * @return `use` says when to reach for the tool. One with `npm` (`package@version`) or `script` (a Node.js file next to its own) is started through `clis`, with the variables in `env` filled in; any other is started by its `command`. `help` is the command that lists its options, if that is not `--help`.
+ * @return `use` says when to reach for the tool. One with `npm` (`package@version`), `script` (a Node.js file next to its own) or `mcp` (the address of a remote MCP server) is started through `clis`, with the variables in `env` filled in. `header` is what an MCP server wants its key in, as `Name: VARIABLE`; without it the server is signed in to with the browser. Any other tool is started by its `command`. `help` is the command that lists its options, if that is not `--help`.
  * @throws Error when a field is missing or unknown, so a typo does not silently drop a tool
  */
 function parseTool(name, text, folder) {
@@ -41,6 +41,12 @@ function parseTool(name, text, folder) {
     const [, packageName, version] = PACKAGE.exec(fields.npm) || [];
     if (!version) throw new Error(`needs an exact version in \`npm\`, such as ${fields.npm.replace(/(.)@.*$/, '$1')}@1.2.3`);
     return { ...tool, package: packageName, version };
+  }
+  if (fields.mcp) {
+    if (!/^https:\/\/\S+$/.test(fields.mcp)) throw new Error('needs an https address in `mcp`');
+    const [, header, variable] = /^([\w-]+):\s*([A-Z][A-Z0-9_]*)$/.exec(fields.header || '') || [];
+    if (fields.header && !variable) throw new Error('needs the name of a header and of a variable in `header`, such as Authorization: MY_KEY');
+    return { ...tool, mcp: fields.mcp, header: header && { name: header, variable } };
   }
   if (fields.script) return { ...tool, script: path.join(folder, fields.script) };
   return { ...tool, command: fields.command || name };

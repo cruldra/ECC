@@ -109,4 +109,11 @@ function withUpstreamCheckout({ repository, ref, source }, sync) {
   }
 }
 
-module.exports = { syncUpstreamSkills, parseSyncArgs, withUpstreamCheckout, PROVENANCE_FILE };
+/**
+ * Puts a note under the title of one SKILL.md text, for what ECC does differently from the upstream project. A text that has the note already stays as it is.
+ */
+function withNote(text, note) {
+  return text.includes(note) ? text : text.replace(/^# .*\r?\n\r?\n/m, title => `${title}${note}\n`);
+}
+
+module.exports = { syncUpstreamSkills, parseSyncArgs, withUpstreamCheckout, PROVENANCE_FILE, withNote };

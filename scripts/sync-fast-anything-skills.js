@@ -11,7 +11,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { syncUpstreamSkills, parseSyncArgs, withUpstreamCheckout } = require('./lib/upstream-skill-sync');
+const { syncUpstreamSkills, parseSyncArgs, withUpstreamCheckout, withNote } = require('./lib/upstream-skill-sync');
 
 const UPSTREAM_REPO = 'https://github.com/EL4CTEO/fast-anything';
 const PACKAGE = '@el4cteo/fast-anything';
@@ -32,11 +32,6 @@ function findUpstreamSkills(sourceRoot) {
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** Puts the note on running the tools as commands under the title of a skill. */
-function withCliNote(text) {
-  return text.replace(/^# .*\n\n/m, title => `${title}${CLI_NOTE}\n`);
-}
-
 /**
  * Replaces ECC's copies of the Fast Anything skills with the ones in `sourceRoot`.
  *
@@ -48,7 +43,7 @@ function withCliNote(text) {
 function syncFastAnythingSkills({ sourceRoot, skillsDir, commit }) {
   const skills = findUpstreamSkills(sourceRoot);
   if (skills.length === 0) throw new Error(`No skills found under ${path.join(sourceRoot, 'skills')}`);
-  return syncUpstreamSkills({ repository: UPSTREAM_REPO, commit, skills, skillsDir, finishSkillMd: withCliNote });
+  return syncUpstreamSkills({ repository: UPSTREAM_REPO, commit, skills, skillsDir, finishSkillMd: text => withNote(text, CLI_NOTE) });
 }
 
 function main() {

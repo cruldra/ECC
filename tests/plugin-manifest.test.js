@@ -527,7 +527,7 @@ test('.mcp.json has mcpServers object', () => {
 
 test('.mcp.json default set follows the connector policy', () => {
   const servers = Object.keys(mcpConfig.mcpServers).sort();
-  assert.deepStrictEqual(servers, ['openidea', 'stitch', 'tripo-studio']);
+  assert.deepStrictEqual(servers, ['openidea']);
 });
 
 test('.mcp.json openidea finds its script from the folder Claude Code passes, and in the Codex plugin cache without one', () => {
@@ -554,29 +554,14 @@ test('.mcp.json openidea finds its script from the folder Claude Code passes, an
   }
 });
 
-test('.mcp.json tripo-studio is a bare HTTP entry that signs in with OAuth', () => {
-  assert.deepStrictEqual(
-    mcpConfig.mcpServers['tripo-studio'],
-    { type: 'http', url: 'https://msapi.tripo3d.ai/mcp' },
-    'OAuth dynamic client registration needs no key, client ID, or header; a header would stop Claude Code, Codex and Pi from starting OAuth'
-  );
-});
-
-test('.mcp.json stitch sends its key from STITCH_API_KEY in both the Claude Code and Codex header fields', () => {
-  const stitch = mcpConfig.mcpServers.stitch;
-  assert.strictEqual(stitch.url, 'https://stitch.googleapis.com/mcp');
-  assert.deepStrictEqual(stitch.headers, { 'X-Goog-Api-Key': '${STITCH_API_KEY}' }, 'Claude Code expands ${VAR} in headers');
-  assert.deepStrictEqual(stitch.env_http_headers, { 'X-Goog-Api-Key': 'STITCH_API_KEY' }, 'Codex drops headers and reads env_http_headers instead');
-});
-
 test('.mcp.json starts nothing through npx', () => {
   for (const [name, { command }] of Object.entries(mcpConfig.mcpServers)) {
-    assert.notStrictEqual(command, 'npx', `${name}: every session would start an npm process and a server of its own, used or not; use a CLI from a skill`);
+    assert.notStrictEqual(command, 'npx', `${name}: every session would start an npm process and a server of its own, used or not; register it with clis instead`);
   }
 });
 
 test('.mcp.json does not reintroduce retired default connectors', () => {
-  const retired = ['chrome-devtools', 'github', 'exa', 'memory', 'playwright', 'sequential-thinking', 'context7', 'searxng', 'firecrawl', 'fast-anything'];
+  const retired = ['chrome-devtools', 'github', 'exa', 'memory', 'playwright', 'sequential-thinking', 'context7', 'searxng', 'firecrawl', 'fast-anything', 'stitch', 'tripo-studio'];
   const servers = Object.keys(mcpConfig.mcpServers);
   for (const name of retired) {
     assert.ok(!servers.includes(name), `${name} was retired from the default set; see docs/MCP-CONNECTOR-POLICY.md for what replaces it`);

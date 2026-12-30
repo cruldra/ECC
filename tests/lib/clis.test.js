@@ -11,6 +11,7 @@ const ROOT = path.join(__dirname, '..', '..');
 const { main, parseAdd } = require(path.join(ROOT, 'scripts', 'clis.js'));
 const { callName, installLauncher, refreshBrief, renderBrief } = require(path.join(ROOT, 'scripts', 'lib', 'clis', 'brief'));
 const { addTool, parseTool, personalFolder, readTools } = require(path.join(ROOT, 'scripts', 'lib', 'clis', 'registry'));
+const { MCPORTER, renderTool, runMcp } = require(path.join(ROOT, 'scripts', 'lib', 'clis', 'mcp'));
 const { installedPackage, withSettings } = require(path.join(ROOT, 'scripts', 'lib', 'clis', 'run'));
 const { parseSearch, renderResults, search, searchRequest } = require(path.join(ROOT, 'scripts', 'lib', 'clis', 'searxng'));
 
@@ -42,7 +43,7 @@ test('the tools ECC ships can all be read, and say when to use them', () =>
   withHome((home, env) => {
     const { tools, problems } = readTools(env, home);
     assert.deepStrictEqual(problems, []);
-    assert.deepStrictEqual([...tools.keys()], ['agent-browser', 'ctx7', 'firecrawl', 'search', 'spx']);
+    assert.deepStrictEqual([...tools.keys()], ['agent-browser', 'ctx7', 'firecrawl', 'search', 'spx', 'stitch', 'tripo']);
     for (const { name, use, script, usage } of tools.values()) {
       assert.ok(use.length < 320, `${name}: every session pays for this line`);
       assert.ok(usage, `${name} has no usage`);
@@ -57,6 +58,8 @@ test('a file that cannot be read is reported and the others stay', () => {
   assert.throws(() => parseTool('a', front('use: x\nusee: y'), '/f'), /a line that is none of .*: usee: y/);
   assert.throws(() => parseTool('a', front('use: x\nnpm: @s/a@latest'), '/f'), /exact version in `npm`, such as @s\/a@1\.2\.3/);
   assert.strictEqual(parseTool('a', front('use: x\nnpm: @s/a@1.2.3'), '/f').package, '@s/a');
+  assert.throws(() => parseTool('a', front('use: x\nmcp: http://s/mcp'), '/f'), /an https address/);
+  assert.throws(() => parseTool('a', front('use: x\nmcp: https://s/mcp\nheader: Authorization: secret-value'), '/f'), /name of a header and of a variable/);
   assert.strictEqual(parseTool('a', '---\r\nuse: x: y\r\n---\r\n', '/f').use, 'x: y');
   withHome((home, env) => {
     const folder = personalFolder(env, home);
@@ -211,6 +214,57 @@ test('a package is installed once, and only a finished install is kept', () =>
     }
     assert.deepStrictEqual(calls, ['@scope/tool@1.10.0']);
     assert.deepStrictEqual(fs.readdirSync(cli).sort(), ['scope-tool-1.10.0', 'scope-tool-box-1.0.0'], 'only the older version of the same package is gone');
+  }));
+
+test('the tools of a remote MCP server are listed, explained and called without their key on the command line or on disk', () =>
+  withHome(home => {
+    const root = path.join(home, '.ecc', 'cli', `mcporter-${MCPORTER.version}`, 'node_modules', 'mcporter');
+    fs.mkdirSync(root, { recursive: true });
+    fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({ bin: { mcporter: 'cli.js' } }));
+    const tools = [
+      {
+        name: 'draw',
+        description: 'Draws a screen. It takes minutes.\nMore.',
+        inputSchema: {
+          required: ['size'],
+          properties: { size: { $ref: '#/$defs/Size', description: 'How large.' }, tags: { type: 'array', items: { type: 'string' } } },
+          $defs: { Size: { properties: { unit: { enum: ['px', 'pt'] }, inner: { $ref: '#/$defs/Size' } } } }
+        }
+      },
+      { name: 'list', description: 'Lists them' }
+    ];
+    const calls = [];
+    const printed = [];
+    let answer = { status: 0, stdout: JSON.stringify({ tools }) };
+    const place = { env: { DRAW_KEY: 'private' }, home, print: text => void printed.push(text), run: (_node, args, options) => calls.push({ args, options }) && answer };
+    const keyed = { ...parseTool('board', '---\nuse: x\nmcp: https://s.example/mcp\nheader: X-Key: DRAW_KEY\n---\n', '/f') };
+    const signedIn = { ...parseTool('studio', '---\nuse: x\nmcp: https://t.example/mcp\n---\n', '/f') };
+
+    assert.strictEqual(runMcp(keyed, [], place), 0);
+    assert.match(printed.pop(), /^- draw: Draws a screen\.\n- list: Lists them\n\nWhat one takes: clis board <tool> --help$/);
+    runMcp(keyed, ['draw', '--help'], place, '~/.ecc/bin/clis board');
+    assert.match(
+      printed.pop(),
+      /- size \(object, required\): How large\.\n {2}- unit \(px \| pt\)\n {2}- inner \(object\)\n- tags \(list of string\)\n\nCall it with: ~\/\.ecc\/bin\/clis board draw key=value …$/
+    );
+    assert.match(renderTool(tools[1], 'clis board'), /No arguments\.\n\nCall it with: clis board list$/);
+    assert.throws(() => runMcp(keyed, ['nope', '--help'], place), /board has no tool nope/);
+
+    calls.length = 0;
+    answer = { status: 3 };
+    assert.strictEqual(runMcp(keyed, ['draw', 'tags=a'], place), 3, 'the exit code of the call');
+    const [{ args, options }] = calls;
+    assert.deepStrictEqual(args.slice(3), ['call', 'board.draw', '--no-oauth', '--timeout', '600000', 'tags=a']);
+    assert.strictEqual(options.env.DRAW_KEY, 'private');
+    const config = fs.readFileSync(args[2], 'utf8');
+    assert.deepStrictEqual(JSON.parse(config), { mcpServers: { board: { url: 'https://s.example/mcp', headers: { 'X-Key': '$env:DRAW_KEY' } } }, imports: [] });
+
+    answer = { status: 1, stdout: '', stderr: 'Authorization required\n at x' };
+    assert.throws(() => runMcp(signedIn, [], place), /studio did not list its tools: Authorization required\. If it asks for authorization, sign in once with: clis studio login$/);
+    answer = { status: 0 };
+    runMcp(signedIn, ['login'], place);
+    assert.deepStrictEqual(calls.at(-1).args.slice(3), ['auth', 'studio']);
+    assert.strictEqual(JSON.parse(fs.readFileSync(calls.at(-1).args[2], 'utf8')).mcpServers.studio.auth, 'oauth');
   }));
 
 test('search words and options may come in any order', () => {
