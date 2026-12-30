@@ -55,7 +55,8 @@ test("registers every server in this repo's .mcp.json when Pi has no mcp.json", 
   withPiConfig(null, piConfigDir => {
     const pi = fakePi();
     assert.deepStrictEqual(registerEccMcpServers(pi, repoRoot, piConfigDir), []);
-    assert.deepStrictEqual(pi.registered, eccServers);
+    assert.deepStrictEqual(Object.keys(pi.registered), Object.keys(eccServers));
+    assert.deepStrictEqual(pi.registered.stitch, eccServers.stitch);
     assert.deepStrictEqual(pi.registered['fast-anything'], { command: 'npx', args: ['-y', '@el4cteo/fast-anything@3.0.0', 'mcp'] });
   });
 });
@@ -83,6 +84,16 @@ test('a server Pi refuses is reported and the others still register', () => {
 test('a Pi without registerMcpServer gets nothing and no error', () => {
   withPiConfig(null, piConfigDir => {
     assert.deepStrictEqual(registerEccMcpServers({}, repoRoot, piConfigDir), []);
+  });
+});
+
+test("fills in the package folder where a server's command names it", () => {
+  withPiConfig(null, piConfigDir => {
+    const pi = fakePi();
+    registerEccMcpServers(pi, repoRoot, piConfigDir);
+    assert.strictEqual(pi.registered.openidea.args[2], repoRoot);
+    assert.strictEqual(pi.registered.openidea.exposure, 'direct');
+    assert.strictEqual(pi.registered.context7.exposure, undefined);
   });
 });
 

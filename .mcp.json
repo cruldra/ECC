@@ -12,6 +12,11 @@
       "command": "npx",
       "args": ["-y", "firecrawl-mcp@latest"]
     },
+    "openidea": {
+      "command": "node",
+      "args": ["-e", "const f=require('fs'),p=require('path'),s='scripts/openidea-mcp.js',c=p.join(process.env.CODEX_HOME||p.join(require('os').homedir(),'.codex'),'plugins/cache/ecc/ecc'),v=f.existsSync(c)?f.readdirSync(c).sort((a,b)=>b.localeCompare(a,'en',{numeric:true})).map(d=>p.join(c,d)):[],r=[process.argv[1],...v].find(d=>d&&f.existsSync(p.join(d,s)));if(!r){console.error('openidea: the ECC plugin folder was not found');process.exit(1)}require(p.join(r,s))", "${CLAUDE_PLUGIN_ROOT}"],
+      "env_vars": ["CODEX_HOME", "ECC_OPENIDEA_HOME", "ECC_OPENIDEA_PROJECT", "ECC_OPENIDEA_SERVER"]
+    },
     "searxng": {
       "command": "npx",
       "args": ["-y", "mcp-searxng"]

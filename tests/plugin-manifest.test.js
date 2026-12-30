@@ -16,7 +16,9 @@
 
 const assert = require('assert');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
+const { spawnSync } = require('child_process');
 const { readHooksConfig } = require('../scripts/lib/hooks-config');
 
 const repoRoot = path.resolve(__dirname, '..');
@@ -525,7 +527,31 @@ test('.mcp.json has mcpServers object', () => {
 
 test('.mcp.json default set follows the connector policy', () => {
   const servers = Object.keys(mcpConfig.mcpServers).sort();
-  assert.deepStrictEqual(servers, ['context7', 'fast-anything', 'firecrawl', 'searxng', 'stitch', 'tripo-studio']);
+  assert.deepStrictEqual(servers, ['context7', 'fast-anything', 'firecrawl', 'openidea', 'searxng', 'stitch', 'tripo-studio']);
+});
+
+test('.mcp.json openidea finds its script from the folder Claude Code passes, and in the Codex plugin cache without one', () => {
+  const { command, args, env_vars: forwarded } = mcpConfig.mcpServers.openidea;
+  assert.ok(forwarded.includes('CODEX_HOME'), 'Codex passes a server only the variables env_vars names');
+  assert.strictEqual(command, 'node');
+  assert.strictEqual(args[2], '${CLAUDE_PLUGIN_ROOT}');
+  const codexHome = fs.mkdtempSync(path.join(os.tmpdir(), 'ecc-codex-home-'));
+  try {
+    const install = version => {
+      const scripts = path.join(codexHome, 'plugins', 'cache', 'ecc', 'ecc', version, 'scripts');
+      fs.mkdirSync(scripts, { recursive: true });
+      fs.writeFileSync(path.join(scripts, 'openidea-mcp.js'), `console.log(${JSON.stringify(version)})`);
+      return path.dirname(scripts);
+    };
+    const start = root => spawnSync(process.execPath, [args[0], args[1], root], { env: { ...process.env, CODEX_HOME: codexHome }, encoding: 'utf8' });
+    assert.match(start('${CLAUDE_PLUGIN_ROOT}').stderr, /was not found/);
+    const older = install('2.2.9');
+    install('2.2.10');
+    assert.strictEqual(start('${CLAUDE_PLUGIN_ROOT}').stdout.trim(), '2.2.10', 'the newest installed version runs');
+    assert.strictEqual(start(older).stdout.trim(), '2.2.9', 'the folder that was passed wins');
+  } finally {
+    fs.rmSync(codexHome, { recursive: true, force: true });
+  }
 });
 
 test('.mcp.json tripo-studio is a bare HTTP entry that signs in with OAuth', () => {

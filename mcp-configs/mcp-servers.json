@@ -54,6 +54,11 @@
       },
       "description": "Google Stitch UI design: generate and edit screens, manage design systems. Used by the stitch-* skills and the Stitch route of ui-prototyping. Create the key at stitch.withgoogle.com (Settings, API Keys)."
     },
+    "openidea": {
+      "command": "node",
+      "args": ["YOUR_ECC_FOLDER/scripts/openidea-mcp.js"],
+      "description": "OpenIDEA: read and refactor code by symbol (find, references, rename, move, inline, safe delete, inspections, debugger); downloads its server on first use, no window needed"
+    },
     "tripo-studio": {
       "type": "http",
       "url": "https://msapi.tripo3d.ai/mcp",

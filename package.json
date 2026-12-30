@@ -132,6 +132,7 @@
     "scripts/feedback.js",
     "scripts/memory.js",
     "scripts/memory-mcp.mjs",
+    "scripts/openidea-mcp.js",
     "scripts/gemini-adapt-agents.js",
     "scripts/gateguard-report.js",
     "scripts/github-coordination.js",

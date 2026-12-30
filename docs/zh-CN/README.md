@@ -81,6 +81,8 @@
 
 ## 最新动态
 
+### v2.2.118 — 插件自带 OpenIDEA MCP，代替 Serena：装上 ECC 就有 19 个按符号读代码和重构的工具，Claude Code、Codex、agy、pi 都能用，不用装 OpenIDEA，也不用开窗口。能看文件大纲、按名字读写函数、查引用（按函数归类，另外列出提到这个名字的字符串和注释）、跳转定义、查实现、类型和调用层级、改名、移动符号和文件、内联、安全删除、代码检查，以及断点调试 Python 和 JS 程序。第一个会话自动下载固定版本的 `openidea-server` 并核对校验和，语言服务用到时才装，都在 `~/.ecc/openidea`。同一项目的会话共用一份服务：只按名字读代码约占 100 MB；语言服务半小时没人用就停，最后一个会话退出后服务自己结束。虚拟环境在子目录里的 Python 多包仓库会自动识别。原来手工注册过 Serena 的，可以用 `claude mcp remove serena`、`codex mcp remove serena` 和 `uv tool uninstall serena-agent` 清掉，并删除 `settings.json` 里的 `serena-hooks`。
+
 ### v2.2.118 — 新增 `scoring-servers`：新买的服务器先打分，看清成份再放业务。自带只用标准库的脚本，通过 SSH 测 CPU、内存、硬盘和线路，和标称逐项核对，认出 CPU 代数，按用途（后端、部署机、转发、测试服）给出百分制得分和五档评级：夯、顶级、人上人、NPC、拉完了；大包不通、丢包 5% 以上、超卖、配置缩水是红线，一律「拉完了」；网络没测不定级，没测过晚高峰标「暂定」；`asn` 子命令查 IP 归属和两层上游，能看出几台机器会不会一起断。
 
 ### v2.2.117 — agy 答完时的桌面通知现在显示回复内容：agy 只把会话记录的路径传给 `Stop` 钩子，不传回复，所以通知一直只有「Done」；`scripts/hooks/desktop-notify.js` 改为从会话记录里读本轮最后一条回复，取第一行，标题也从「Claude Code」改成「agy」，一眼看出是谁停下来了。Claude Code 的通知不变。
