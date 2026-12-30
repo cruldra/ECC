@@ -80,7 +80,7 @@
 
 ## 最新动态
 
-### v2.2.120 — 新增 `clis`：登记命令行工具，让模型自己想到用它们。每个会话和子代理开始时都会收到一份清单，每个工具一行，写明什么时候用；用法细节用 `clis help <名字>` 查，不占上下文。自带查文档（`clis ctx7`）、上网搜索（`clis search`）、抓网页（`clis firecrawl`），取代技能 `searching-web-and-docs`：没用过的技能，说明会被 Claude Code 截短，模型看不出它能做什么。自己电脑上的工具用 `clis add` 登记，存在 `~/.config/clis`；云资源和计费类工具只登记、不代为执行。Claude Code、Codex、pi 自动生效，其他 agent 在规则里引用 `~/.ecc/clis/brief.md`。
+### v2.2.121 — 新增 `clis`：登记命令行工具，让模型自己想到用它们。每个会话和子代理开始时都会收到一份清单，每个工具一行，写明什么时候用；用法细节用 `clis help <名字>` 查，不占上下文。自带查文档（`clis ctx7`）、上网搜索（`clis search`）、抓网页（`clis firecrawl`），取代技能 `searching-web-and-docs`：没用过的技能，说明会被 Claude Code 截短，模型看不出它能做什么。自己电脑上的工具用 `clis add` 登记，存在 `~/.config/clis`；云资源和计费类工具只登记、不代为执行。Claude Code、Codex、pi 自动生效，其他 agent 在规则里引用 `~/.ecc/clis/brief.md`。
 
 ### v2.2.120 — 上网搜索和查文档改用命令行，不再注册 `context7`、`searxng`、`firecrawl`、`fast-anything` 四个 MCP：新技能 `searching-web-and-docs` 自带一个脚本，`web.js search` 用 SearXNG 搜索，`web.js firecrawl` 和 `web.js ctx7` 调用官方命令行，第一次用时装到 `~/.ecc/cli`。每个会话少 8 个进程、约 350 MB 内存和约 8000 token 上下文。地址和密钥照旧写在 `~/.claude/settings.json` 的 `env` 里，Codex、agy、pi 也从那里读。4 个 `fast-*` 技能改为用 `npx` 运行它的命令行。还想用这些 MCP 的，从 `mcp-configs/mcp-servers.json` 自己加。另外修正 `openidea`：Go 的方法写成 `类型/方法`，读函数时带上方的 `//` 说明，删除后清理没用到的 `import`；没有 `tsconfig.json` 的 JS 项目，查引用、改名、安全删除能看到其他文件；连带删除时保留 `main`、路由这类由运行时或框架调用的函数。
 
