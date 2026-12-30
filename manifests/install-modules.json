@@ -474,7 +474,8 @@
       "description": "Deployment workflows, Docker patterns, and infrastructure skills.",
       "paths": [
         "skills/clash-best-practices",
-        "skills/onboarding-new-colleagues"
+        "skills/onboarding-new-colleagues",
+        "skills/scoring-servers"
       ],
       "targets": [
         "claude",

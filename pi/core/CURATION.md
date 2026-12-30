@@ -45,6 +45,7 @@ Exclude anything that:
 | `designing-extensible-kernels` | fork-local extensible-kernel architecture rules |
 | `producing-training-videos` | fork-local video workflow; needs agent-browser recording, ffmpeg-full and a speech endpoint |
 | `onboarding-new-colleagues` | fork-local company onboarding; calls the Tailscale and CPA management APIs and works over SSH |
+| `scoring-servers` | fork-local server scoring; measures hosts over SSH and looks IPs up on RIPEstat |
 | `stitch-design-md` | needs the Stitch MCP server, which pi does not load |
 | `stitch-enhance-prompt` | needs the Stitch MCP server, which pi does not load |
 | `stitch-generate-design` | needs the Stitch MCP server, which pi does not load |
