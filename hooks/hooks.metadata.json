@@ -79,6 +79,13 @@
         "fingerprint": "41e5992f6712"
       }
     ],
+    "SubagentStart": [
+      {
+        "id": "subagent-start:clis",
+        "description": "Tell a subagent which command-line tools clis has registered",
+        "fingerprint": "d64a9b8a2d7b"
+      }
+    ],
     "PostToolUse": [
       {
         "id": "post:dispatcher:sync",

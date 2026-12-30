@@ -74,7 +74,8 @@ idempotent updates and safe uninstall. On Windows, the Claude config root is
 
 | Hook | Event | What It Does |
 |------|-------|-------------|
-| **Session start** | `SessionStart` | Loads previous context and detects package manager |
+| **Session start** | `SessionStart` | Loads previous context, detects package manager, and lists the command-line tools registered with `clis` |
+| **Command-line tools** | `SubagentStart` | Gives subagents the same list of command-line tools |
 | **Hookify prompt rules** | `UserPromptSubmit` | Evaluates prompt rules before the user prompt reaches Claude |
 | **Plan Canvas sessions** | `SessionStart` | Surfaces open Plan Canvas browser reviews so a fresh session can resume the loop |
 | **Pre-compact** | `PreCompact` | Saves state before context compaction |
@@ -128,6 +129,9 @@ export ECC_SESSION_START_MAX_CHARS=4000
 
 # Disable SessionStart additional context entirely
 export ECC_SESSION_START_CONTEXT=off
+
+# Leave the list of command-line tools (clis) out of it
+export ECC_SESSION_START_CLIS=off
 
 # Keep context/scope/loop warnings but suppress API-rate cost estimates
 export ECC_CONTEXT_MONITOR_COST_WARNINGS=off

@@ -645,6 +645,21 @@ function summarizeLearnedSkills(learnedDir, learnedSkillFiles = collectLearnedSk
   ].join('\n');
 }
 
+/**
+ * The list of command-line tools from `clis`, first in the context so the limit on its length never cuts it.
+ *
+ * `ECC_SESSION_START_CLIS=off` leaves it out, for a harness that adds the list itself.
+ */
+function listCommandLineTools() {
+  if (['0', 'false', 'off'].includes(String(process.env.ECC_SESSION_START_CLIS || '').trim().toLowerCase())) return '';
+  try {
+    return require('../lib/clis/brief').refreshBrief();
+  } catch (error) {
+    log(`[SessionStart] No list of command-line tools: ${error.message}`);
+    return '';
+  }
+}
+
 async function main() {
   const sessionsDir = getSessionsDir();
   const sessionSearchDirs = getSessionSearchDirs();
@@ -689,6 +704,11 @@ async function main() {
   }
 
   if (shouldInjectContext) {
+    const toolsBrief = listCommandLineTools();
+    if (toolsBrief) {
+      additionalContextParts.push(toolsBrief);
+    }
+
     const instinctSummary = summarizeActiveInstincts(observerContext);
     if (instinctSummary) {
       additionalContextParts.push(instinctSummary);

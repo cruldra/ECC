@@ -127,6 +127,12 @@ user permissions in every ECC install, and would make optional capabilities
 mandatory. Install whichever you want yourself — `/ecc-doctor` reports which are
 present and prints the exact `pi install` command for the ones that are not.
 
+### Command-line tools
+
+The list of tools registered with `clis` (see [docs/MCP-CONNECTOR-POLICY.md](../docs/MCP-CONNECTOR-POLICY.md))
+is part of the system prompt, read once when a session starts. The adapter adds it itself and sets
+`ECC_SESSION_START_CLIS=off` for the session-start hook, whose context Pi gets on the first turn only.
+
 ### MCP
 
 Pi has built-in MCP support. On load, this adapter registers each server in ECC's

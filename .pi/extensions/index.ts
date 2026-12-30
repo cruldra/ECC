@@ -10,6 +10,7 @@
  *   - Pi lifecycle events -> ECC's existing hook runner (`run-with-flags.js`),
  *     so ECC hook profiles and disable flags keep working under Pi.
  *   - ECC's SessionStart `additionalContext` payload -> Pi's system prompt.
+ *   - The command-line tools registered with `clis` -> Pi's system prompt, on every turn.
  *   - A `/ecc-doctor` command for install diagnostics.
  *   - ECC's `.mcp.json` servers that Pi's own mcp.json lacks ->
  *     `pi.registerMcpServer()`, so Pi loads the same MCP servers as Claude Code
@@ -33,6 +34,7 @@ import * as os from "node:os"
 import * as path from "node:path"
 import { resolveHookRuntime } from "./hook-runtime.js"
 import { registerEccMcpServers } from "./mcp-servers.js"
+import { refreshBrief } from "../../scripts/lib/clis/brief.js"
 
 /**
  * Minimal structural types mirroring `@earendil-works/pi-coding-agent`.
@@ -300,6 +302,8 @@ function buildHookEnv(ctx: ExtensionContext): NodeJS.ProcessEnv {
     CLAUDE_PLUGIN_ROOT: ECC_ROOT,
     ECC_PLUGIN_ROOT: ECC_ROOT,
     CLAUDE_PROJECT_DIR: ctx.cwd,
+    // The session context reaches the model on the first turn only; this adapter repeats the list on every turn.
+    ECC_SESSION_START_CLIS: "off",
   }
 
   const sessionId = readSessionId(ctx)
@@ -685,6 +689,9 @@ export default function (pi: ExtensionAPI): void {
    */
   let pendingContext: string | undefined
 
+  /** The command-line tools registered with `clis`, read once per session so the system prompt stays the same between turns. */
+  let toolsBrief: string | undefined
+
   // Registered at load so Pi connects them on session start; the first session reports the ones Pi refused.
   const mcpFailures = registerEccMcpServers(pi, ECC_ROOT, resolvePiConfigDir())
 
@@ -705,6 +712,12 @@ export default function (pi: ExtensionAPI): void {
     // `before_agent_start` consumes the previous value, and replaying context
     // built for a different session would describe the wrong project state.
     pendingContext = undefined
+
+    try {
+      toolsBrief = refreshBrief()
+    } catch (error) {
+      ctx.ui.notify(`ECC has no list of command-line tools (${(error as Error).message})`, "warning")
+    }
 
     const result = await runEccHook(
       SESSION_START_HOOK,
@@ -729,6 +742,10 @@ export default function (pi: ExtensionAPI): void {
     const rules = loadPortableRules()
     if (rules) {
       additions.push(`<ecc-engineering-rules>\n${rules}\n</ecc-engineering-rules>`)
+    }
+
+    if (toolsBrief) {
+      additions.push(`<ecc-command-line-tools>\n${toolsBrief}\n</ecc-command-line-tools>`)
     }
 
     if (pendingContext) {

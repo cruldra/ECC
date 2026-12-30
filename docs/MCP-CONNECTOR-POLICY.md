@@ -1,8 +1,8 @@
 # MCP Connector Policy
 
-This fork ships three default MCP connectors in `.mcp.json`: `openidea`, `stitch`, `tripo-studio`. Browser automation is the `agent-browser` CLI, not chrome-devtools. Web search, page scraping and library docs are the `searching-web-and-docs` skill, not MCP servers.
+This fork ships three default MCP connectors in `.mcp.json`: `openidea`, `stitch`, `tripo-studio`. Browser automation is the `agent-browser` CLI, not chrome-devtools. Web search, page scraping and library docs are command-line tools registered with `clis`, not MCP servers.
 
-Secrets stay out of the repo. The host environment must provide `STITCH_API_KEY`: in Claude Code under `env` in `~/.claude/settings.json`, in Codex in `~/.codex/.env`, which Codex loads at startup. `CONTEXT7_API_KEY`, `SEARXNG_URL` and `FIRECRAWL_API_URL` / `FIRECRAWL_API_KEY` go in the same `env` of `~/.claude/settings.json`; the script of `searching-web-and-docs` reads them there for every agent. The `stitch` entry carries its header twice because the two hosts read different fields: Claude Code expands `${STITCH_API_KEY}` in `headers`, and Codex, which never expands `${...}`, reads the variable named in `env_http_headers`.
+Secrets stay out of the repo. The host environment must provide `STITCH_API_KEY`: in Claude Code under `env` in `~/.claude/settings.json`, in Codex in `~/.codex/.env`, which Codex loads at startup. `CONTEXT7_API_KEY`, `SEARXNG_URL` and `FIRECRAWL_API_URL` / `FIRECRAWL_API_KEY` go in the same `env` of `~/.claude/settings.json`; `clis` reads them there for every agent. The `stitch` entry carries its header twice because the two hosts read different fields: Claude Code expands `${STITCH_API_KEY}` in `headers`, and Codex, which never expands `${...}`, reads the variable named in `env_http_headers`.
 
 `tripo-studio` needs no secret. It signs in with OAuth and dynamic client registration, so `.mcp.json` carries only its URL, and the first connection opens the browser to sign in to Tripo Studio. In Claude Code, choose the server in `/mcp` and select Authenticate; in Codex, run `codex mcp login tripo-studio`; in Pi, run `/mcp login tripo-studio` inside a session, because `pi mcp login` does not load the ECC extension that registers it.
 
@@ -19,6 +19,17 @@ A server started with `npx` costs every session two processes, about 90 MB, and 
 
 Do not add GitHub / Figma / Playwright / chrome-devtools back as defaults.
 
+## Command-line tools: `clis`
+
+`scripts/clis.js` is the register of command-line tools. It does no job itself. Every session and subagent gets one line per tool that says when to use it, and `clis help <name>` prints how, when it is needed. A skill does not work for this: Claude Code shortens the descriptions of skills that were never used, and a model that cannot see what a skill is for does not open it.
+
+- A tool is one Markdown file. The ones every user of ECC gets are in `scripts/lib/clis/tools/`; the ones of one computer are in `~/.config/clis/`, written by `clis add`. This repository is public, so tools that name a customer, a company system or an account go in the second place.
+- With `npm` (a package at a fixed version) or `script`, the tool is started through `clis`, which installs it under `~/.ecc/cli` on first use and fills in the variables named in `env`. Without either, `clis` only points to the program. Cloud and billing tools stay that way, so a permission to run `clis` never covers them.
+- Claude Code, Codex and Pi get the list from the hook at the start of a session. An agent without one can include `~/.ecc/clis/brief.md` in its rules; the hook keeps that file up to date. `ECC_SESSION_START_CLIS=off` leaves the list out.
+- The command is `~/.ecc/bin/clis`, which the hook points to the newest installed copy of ECC. Link it into a folder on the `PATH` to call it `clis`.
+
+To replace a server with its CLI, check that the command does what sessions really use the server for and that the server keeps nothing between calls. Then add the file, remove the server from `.mcp.json`, list it under "Not default" and in the retired names in `tests/plugin-manifest.test.js`, and ask a fresh session something that needs the tool without naming it.
+
 ## Current default set
 
 | Server | Why |
@@ -31,9 +42,9 @@ Do not add GitHub / Figma / Playwright / chrome-devtools back as defaults.
 
 | Server | Replacement |
 |---|---|
-| `context7` | `web.js ctx7` in the `searching-web-and-docs` skill |
-| `searxng` | `web.js search` in the same skill |
-| `firecrawl` | `web.js firecrawl` in the same skill |
+| `context7` | `clis ctx7` |
+| `searxng` | `clis search` |
+| `firecrawl` | `clis firecrawl` |
 | `fast-anything` | The `fast-*` skills run its CLI with `npx`, at the version `scripts/sync-fast-anything-skills.js` pins |
 | `chrome-devtools` | `agent-browser` CLI via the `agent-browser` skill |
 | `github` | `gh` via `github-ops` |

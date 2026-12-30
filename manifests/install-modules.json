@@ -103,6 +103,7 @@
       "description": "Runtime hook configs and hook script helpers.",
       "paths": [
         "hooks",
+        "scripts/clis.js",
         "scripts/hooks",
         "scripts/lib"
       ],
@@ -234,7 +235,6 @@
         "skills/tdd-workflow",
         "skills/verification-loop",
         "skills/agent-browser",
-        "skills/searching-web-and-docs",
         "skills/grilling",
         "skills/spec",
         "skills/writing-plans",

@@ -80,6 +80,8 @@
 
 ## 最新动态
 
+### v2.2.120 — 新增 `clis`：登记命令行工具，让模型自己想到用它们。每个会话和子代理开始时都会收到一份清单，每个工具一行，写明什么时候用；用法细节用 `clis help <名字>` 查，不占上下文。自带查文档（`clis ctx7`）、上网搜索（`clis search`）、抓网页（`clis firecrawl`），取代技能 `searching-web-and-docs`：没用过的技能，说明会被 Claude Code 截短，模型看不出它能做什么。自己电脑上的工具用 `clis add` 登记，存在 `~/.config/clis`；云资源和计费类工具只登记、不代为执行。Claude Code、Codex、pi 自动生效，其他 agent 在规则里引用 `~/.ecc/clis/brief.md`。
+
 ### v2.2.120 — 上网搜索和查文档改用命令行，不再注册 `context7`、`searxng`、`firecrawl`、`fast-anything` 四个 MCP：新技能 `searching-web-and-docs` 自带一个脚本，`web.js search` 用 SearXNG 搜索，`web.js firecrawl` 和 `web.js ctx7` 调用官方命令行，第一次用时装到 `~/.ecc/cli`。每个会话少 8 个进程、约 350 MB 内存和约 8000 token 上下文。地址和密钥照旧写在 `~/.claude/settings.json` 的 `env` 里，Codex、agy、pi 也从那里读。4 个 `fast-*` 技能改为用 `npx` 运行它的命令行。还想用这些 MCP 的，从 `mcp-configs/mcp-servers.json` 自己加。另外修正 `openidea`：Go 的方法写成 `类型/方法`，读函数时带上方的 `//` 说明，删除后清理没用到的 `import`；没有 `tsconfig.json` 的 JS 项目，查引用、改名、安全删除能看到其他文件；连带删除时保留 `main`、路由这类由运行时或框架调用的函数。
 
 ### v2.2.119 — 插件自带 OpenIDEA MCP，代替 Serena：装上 ECC 就有 19 个按符号读代码和重构的工具，Claude Code、Codex、agy、pi 都能用，不用装 OpenIDEA，也不用开窗口。能看文件大纲、按名字读写函数、查引用（按函数归类，另外列出提到这个名字的字符串和注释）、跳转定义、查实现、类型和调用层级、改名、移动符号和文件、内联、安全删除、代码检查，以及断点调试 Python 和 JS 程序。第一个会话自动下载固定版本的 `openidea-server` 并核对校验和，语言服务用到时才装，都在 `~/.ecc/openidea`。同一项目的会话共用一份服务：只按名字读代码约占 100 MB；语言服务半小时没人用就停，最后一个会话退出后服务自己结束。虚拟环境在子目录里的 Python 多包仓库会自动识别。原来手工注册过 Serena 的，可以用 `claude mcp remove serena`、`codex mcp remove serena` 和 `uv tool uninstall serena-agent` 清掉，并删除 `settings.json` 里的 `serena-hooks`。
@@ -439,7 +441,7 @@ Copy-Item -Recurse rules/typescript "$HOME/.claude/rules/"
 /plugin list ecc@ecc
 ```
 
-**完成！** 你现在可以使用 17 个代理、41 个技能和 9 个命令。
+**完成！** 你现在可以使用 17 个代理、40 个技能和 9 个命令。
 
 ### multi-* 命令需要额外配置
 
