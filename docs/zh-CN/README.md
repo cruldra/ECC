@@ -81,7 +81,7 @@
 
 ## 最新动态
 
-### v2.2.121 — `stitch` 和 `tripo-studio` 也不再注册 MCP，改成 `clis stitch` 和 `clis tripo`；现在默认只剩 `openidea` 一个 MCP。`clis` 因此多了一类工具：远程 MCP 服务，写上地址就能从命令行列出、查看、调用它的工具，用 `clis add <名字> --mcp <地址>` 登记自己的。Stitch 沿用 `STITCH_API_KEY`，`stitch-*` 技能照常使用；Tripo 先运行一次 `clis tripo login`，在浏览器里登录，扣的仍是 Studio 会员额度。
+### v2.2.122 — `stitch` 和 `tripo-studio` 也不再注册 MCP，改成 `clis stitch` 和 `clis tripo`；现在默认只剩 `openidea` 一个 MCP。`clis` 因此多了一类工具：远程 MCP 服务，写上地址就能从命令行列出、查看、调用它的工具，用 `clis add <名字> --mcp <地址>` 登记自己的。Stitch 沿用 `STITCH_API_KEY`，`stitch-*` 技能照常使用；Tripo 先运行一次 `clis tripo login`，在浏览器里登录，扣的仍是 Studio 会员额度。
 
 ### v2.2.121 — 新增 `clis`：登记命令行工具，让模型自己想到用它们。每个会话和子代理开始时都会收到一份清单，每个工具一行，写明什么时候用；用法细节用 `clis help <名字>` 查，不占上下文。自带查文档（`clis ctx7`）、上网搜索（`clis search`）、抓网页（`clis firecrawl`），取代技能 `searching-web-and-docs`：没用过的技能，说明会被 Claude Code 截短，模型看不出它能做什么。自己电脑上的工具用 `clis add` 登记，存在 `~/.config/clis`；云资源和计费类工具只登记、不代为执行。Claude Code 和 pi 自动生效；Codex 每次更新 ECC 后要在 `/hooks` 里重新信任钩子，最好在规则里加一句「没有这份清单时先运行 `clis`」；其他 agent 在规则里引用 `~/.ecc/clis/brief.md`。
 
@@ -1521,7 +1521,7 @@ ECC 是**第一个最大化利用每个主要 AI 编码工具的插件**。以�
 | **上下文文件** | CLAUDE.md + AGENTS.md | AGENTS.md | AGENTS.md | AGENTS.md |
 | **秘密检测** | 基于钩子                  | beforeSubmitPrompt 钩子 | 基于沙箱 | 基于钩子 |
 | **自动格式化** | PostToolUse 钩子        | afterFileEdit 钩子 | N/A | file.edited 钩子 |
-| **版本** | 插件 | 插件 | 参考配置 | 2.2.121 |
+| **版本** | 插件 | 插件 | 参考配置 | 2.2.122 |
 
 **关键架构决策：**
 
