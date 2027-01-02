@@ -53,13 +53,15 @@ function treeFiles(text) {
   return [...tree[1].matchAll(/[─ ]([\w-]+\.(?:mjs|md|css|js|html))\s/g)].map((m) => m[1]).sort();
 }
 
-/** 把 `src/` 整棵拷到临时目录并标成 ES 模块再导入 `steps.js`，它引用的布局函数（如 pipeline-flow.js）跟着能找到；不加载 three.js。 */
-async function loadSteps(dir = exampleDir) {
+/** 把 `src/` 整棵拷到临时目录并标成 ES 模块再导入其中一个文件，它引用的别的文件（如 pipeline-flow.js）跟着能找到；不加载 three.js。 */
+async function loadModule(file) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "tutorial-steps-"));
   fs.cpSync(path.join(vizDir, "src"), path.join(root, "src"), { recursive: true });
   fs.writeFileSync(path.join(root, "package.json"), '{"type":"module"}');
-  return import(pathToFileURL(path.join(root, path.relative(vizDir, dir), "steps.js")).href);
+  return import(pathToFileURL(path.join(root, path.relative(vizDir, file))).href);
 }
+
+const loadSteps = (dir = exampleDir) => loadModule(path.join(dir, "steps.js"));
 
 /** 从 graph-3d.js 的源码里读出 `export const <name> = { ... }` 这张表的键，测试不用加载 three.js。 */
 function tableKeys(name) {
@@ -252,7 +254,7 @@ async function main() {
     assert.deepStrictEqual([...kinds].sort(), ["process", "ref", "store", "table"]);
     assert.deepStrictEqual([...tones].sort(), ["active", "base", "gap", "new", "off"]);
     checkGraph(GRAPH, buildGraphScenes(), kinds, tones);
-    for (const cls of [".graph-tip", ".graph-panel"]) assert.ok(notebookCss.includes(cls), `${cls} is not styled`);
+    assert.ok(notebookCss.includes(".graph-tip"), ".graph-tip is not styled");
     assert.ok(notebookCss.includes("var(--stage-height, 460px)"), "the demo stage height must be adjustable per cell");
   });
 
@@ -358,7 +360,7 @@ async function main() {
     assert.match(sectionOf(notebookHtml, "concepts"), /data-scene="example-concepts" style="--stage-height: 600px"/);
     assert.ok(!/<h2[^>]*>工作原理<\/h2>/.test(notebookHtml), "no 工作原理 chapter on a learning page");
     assert.match(sectionOf(notebookHtml, "split-merge"), /<h3 id="bpe">/, "the method's internals sit in its chapter as an h3");
-    assert.ok(viewSource("graph-3d.js").includes('class="goto"') && notebookCss.includes(".graph-panel .goto"), "a pinned panel links to the concept's section");
+    assert.ok(viewSource("graph-3d.js").includes('class="goto"') && notebookCss.includes(".graph-tip .goto"), "the info box links to the concept's section");
     const outline = body.split("### 4. Outline the Page")[1].split("### 5.")[0];
     assert.ok(outline.includes('<h2 id="concepts">核心概念</h2>') && !outline.includes("工作原理"), "the second chapter is 核心概念");
     assert.ok(body.split("### 7.")[1].split("### 8.")[0].includes("concept map"), "step 7 must teach the concept map");
@@ -504,6 +506,72 @@ async function main() {
     assert.ok(next.steps.some((s) => Object.values(s.nodes).includes("new")), "the solution demo marks what is new");
   });
 
+  await test("repository links open in OpenIDEA at the file's absolute path, whatever characters it holds", async () => {
+    const { openIdeaLink } = await loadModule(path.join(vizDir, "src", "notebook", "openidea.js"));
+    const fileOf = (href, page) => {
+      const link = new URL(openIdeaLink(href, page));
+      assert.strictEqual(`${link.protocol}//${link.host}`, "openidea://open");
+      return link.searchParams.get("file");
+    };
+    assert.strictEqual(fileOf("../../src/app/(main)/a b.ts", "file:///Users/me/repo/docs/viz/page.html"), "/Users/me/repo/src/app/(main)/a b.ts");
+    assert.strictEqual(fileOf("../C&D/%E5%85%85%E5%80%BC+1.md#L3", "file:///Users/me/repo/viz/page.html"), "/Users/me/repo/C&D/充值+1.md");
+    assert.strictEqual(fileOf("../src/x.py", "file:///C:/repo/viz/page.html"), "C:/repo/src/x.py");
+    const place = (hash) => new URL(openIdeaLink(`../src/x.py${hash}`, "file:///r/viz/page.html")).search.replace(/^\?file=[^&]*/, "");
+    assert.deepStrictEqual(["", "#L39", "#L39-L58", "#train"].map(place), ["", "&line=39", "&line=39&endLine=58", ""]);
+  });
+
+  await test("the build turns a function name in a repository link into its current line, and stops on a name or line that is not there", async () => {
+    const { definitionLine, pinSourceLines } = await loadModule(path.join(vizDir, "src", "notebook", "source-links.js"));
+    const python = "import x\n\nclass Box:\n    def train(self):\n        pass\n\nasync def train(a):\n    return a\n";
+    assert.strictEqual(definitionLine(python, "train"), 7, "the least indented one wins");
+    assert.strictEqual(definitionLine(python, "Box"), 3);
+    assert.strictEqual(definitionLine(python, "trai"), undefined);
+    assert.strictEqual(definitionLine("const a = 1;\nexport const build$ = () => a;\n", "build$"), 2);
+    assert.strictEqual(definitionLine("pub(crate) fn open() {}\n", "open"), 1);
+
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "tutorial-lines-"));
+    fs.writeFileSync(path.join(dir, "a (b).py"), python);
+    const at = `${dir}/a%20(b).py`;
+    const kept = '<a href="#top">x</a><a href="https://a.b/c.py#train">x</a><a href="other.html#train">x</a>';
+    assert.strictEqual(
+      await pinSourceLines(`${kept}<a href="${at}#train">x</a><a href="${at}#L3-L5">x</a><a href="${at}">x</a>`),
+      `${kept}<a href="${at}#L7">x</a><a href="${at}#L3-L5">x</a><a href="${at}">x</a>`,
+    );
+    for (const bad of ["gone", "L5-L3", "L3-L99"]) await assert.rejects(pinSourceLines(`<a href="${at}#${bad}">x</a>`), /没有定义|不在文件里/);
+  });
+
+  await test("a component's code path links to its file or function, a path that is gone stays text, and a missing function stops the build", async () => {
+    const { codeLinks } = await loadModule(path.join(vizDir, "src", "notebook", "source-links.js"));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "tutorial-code-"));
+    fs.mkdirSync(path.join(dir, "src", "(main)"), { recursive: true });
+    fs.writeFileSync(path.join(dir, "src", "(main)", "a b.py"), "import x\n\ndef train():\n    pass\n");
+    const graph = (...codes) => [{ nodes: [{ id: "none" }, ...codes.map((code) => ({ code }))] }];
+    const file = "src/(main)/a b.py";
+    assert.deepStrictEqual(await codeLinks(graph(file, `${file}#train`, "src/gone.py", "src"), `${dir}/`), {
+      [file]: `${dir}/src/(main)/a%20b.py`,
+      [`${file}#train`]: `${dir}/src/(main)/a%20b.py#L3`,
+      "src/gone.py": null,
+      src: null,
+    });
+    await assert.rejects(codeLinks(graph(`${file}#gone`), `${dir}/`), /没有定义 gone/);
+    await assert.rejects(codeLinks(graph("src/gone.py#train"), `${dir}/`), /ENOENT/);
+
+    const view = fs.readFileSync(path.join(vizDir, "src", "notebook", "graph-3d.js"), "utf8");
+    assert.ok(view.includes("openSourceLinksInOpenIdea(tip)"), "the info box opens code in OpenIDEA");
+    assert.ok(!/graph-panel/.test(view + notebookCss), "one info box beside the pointer, no second panel in a corner");
+    const player = fs.readFileSync(path.join(vizDir, "src", "notebook", "player.js"), "utf8");
+    assert.ok(player.includes("openSourceLinksInOpenIdea($('.demo-text'))"), "a caption's source link opens in OpenIDEA");
+    const build = fs.readFileSync(path.join(vizDir, "build.mjs"), "utf8");
+    assert.ok(build.includes("plugins: [pinCaptions]"), "the build pins the function names in captions");
+    assert.ok(!/\.graph-tip \{[^}]*pointer-events: none/.test(notebookCss), "the pointer can reach the tip");
+  });
+
+  await test("SKILL.md makes every code link name its function or lines, in the text, a caption, or a component", () => {
+    const rule = body.slice(body.indexOf("**Every link to code names what it points at.**"));
+    for (const word of ["`../src/train.py#train`", "#L78-L82`", "caption", "`code`", "stops"]) assert.ok(rule.slice(0, 1600).includes(word), `the code link rule leaves out ${word}`);
+    assert.ok(/- \[ \] Every link to code/.test(body), "the final checklist covers code links");
+  });
+
   await test("check_links.py --offline flags a missing #id and a missing file, and ignores script text", () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "tutorial-links-"));
     fs.writeFileSync(path.join(dir, "real.py"), "");
@@ -511,7 +579,7 @@ async function main() {
       path.join(dir, "page.html"),
       [
         '<h2 id="here">x</h2><a href="#here">ok</a><a href="#nowhere">bad</a>',
-        '<a href="real.py">ok</a><a href="gone.py">bad</a><a href="vscode://file/x">skip</a>',
+        '<a href="real.py">ok</a><a href="gone.py">bad</a><a href="openidea://open?file=%2Fx">skip</a>',
         "<script>const a = '<a href=\"#fake\">';</script>",
       ].join("\n"),
     );

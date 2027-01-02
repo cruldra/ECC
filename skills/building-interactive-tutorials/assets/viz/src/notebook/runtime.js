@@ -1,19 +1,5 @@
+import { openSourceLinksInOpenIdea } from './openidea.js';
 import { mountDemo } from './player.js';
-
-/**
- * 把指向仓库源码的相对链接改成在 [VS Code](https://code.visualstudio.com/docs/configure/command-line#_opening-vs-code-with-urls) 里打开，而不是在浏览器里显示文件内容。
- *
- * 绝对路径由当前页面的位置推出来，所以仓库放在哪台电脑、哪个目录都能用；指向别的 `.html` 页面的链接保持在浏览器里打开。只在页面通过 `file://` 打开时生效，部署到网站上时链接保持原样。
- */
-function openSourceLinksInVSCode() {
-  if (location.protocol !== 'file:') return;
-  for (const a of document.querySelectorAll('a[href]')) {
-    const href = a.getAttribute('href');
-    if (/^([a-z]+:|#)/i.test(href) || /\.html?($|#)/.test(href)) continue;
-    a.href = `vscode://file${new URL(href, location.href).pathname}`;
-    a.title = '在 VS Code 中打开';
-  }
-}
 
 /**
  * 启动一页笔记本：把每个 `data-scene` 格子换成对应的播放器，并按二、三级标题生成左侧目录。
@@ -34,7 +20,7 @@ export function startNotebook(demos) {
     a.target = '_blank';
     a.rel = 'noopener';
   }
-  openSourceLinksInVSCode();
+  openSourceLinksInOpenIdea(document);
 
   // 目录列出二级和三级标题，三级标题缩进在所属的二级标题下面。
   const toc = document.querySelector('.nb-toc');

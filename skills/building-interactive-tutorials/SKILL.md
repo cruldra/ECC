@@ -79,9 +79,11 @@ viz/
     │   ├── flow-3d.js        3D view: data blocks moving across plates joined by arrows
     │   ├── graph-3d.js       3D view: a component graph whose parts light up step by step
     │   ├── notebook.css      cell layout, diagram and card styles, the 缺口 and 方案 phase colors
+    │   ├── openidea.js       opens repo links in OpenIDEA at the line they name
     │   ├── pipeline-flow.js  layout for data passing station by station in a straight line
     │   ├── player.js         demo player: paging, autoplay, fullscreen, pauses off-screen
-    │   └── runtime.js        mounts demos, builds the two-level TOC, opens repo links in VS Code
+    │   ├── runtime.js        mounts demos, builds the two-level TOC
+    │   └── source-links.js   turns the function name in a repo link into its line at build time
     └── topics/
         ├── example/          a learning page
         │   ├── notebook.html     the cells
@@ -195,7 +197,14 @@ On a learning page this is required: every technical term, outside product, comp
 | Company or organization (Hugging Face, Google) | Its official site, such as `https://huggingface.co/` |
 | Programming language (Rust, Python) | Its official site, the Chinese version when it has one, such as `https://www.rust-lang.org/zh-CN/` |
 | Paper | Its arXiv abstract page |
-| File in the repository, including a file name the text mentions (tokenizer.json) | A path relative to the built page, such as `../model/tokenizer.json`; opened from `file://`, the runtime turns it into a `vscode://` link |
+| File in the repository, including a file name the text mentions (tokenizer.json) | A path relative to the built page, such as `../model/tokenizer.json`; opened from `file://`, the runtime turns it into an `openidea://` link. A link to code also names the function or the lines, as the next paragraph says |
+
+**Every link to code names what it points at.** A click then opens OpenIDEA on exactly that function or those lines, and the code-card preview flashes them; a bare file leaves the reader at the top of it. Write it the same way in all three places:
+
+- In the text and in a demo's caption, a link relative to the built page: `../src/train.py#train` for a function or class, `../src/train.py#L78-L82` for a few lines inside one. In a caption, spell the path out in the string; the build cannot follow a variable in it.
+- On a component of a component graph, `code`, a path from the repository root: `src/train.py#train`. Every component that stands for code has one.
+
+The build turns each name into its current line, and stops when the file or the name is gone. Use a name rather than a range whenever one fits, because a range goes stale when the code moves. Link the bare file only when the words are about the whole file, such as a config file. The build also lists every `code` whose file does not exist; on a new page, only files from before the change may be on that list.
 
 When the text says the project does something (MiniMind 用它训练分词器), link the words for that action to the source file that does it: 训练分词器 links to `../trainer/train_tokenizer.py`.
 
@@ -278,7 +287,7 @@ The component graph view in `graph-3d.js` lays out the whole system in one `GRAP
 export const GRAPH = {
   groups: [{ id: 'data', label: '数据', color: '#e2b93b', x: 0, z: 3.5, w: 25, d: 5.2 }],  // a ground plate with a title
   nodes: [{ id: 'counts', kind: 'table', label: '次数表', sub: 'counts', x: -2.75, z: 3.5,
-            desc: '一个字母一行，记它出现几次。', code: 'src/topics/example/steps.js', href: '#split-merge' }],
+            desc: '一个字母一行，记它出现几次。', code: 'viz/src/topics/example/steps.js', href: '#split-merge' }],
   edges: [{ id: 'point', from: 'top', to: 'counts', label: '指着', desc: '只是指着一行。', dashed: true }],
 };
 
@@ -286,7 +295,7 @@ export const GRAPH = {
   nodes: { count: 'active', counts: 'new' },      // active, new, gap, base, off; unlisted nodes dim
   edges: [{ id: 'write', label: '写次数', tone: 'new' }],  // lit, with dots flowing along
   badges: { counts: '4 种字母' },                  // third line of the name tag, or { text, tone }
-  details: { counts: ['h  1 次', 'e  1 次'] },    // the lines the tip and the panel show
+  details: { counts: ['h  1 次', 'e  1 次'] },    // the lines the info box shows
   focus: ['count', 'counts'],                     // the camera frames these
 }
 ```
@@ -294,9 +303,10 @@ export const GRAPH = {
 - `x` runs right and `z` toward the reader. A node is 3.4 wide and 1.7 deep: space nodes about 5.5 apart, and leave room left of a group's first node for its title. A group's title lies along its back edge: leave at least 3 between that edge and the group's first row of nodes (`node.z ≥ group.z − group.d / 2 + 3`), or the name tags standing up cover it.
 - Kinds: `process` a rounded box, `store` a cylinder, `table` a ringed cylinder, `ref` a purple box. Add a kind in `GRAPH.kinds` and a tone in `GRAPH.tones`.
 - List a step's `edges` in the order the data moves. When a step lights two or more, each label opens with its number in that order (1, 2, 3), so the reader follows the data edge by edge. A lit edge also shows two arrows along its arc that face the screen and turn with the camera, so its direction shows even where a node hides its end.
-- Hovering a node shows its `desc`, `code`, and the first four lines of `details`, and hovering an edge its `label` and `desc`; a click pins a panel with every line; a double click reframes the step.
+- Hovering a node shows one info box beside the pointer with its `desc`, `code`, and every line of `details`; hovering an edge shows its `label` and `desc`. The box follows the pointer and holds still while the pointer moves toward it, so its links can be clicked; a click never moves it elsewhere. A double click reframes the step.
+- `code` is a path from the repository root, and the info box links it to that file in OpenIDEA. Name the function or class it stands for, as step 6 says. A path that no longer exists, such as a file from before the change, shows as plain text.
 - Register it as `createView: () => createGraphView(GRAPH)`, and give its demo cell `style="--stage-height: 560px"` so the name tags fit.
-- On a learning page the component graph draws the 核心概念 concept map: one node per core concept with a real number in its `sub` (6400 行, 6108 条), and one edge per relation, labelled with it (学出 token, 按顺序套用, 占 0–35 号). Give each node an `href`, the `#id` of the chapter that teaches it; the pinned panel then shows a 去讲它的那一节 → link, which the hover tip leaves out because the pointer cannot reach it.
+- On a learning page the component graph draws the 核心概念 concept map: one node per core concept with a real number in its `sub` (6400 行, 6108 条), and one edge per relation, labelled with it (学出 token, 按顺序套用, 占 0–35 号). Give each node an `href`, the `#id` of the chapter that teaches it; the info box then shows a 去讲它的那一节 → link.
 - A concept map's first step shows the whole map, every node `base` and `focus` on all of them. Each later step lights one block, in the order of the page's chapters, and ends its caption with `→ <a href="#chapter">name</a>`. Every chapter has its step, so adding a chapter adds a step. Give its cell `style="--stage-height: 600px"`, and size each group plate to its nodes: the camera frames the nodes, so a plate much wider than them puts its title out of frame.
 - A library's component map is a component graph too; `library-map.js` in MiniMind's tokenizer tutorial is the reference.
   - Layout: one plate titled with the class the components hang on (`Tokenizer`). Its first row is the encoding pipeline in order (AddedToken → Normalizer → PreTokenizer → Model → PostProcessor), its second row the rest (Decoder). The input text sits left of the plate, the result (Encoding) right of it, the decoded text below on the left. Plates along the back hold training (语料 → Trainer → Model) and the file (tokenizer.json).
@@ -321,10 +331,10 @@ pnpm build
 Run it in `viz/`, then check the built page with `agent-browser` (see that skill), in its own `--session`:
 
 1. Open `file://<absolute path>/viz/<name>.html`. `agent-browser errors` and `agent-browser console` print nothing.
-2. For each demo: scroll it into view, step through every step, and confirm the counter reaches the last one and each caption matches its scene. A demo builds its 3D view only after it scrolls into view. In a component graph, hover a node and click it (`agent-browser mouse move`, `mouse down`, `mouse up`): `.graph-tip` and then `.graph-panel` show; on a concept map, the panel's `.goto` link jumps to its section. In a data flow view, screenshot each lookup step: every block sits over its table row.
+2. For each demo: scroll it into view, step through every step, and confirm the counter reaches the last one and each caption matches its scene. A demo builds its 3D view only after it scrolls into view. In a component graph, hover a node (`agent-browser mouse move`): `.graph-tip` shows beside the pointer, its path is a link whose `href` starts with `openidea://` and carries `&line=`, and moving the pointer onto that link keeps the box open; on a concept map, the box's `.goto` link jumps to its section. In a data flow view, screenshot each lookup step: every block sits over its table row.
 3. Screenshot each new diagram, card group, table, and table Out; every text stays inside its box, and every column of a table Out lines up.
 4. The TOC lists every new `<h2>` and `<h3>`, and its highlight follows the scroll.
-5. Click 全屏 on one demo: its header, stage, and caption fill the screen, the view refits to the new shape, and `Esc` brings the page back. On a concept map in fullscreen, the panel's `.goto` link leaves fullscreen and then jumps.
+5. Click 全屏 on one demo: its header, stage, and caption fill the screen, the view refits to the new shape, and `Esc` brings the page back. On a concept map in fullscreen, the info box's `.goto` link leaves fullscreen and then jumps.
 
 The page sets `scroll-behavior: smooth`, so a screenshot taken right after a jump catches the page mid-scroll. Jump instantly first:
 
@@ -431,6 +441,7 @@ tokenizer.json    one pipeline demo: train → save → load → encode
 | Plates left empty by the last step, so the chain is gone | Keep every station's blocks; grow the next station's blocks out of them |
 | A library chapter built from an SVG structure diagram, a code cell that reads the components, and component cards | One component map right under the library's introduction, then a section per file or component (steps 4 and 7) |
 | Links only on technical concepts, while organization, language, and file names stay plain | Link each at its first mention: an organization or a language to its official site, a file to its path in the repository (step 6) |
+| A code link to a bare file, so the click lands on line 1 and nothing is highlighted | Name the function, or the lines when no name fits (step 6) |
 | A finished page left uncommitted for the user to review its source | Commit it right after step 8 passes; the user reads the built page (step 10) |
 | A lead-in or a preview around a code cell ("reproduce it like this", "later sections explain"), or a code cell that neither backs a demo nor is its section's content | Delete them; a cell that backs a demo sits right under it, one commented part per part of the demo (step 5) |
 
@@ -444,7 +455,8 @@ tokenizer.json    one pipeline demo: train → save → load → encode
 - [ ] Every code cell backs the demo above it or is its section's content, has no lead-in or preview around it, and its Out shows every number its demo uses.
 - [ ] On a change page: two paragraphs and two demos only, shared components sit in the same place in both graphs, and every 待确认 choice is named in the reply.
 - [ ] `check_links.py` prints `OK` for the built page, and every `LIMITED` link loads in a browser.
-- [ ] Every demo steps from first to last without errors, each new phase has a color, and each component graph shows its tip and panel on a node.
+- [ ] Every link to code, in the text, in a caption, and on a component, names its function or its lines, and the build listed no missing `code` that should exist.
+- [ ] Every demo steps from first to last without errors, each new phase has a color, and each component graph shows its info box on a node.
 - [ ] Every new diagram, card group, table, and table Out was screenshot, and nothing overflows.
 - [ ] `viz/README.md` and any index page list the new page or subtopic, and the built HTML is rebuilt from the sources.
 - [ ] A brand-new page is open in the system's default browser.

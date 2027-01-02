@@ -1,12 +1,19 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { canvasTexture, makeControls, measureText } from './blocks-3d.js';
+import { openSourceLinksInOpenIdea } from './openidea.js';
+
+/* global CODE_LINKS -- 打包时由 build.mjs 填进来：组件的 `code` → 源码链接 */
 
 const SANS = '"PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif';
 const MONO = '"SF Mono", Menlo, Consolas, "PingFang SC", monospace';
 const LABEL_PX = 100;
 const NODE = { w: 3.4, h: 0.7, d: 1.7 };
 const EDGE_IDLE = '#3a4256';
+/** 鼠标离开组件后，信息框还留多少毫秒，够把鼠标移进框里。 */
+const TIP_GRACE = 250;
+/** 信息框和鼠标之间隔多少像素。 */
+const TIP_GAP = 16;
 
 /**
  * 组件种类表：`shape` 是 `box`（圆角方块）或 `cylinder`（圆柱），`body` 是本体颜色，`label` 是名牌描边色，有 `rings` 的圆柱多两道环。
@@ -175,13 +182,13 @@ function escapeHtml(s) {
 /**
  * 3D 组件图：分组是地面上的平台，组件按种类画成方块或圆柱，连线是带箭头的弧线；每一步点亮涉及的组件和连线，点亮的连线上有点在流动。
  *
- * 名牌始终朝向镜头，第三行挂这一步的数据；鼠标悬停看说明和前几行数据，点击固定一个面板看全部数据，双击把镜头拉回这一步的取景。
+ * 名牌始终朝向镜头，第三行挂这一步的数据；鼠标停在组件上，旁边出现信息框，写着说明和这一步的数据，里面的源码路径能点开；双击把镜头拉回这一步的取景。
  * 每一步的字段：`nodes`（组件 id → [TONES] 里的状态，没列出的变暗）、`edges`（点亮的连线 `{ id, label, tone }`，按数据走的先后排，亮两条以上时标签前按这个顺序编号）、
  * `badges`（组件 id → 名牌第三行的文字或 `{ text, tone }`）、`details`（组件 id → 点开后的几行数据）、`focus`（镜头要看全的组件 id）。
  * 返回的对象提供播放器要的 `mount(stage)`、`render(step, { reset })`、`setActive(active)`，见 [mountDemo](viz/src/notebook/player.js#mountDemo)。
  *
  * @param graph 整页共用的组件图：`groups`（平台）、`nodes`（组件）、`edges`（连线），可选的 `kinds`、`tones` 补充 [KINDS]、[TONES]；
- *   组件写了 `href`（如 `#parts`）时，点开的面板里多一个跳到页面那一节的链接；格式见示例的 [GRAPH](viz/src/topics/example/steps.js#GRAPH)
+ *   组件写了 `href`（如 `#parts`）时，信息框里多一个跳到页面那一节的链接；格式见示例的 [GRAPH](viz/src/topics/example/steps.js#GRAPH)
  */
 export function createGraphView(graph) {
   const kinds = { ...KINDS, ...graph.kinds };
@@ -196,7 +203,6 @@ export function createGraphView(graph) {
   let controls;
   let stageEl;
   let tip;
-  let panel;
 
   scene.add(new THREE.HemisphereLight('#dfe6ff', '#0b0d12', 1.4));
   const sun = new THREE.DirectionalLight('#ffffff', 2.2);
@@ -375,8 +381,8 @@ export function createGraphView(graph) {
     if (entry.label.visible) setPill(entry.label, a?.label ?? entry.e.label, a ? color : '#9aa3b6', a?.order ?? null);
   }
 
-  /** 悬停提示和点开的面板共用的内容：名字、说明、这一步的数据；悬停只给前四行。 */
-  function infoHtml(pick, { full }) {
+  /** 信息框的内容：名字、说明、源码路径、这一步的数据。 */
+  function infoHtml(pick) {
     if (pick.type === 'edge') {
       const { e } = pick.entry;
       const from = nodes.get(e.from).n.label;
@@ -385,19 +391,17 @@ export function createGraphView(graph) {
     }
     const { n } = pick.entry;
     const lines = step?.details?.[n.id] ?? [];
-    const shown = full ? lines : lines.slice(0, 4);
-    const more = !full && lines.length > shown.length ? `<div class="more">点击查看全部 ${lines.length} 行</div>` : '';
-    const data = shown.length ? `<pre>${shown.map(escapeHtml).join('\n')}</pre>${more}` : '';
-    const code = n.code ? `<div class="code">${escapeHtml(n.code)}</div>` : '';
-    // 悬停提示点不到，跳转链接只放在点开的面板里。
-    const goto = full && n.href ? `<a class="goto" href="${escapeHtml(n.href)}">去讲它的那一节 →</a>` : '';
+    const data = lines.length ? `<pre>${lines.map(escapeHtml).join('\n')}</pre>` : '';
+    const path = escapeHtml(n.code?.split('#')[0] ?? '');
+    const link = CODE_LINKS[n.code];
+    const code = path && `<div class="code">${link ? `<a href="${escapeHtml(link)}">${path}</a>` : path}</div>`;
+    const goto = n.href ? `<a class="goto" href="${escapeHtml(n.href)}">去讲它的那一节 →</a>` : '';
     return `<b>${escapeHtml(n.label)}</b> <span class="mono">${escapeHtml(n.sub ?? '')}</span><p>${escapeHtml(n.desc ?? '')}</p>${code}${data}${goto}`;
   }
 
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
   let hovered = null;
-  let pinned = null;
 
   function pick(ev) {
     const rect = renderer.domElement.getBoundingClientRect();
@@ -425,12 +429,54 @@ export function createGraphView(graph) {
     renderer.domElement.style.cursor = hovered ? 'pointer' : '';
   }
 
-  function showPanel(p) {
-    pinned = p;
-    panel.hidden = !p;
-    // 点开的就是正悬停的那个，悬停提示收起来，不和面板叠在一起。
-    if (p) tip.hidden = true;
-    if (p) panel.innerHTML = `<button class="close" title="关闭">×</button>${infoHtml(p, { full: true })}`;
+  let tipped = null;
+  let tipTimer = null;
+  let tipNext = null;
+  let tipAt = null;
+
+  /** 在鼠标旁边显示 `p` 的信息框，`p` 为空就收起；右边或下边放不下时放到鼠标的另一侧，不压在鼠标下面。 */
+  function showTip(p, ev) {
+    clearTimeout(tipTimer);
+    tipTimer = null;
+    tipped = p;
+    tip.hidden = !p;
+    if (!p) return;
+    tip.innerHTML = infoHtml(p);
+    tip.scrollTop = 0;
+    openSourceLinksInOpenIdea(tip);
+    const r = stageEl.getBoundingClientRect();
+    const beside = (at, size, limit) => Math.max(8, at + TIP_GAP + size + 8 > limit ? at - TIP_GAP - size : at + TIP_GAP);
+    moveTip(beside(ev.clientX - r.left, tip.offsetWidth, r.width), beside(ev.clientY - r.top, tip.offsetHeight, r.height));
+  }
+
+  function moveTip(x, y) {
+    tipAt = { x, y };
+    tip.style.left = `${x}px`;
+    tip.style.top = `${y}px`;
+  }
+
+  /** 鼠标离信息框远了就把框拉过来，朝框移动时框不动，鼠标才能移进去点链接。 */
+  function followTip(ev) {
+    const r = stageEl.getBoundingClientRect();
+    const pull = (at, start, size) => Math.min(Math.max(start, at - TIP_GAP - size), at + TIP_GAP);
+    moveTip(pull(ev.clientX - r.left, tipAt.x, tip.offsetWidth), pull(ev.clientY - r.top, tipAt.y, tip.offsetHeight));
+  }
+
+  /** 鼠标指到了 `p`：还是同一个就让信息框跟着走；换了别的，过一小会儿才换掉或收起，让鼠标来得及移进框里。 */
+  function aimTip(p, ev) {
+    if (!tipped) {
+      if (p) showTip(p, ev);
+      return;
+    }
+    if (p?.entry === tipped.entry) {
+      clearTimeout(tipTimer);
+      tipTimer = null;
+      followTip(ev);
+      return;
+    }
+    // 从离开那一刻算起，途中继续移动不重新计时，只换成最后指到的那个
+    tipNext = [p, ev];
+    tipTimer ??= setTimeout(() => showTip(...tipNext), TIP_GRACE);
   }
 
   let cameraTween = null;
@@ -492,36 +538,34 @@ export function createGraphView(graph) {
       tip = document.createElement('div');
       tip.className = 'graph-tip';
       tip.hidden = true;
-      panel = document.createElement('div');
-      panel.className = 'graph-panel';
-      panel.hidden = true;
-      stage.append(tip, panel);
-      panel.addEventListener('click', (ev) => ev.target.closest('.close') && showPanel(null));
+      stage.append(tip);
       controls = makeControls(camera, renderer.domElement);
       const el = renderer.domElement;
-      // 按下和松开离得近才算点击，拖动平移或旋转视角不会误开面板。
+      // 触屏没有悬停，点一下组件就在旁边显示信息框；按下和松开离得近才算点击，拖动画面不算。
       let down = null;
       el.addEventListener('pointerdown', (ev) => (down = [ev.clientX, ev.clientY]));
       el.addEventListener('pointerup', (ev) => {
-        if (!down || Math.hypot(ev.clientX - down[0], ev.clientY - down[1]) > 5) return;
-        const p = pick(ev);
-        showPanel(p && p.entry !== pinned?.entry ? p : null);
+        if (down && Math.hypot(ev.clientX - down[0], ev.clientY - down[1]) <= 5) showTip(pick(ev), ev);
       });
       el.addEventListener('pointermove', (ev) => {
         const p = pick(ev);
         setHover(p);
-        tip.hidden = !p || p.entry === pinned?.entry;
-        if (tip.hidden) return;
-        tip.innerHTML = infoHtml(p, { full: false });
-        const r = stageEl.getBoundingClientRect();
-        const x = Math.min(ev.clientX - r.left + 16, r.width - tip.offsetWidth - 8);
-        const y = Math.min(ev.clientY - r.top + 16, r.height - tip.offsetHeight - 8);
-        tip.style.left = `${Math.max(8, x)}px`;
-        tip.style.top = `${Math.max(8, y)}px`;
+        // 按着鼠标是在拖动画面，提示停在原处会和组件错开
+        if (ev.buttons) showTip(null);
+        else aimTip(p, ev);
       });
-      el.addEventListener('pointerleave', () => {
+      el.addEventListener('pointerleave', (ev) => {
         setHover(null);
-        tip.hidden = true;
+        aimTip(null, ev);
+      });
+      tip.addEventListener('pointerenter', () => {
+        setHover(tipped);
+        clearTimeout(tipTimer);
+        tipTimer = null;
+      });
+      tip.addEventListener('pointerleave', (ev) => {
+        setHover(null);
+        aimTip(null, ev);
       });
       el.addEventListener('dblclick', () => frameCamera(step?.focus));
       const resize = () => {
@@ -555,8 +599,8 @@ export function createGraphView(graph) {
         entry.active = active.get(id) ?? null;
         paintEdge(entry);
       }
-      // 换步后固定的面板换成这一步的数据。
-      if (pinned) showPanel(pinned);
+      // 信息框里是上一步的数据，收起来
+      showTip(null);
       frameCamera(next.focus, first || reset);
     },
   };

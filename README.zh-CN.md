@@ -80,6 +80,8 @@
 
 ## 最新动态
 
+### v2.2.122 — 3D 教程（`building-interactive-tutorials`）里的代码链接改用 OpenIDEA 打开，不再跳到 VS Code，并且直接定位到函数或指定的几行。正文、演示说明、组件图信息框三处写法一致：写 `../src/train.py#train`，打包时换成函数现在的行号，函数不在了就停止打包；只讲几行时写 `#L78-L82`。组件图现在只有一个信息框，始终在鼠标旁边，直接显示全部数据，鼠标可以移进去点源码路径；点击组件不再弹出左上角的面板。起始行在官方版 OpenIDEA 0.1.64 上就能用；选中整段行号范围、让代码卡片闪烁，需要支持 `endLine` 的版本。已有项目下次用这个技能时会更新共用部分，重新打包即可。
+
 ### v2.2.122 — `stitch` 和 `tripo-studio` 也不再注册 MCP，改成 `clis stitch` 和 `clis tripo`；现在默认只剩 `openidea` 一个 MCP。`clis` 因此多了一类工具：远程 MCP 服务，写上地址就能从命令行列出、查看、调用它的工具，用 `clis add <名字> --mcp <地址>` 登记自己的。Stitch 沿用 `STITCH_API_KEY`，`stitch-*` 技能照常使用；Tripo 先运行一次 `clis tripo login`，在浏览器里登录，扣的仍是 Studio 会员额度。
 
 ### v2.2.121 — 新增 `clis`：登记命令行工具，让模型自己想到用它们。每个会话和子代理开始时都会收到一份清单，每个工具一行，写明什么时候用；用法细节用 `clis help <名字>` 查，不占上下文。自带查文档（`clis ctx7`）、上网搜索（`clis search`）、抓网页（`clis firecrawl`），取代技能 `searching-web-and-docs`：没用过的技能，说明会被 Claude Code 截短，模型看不出它能做什么。自己电脑上的工具用 `clis add` 登记，存在 `~/.config/clis`；云资源和计费类工具只登记、不代为执行。Claude Code 和 pi 自动生效；Codex 每次更新 ECC 后要在 `/hooks` 里重新信任钩子，最好在规则里加一句「没有这份清单时先运行 `clis`」；其他 agent 在规则里引用 `~/.ecc/clis/brief.md`。

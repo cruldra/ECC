@@ -132,7 +132,7 @@ export function buildPreSplitScenes() {
   return [{ id: 'example-pre-split', name: '按空格切块', tagline: '原文 → 切块 → 字母', steps }];
 }
 
-const CODE = 'src/topics/example/steps.js';
+const CODE = 'viz/src/topics/example/steps.js';
 
 /**
  * 示例的组件图：上面一排是三步计算，下面一排是它们读写的数据，画的就是 [splitAndMerge] 这一次计算。
@@ -306,7 +306,7 @@ export function buildFlowScenes() {
 /**
  * 「核心概念」一节的概念图：学这个示例要接触的六个概念，分成「使用」和「词表从哪来」两块，连线写明谁产出谁、谁用到谁。
  *
- * 名牌上的数字取自 [splitAndMerge] 和 [preSplit] 这一次计算；每个概念的 `href` 指向讲它的那一章，点开面板就能跳过去。
+ * 名牌上的数字取自 [splitAndMerge] 和 [preSplit] 这一次计算；每个概念的 `href` 指向讲它的那一章，点信息框里的链接就能跳过去。
  * 输入的词和输出的编号由简介讲，其余每个概念各有一章；新增一章时，这里和 [buildConceptScenes] 要一起补上。
  * 画法同 [GRAPH]，字段见 [createGraphView](viz/src/notebook/graph-3d.js#createGraphView)。
  */

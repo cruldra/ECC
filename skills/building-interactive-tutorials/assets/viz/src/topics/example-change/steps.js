@@ -1,5 +1,5 @@
 const WORD = 'hello';
-const CODE = 'src/topics/example-change/steps.js';
+const CODE = 'viz/src/topics/example-change/steps.js';
 
 /** 数每个字母出现几次，按第一次出现的顺序排。 */
 function countBlocks(blocks) {

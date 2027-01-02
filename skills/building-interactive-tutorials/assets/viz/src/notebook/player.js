@@ -1,3 +1,5 @@
+import { openSourceLinksInOpenIdea } from './openidea.js';
+
 const AUTOPLAY_MS = 2800;
 
 /**
@@ -48,6 +50,7 @@ export function mountDemo(cell, demo, number) {
     $('.step-title').textContent = step.title;
     $('.count').textContent = `${i + 1} / ${demo.steps.length}`;
     $('.demo-text').innerHTML = step.text;
+    openSourceLinksInOpenIdea($('.demo-text'));
     $('[data-act=prev]').disabled = i === 0;
     $('[data-act=next]').disabled = i === demo.steps.length - 1;
     view?.render(step, { reset });
@@ -95,7 +98,7 @@ export function mountDemo(cell, demo, number) {
   }
 
   cell.addEventListener('click', (e) => {
-    // 全屏里点页内链接（概念图面板的「去讲它的那一节」），先退出全屏再跳，不然跳转发生在全屏背后
+    // 全屏里点页内链接（概念图信息框的「去讲它的那一节」），先退出全屏再跳，不然跳转发生在全屏背后
     const link = e.target.closest('a[href^="#"]');
     if (link && document.fullscreenElement === body) {
       e.preventDefault();

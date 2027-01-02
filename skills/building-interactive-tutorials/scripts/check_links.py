@@ -28,7 +28,7 @@ USER_AGENT = (
 )
 RATE_LIMITED = {429, 503}
 RETRIES = 2
-SKIPPED_SCHEMES = {"mailto", "vscode", "javascript", "data"}
+SKIPPED_SCHEMES = {"mailto", "openidea", "vscode", "javascript", "data"}
 
 
 class LinkCollector(HTMLParser):
