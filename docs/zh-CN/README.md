@@ -81,7 +81,7 @@
 
 ## 最新动态
 
-### v2.2.122 — 3D 教程（`building-interactive-tutorials`）里的代码链接改用 OpenIDEA 打开，不再跳到 VS Code，并且直接定位到函数或指定的几行。正文、演示说明、组件图信息框三处写法一致：写 `../src/train.py#train`，打包时换成函数现在的行号，函数不在了就停止打包；只讲几行时写 `#L78-L82`。组件图现在只有一个信息框，始终在鼠标旁边，直接显示全部数据，鼠标可以移进去点源码路径；点击组件不再弹出左上角的面板。起始行在官方版 OpenIDEA 0.1.64 上就能用；选中整段行号范围、让代码卡片闪烁，需要支持 `endLine` 的版本。已有项目下次用这个技能时会更新共用部分，重新打包即可。
+### v2.2.123 — 3D 教程（`building-interactive-tutorials`）里的代码链接改用 OpenIDEA 打开，不再跳到 VS Code，并且直接定位到函数或指定的几行。正文、演示说明、组件图信息框三处写法一致：写 `../src/train.py#train`，打包时换成函数现在的行号，函数不在了就停止打包；只讲几行时写 `#L78-L82`。组件图现在只有一个信息框，始终在鼠标旁边，直接显示全部数据，鼠标可以移进去点源码路径；点击组件不再弹出左上角的面板。起始行在官方版 OpenIDEA 0.1.64 上就能用；选中整段行号范围、让代码卡片闪烁，需要支持 `endLine` 的版本。已有项目下次用这个技能时会更新共用部分，重新打包即可。
 
 ### v2.2.122 — `stitch` 和 `tripo-studio` 也不再注册 MCP，改成 `clis stitch` 和 `clis tripo`；现在默认只剩 `openidea` 一个 MCP。`clis` 因此多了一类工具：远程 MCP 服务，写上地址就能从命令行列出、查看、调用它的工具，用 `clis add <名字> --mcp <地址>` 登记自己的。Stitch 沿用 `STITCH_API_KEY`，`stitch-*` 技能照常使用；Tripo 先运行一次 `clis tripo login`，在浏览器里登录，扣的仍是 Studio 会员额度。
 
@@ -1523,7 +1523,7 @@ ECC 是**第一个最大化利用每个主要 AI 编码工具的插件**。以�
 | **上下文文件** | CLAUDE.md + AGENTS.md | AGENTS.md | AGENTS.md | AGENTS.md |
 | **秘密检测** | 基于钩子                  | beforeSubmitPrompt 钩子 | 基于沙箱 | 基于钩子 |
 | **自动格式化** | PostToolUse 钩子        | afterFileEdit 钩子 | N/A | file.edited 钩子 |
-| **版本** | 插件 | 插件 | 参考配置 | 2.2.122 |
+| **版本** | 插件 | 插件 | 参考配置 | 2.2.123 |
 
 **关键架构决策：**
 
